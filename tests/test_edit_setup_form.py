@@ -70,7 +70,7 @@ async def test_renaming_keeps_the_entity_id(hass: HomeAssistant):
     assert hass.states.get("switch.porch_lights") is not None
 
 
-async def test_cannot_take_a_plug_from_another_switch(hass: HomeAssistant):
+async def test_in_service_switch_cannot_take_a_plug_another_in_service_switch_uses(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A, PLUG_B)
     await create_switch(hass, PORCH, [PLUG_A])
     tree = await create_switch(hass, TREE, [PLUG_B])
@@ -78,7 +78,20 @@ async def test_cannot_take_a_plug_from_another_switch(hass: HomeAssistant):
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {PLUGS: [PLUG_A], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON}
     )
-    assert result["errors"] == {PLUGS: "plug_is_used_elsewhere"}
+    assert result["errors"] == {PLUGS: "plug_is_in_service_elsewhere"}
+    assert result["description_placeholders"] == {"plug": PLUG_A, "other_switch": PORCH, "this_switch": TREE}
+
+
+async def test_out_of_service_switch_can_add_a_plug_another_switch_uses(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A, PLUG_B)
+    await create_switch(hass, PORCH, [PLUG_A])
+    tree = await create_switch(hass, TREE, [PLUG_B])
+    tree.runtime_data.set_in_service(False)
+    result = await open_section(hass, tree, "plugs")
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {PLUGS: [PLUG_A, PLUG_B], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
 async def test_cannot_rename_to_another_switchs_name(hass: HomeAssistant):

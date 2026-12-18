@@ -9,7 +9,7 @@ WHAT THIS DOES
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import STATE_OFF
+from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -83,6 +83,9 @@ class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
     def _read_from_virtual_switch(self) -> bool:
         raise NotImplementedError
 
+    def _restore(self, was_on: bool) -> None:
+        self._tell_virtual_switch(was_on)
+
     @property
     def is_on(self) -> bool:
         return self._read_from_virtual_switch()
@@ -90,8 +93,8 @@ class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last_state = await self.async_get_last_state()
-        if last_state is not None and last_state.state == STATE_OFF:
-            self._tell_virtual_switch(False)
+        if last_state is not None and last_state.state in (STATE_ON, STATE_OFF):
+            self._restore(last_state.state == STATE_ON)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         self._tell_virtual_switch(True)
@@ -101,7 +104,8 @@ class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
 
 
 class InServiceSwitch(RememberedSwitch):
-    """Off: the virtual switch shows unavailable but still exists, so nothing that uses it breaks."""
+    """Off: the virtual switch shows unavailable but still exists, so nothing that uses it breaks.
+    Turning it on is refused while another switch sharing a plug is in service (virtual_switch.py)."""
 
     def __init__(self, virtual_switch: VirtualSwitch) -> None:
         super().__init__(virtual_switch, IN_SERVICE)
@@ -111,6 +115,9 @@ class InServiceSwitch(RememberedSwitch):
 
     def _read_from_virtual_switch(self) -> bool:
         return self.virtual_switch.in_service
+
+    def _restore(self, was_on: bool) -> None:
+        self.virtual_switch.restore_in_service(was_on)
 
 
 class AutomaticScheduleSwitch(RememberedSwitch):

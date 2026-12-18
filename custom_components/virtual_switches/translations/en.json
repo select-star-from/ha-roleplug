@@ -23,7 +23,7 @@
           "shows_on_when": "Show as on when"
         },
         "data_description": {
-          "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can belong to only one virtual switch.",
+          "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can be shared with other virtual switches (e.g. LEDs used by Christmas Lights and Valentine's Lights), but only one of them can be in service at a time.",
           "shows_on_when": "Any: on if even one plug is on, as for a string of decorations. All: on only when every plug is on. Offline plugs are left out either way."
         }
       },
@@ -50,20 +50,21 @@
       "name_is_empty": "Give it a name.",
       "name_is_taken": "Another virtual switch already has this name.",
       "no_plugs_chosen": "Choose at least one plug.",
-      "plug_is_used_elsewhere": "{plug} is already used by {other_switch}. Remove it there first.",
-      "no_power_sensor_chosen": "Choose the power sensor, or turn power monitoring off."
+      "no_power_sensor_chosen": "Choose the power sensor, or turn power monitoring off.",
+      "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Edit setup: {name}",
-        "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Power monitoring:** {power_monitoring}\n**Schedule switch:** {schedule_switch}",
+        "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Power monitoring:** {power_monitoring}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}",
         "menu_options": {
           "basics": "Basics: name and area",
           "plugs": "Plugs",
           "power_monitoring": "Power monitoring",
-          "schedule_switch": "Schedule switch"
+          "schedule_switch": "Schedule switch",
+          "shared_plugs": "Shared plugs: which one is in service"
         }
       },
       "basics": {
@@ -86,7 +87,7 @@
           "shows_on_when": "Show as on when"
         },
         "data_description": {
-          "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can belong to only one virtual switch.",
+          "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can be shared with other virtual switches (e.g. LEDs used by Christmas Lights and Valentine's Lights), but only one of them can be in service at a time.",
           "shows_on_when": "Any: on if even one plug is on, as for a string of decorations. All: on only when every plug is on. Offline plugs are left out either way."
         }
       },
@@ -113,14 +114,21 @@
         "data_description": {
           "schedule_switch": "Adds an \"Automatic schedule\" switch. Your automations can check it, so turning it off pauses them without editing them."
         }
+      },
+      "shared_plugs": {
+        "title": "Shared plugs",
+        "description": "These switches share plugs: {switches}.\n\nOnly one can be in service at a time. Pick it here and the others are taken out of service in the same step.",
+        "data": {
+          "in_service": "In service"
+        }
       }
     },
     "error": {
       "name_is_empty": "Give it a name.",
       "name_is_taken": "Another virtual switch already has this name.",
       "no_plugs_chosen": "Choose at least one plug.",
-      "plug_is_used_elsewhere": "{plug} is already used by {other_switch}. Remove it there first.",
-      "no_power_sensor_chosen": "Choose the power sensor, or turn power monitoring off."
+      "no_power_sensor_chosen": "Choose the power sensor, or turn power monitoring off.",
+      "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}."
     }
   },
   "selector": {
@@ -157,6 +165,26 @@
       },
       "energy": {
         "name": "Energy"
+      }
+    }
+  },
+  "exceptions": {
+    "plug_is_in_service_elsewhere": {
+      "message": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}."
+    },
+    "not_a_virtual_switch": {
+      "message": "{entity_id} doesn't belong to a virtual switch."
+    }
+  },
+  "services": {
+    "put_in_service": {
+      "name": "Put in service",
+      "description": "Put a virtual switch in service. Any other virtual switch sharing one of its plugs is taken out of service first, in the same step.",
+      "fields": {
+        "entity_id": {
+          "name": "Virtual switch",
+          "description": "The virtual switch, or any entity on its device (e.g. its In service switch)."
+        }
       }
     }
   }

@@ -5,12 +5,13 @@ from custom_components.virtual_switches.setup_checks import (
     NAME_IS_TAKEN,
     NO_PLUGS_CHOSEN,
     NO_POWER_SENSOR_CHOSEN,
-    PLUG_IS_USED_ELSEWHERE,
+    PLUG_IS_IN_SERVICE_ELSEWHERE,
     check_basics,
     check_plugs,
     check_power_monitoring,
-    find_plug_used_elsewhere,
+    check_shared_plugs,
 )
+from custom_components.virtual_switches.plug_sharing import OtherSwitch
 
 PORCH = "Porch Lights"
 PLUG_A = "switch.plug_a"
@@ -30,17 +31,30 @@ def test_good_name_passes():
     assert check_basics("Light-up Dog", other_names=[PORCH]) == {}
 
 
+IN_SERVICE = True
+OUT_OF_SERVICE = False
+PORCH_IN_SERVICE = OtherSwitch(entry_id="porch", name=PORCH, plugs=[PLUG_A], in_service=IN_SERVICE)
+PORCH_OUT_OF_SERVICE = OtherSwitch(entry_id="porch", name=PORCH, plugs=[PLUG_A], in_service=OUT_OF_SERVICE)
+
+
 def test_at_least_one_plug_is_required():
-    assert check_plugs([], plugs_used_elsewhere={}) == {"plugs": NO_PLUGS_CHOSEN}
+    assert check_plugs([]) == {"plugs": NO_PLUGS_CHOSEN}
 
 
-def test_plug_used_by_another_switch_is_refused():
-    assert check_plugs([PLUG_A], plugs_used_elsewhere={PLUG_A: PORCH}) == {"plugs": PLUG_IS_USED_ELSEWHERE}
+def test_a_plug_may_be_shared_with_another_switch():
+    assert check_plugs([PLUG_A]) == {}
 
 
-def test_form_can_name_the_plug_and_the_switch_using_it():
-    assert find_plug_used_elsewhere([PLUG_B, PLUG_A], {PLUG_A: PORCH}) == (PLUG_A, PORCH)
-    assert find_plug_used_elsewhere([PLUG_B], {PLUG_A: PORCH}) is None
+def test_in_service_switch_cannot_take_a_plug_another_in_service_switch_uses():
+    assert check_shared_plugs([PLUG_A], IN_SERVICE, [PORCH_IN_SERVICE]) == {"plugs": PLUG_IS_IN_SERVICE_ELSEWHERE}
+
+
+def test_out_of_service_switch_can_share_a_plug_with_an_in_service_one():
+    assert check_shared_plugs([PLUG_A], OUT_OF_SERVICE, [PORCH_IN_SERVICE]) == {}
+
+
+def test_in_service_switch_can_share_a_plug_with_an_out_of_service_one():
+    assert check_shared_plugs([PLUG_A, PLUG_B], IN_SERVICE, [PORCH_OUT_OF_SERVICE]) == {}
 
 
 def test_power_monitoring_needs_a_sensor():

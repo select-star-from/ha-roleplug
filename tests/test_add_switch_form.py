@@ -90,7 +90,7 @@ async def test_second_switch_with_the_same_name_is_refused(hass: HomeAssistant):
     assert result["errors"] == {NAME: "name_is_taken"}
 
 
-async def test_plug_already_used_by_another_switch_is_refused_and_named(hass: HomeAssistant):
+async def test_a_plug_already_used_by_another_switch_can_be_shared(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A, PLUG_B)
     await add_porch_lights(hass)
     result = await start_adding(hass)
@@ -100,8 +100,7 @@ async def test_plug_already_used_by_another_switch_is_refused_and_named(hass: Ho
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {PLUGS: [PLUG_B], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON}
     )
-    assert result["errors"] == {PLUGS: "plug_is_used_elsewhere"}
-    assert result["description_placeholders"] == {"plug": PLUG_B, "other_switch": PORCH}
+    assert result["step_id"] == "extras"
 
 
 async def test_power_monitoring_without_a_sensor_is_refused(hass: HomeAssistant):

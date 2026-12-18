@@ -18,6 +18,7 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -43,16 +44,21 @@ from .settings_keys import (
     SHOWS_ON_WHEN_CHOICES,
     SWITCHABLE_PLUG_DOMAINS,
 )
-from .setup_checks import find_plug_used_elsewhere
+from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
 
 WHOLE_NUMBERS = 1
-NO_CLASH = {"plug": "", "other_switch": ""}
+NO_BLOCKER = {"plug": "", "other_switch": "", "this_switch": ""}
 
 
-def clash_placeholders(plugs: list[str], plugs_used_elsewhere: dict[str, str]) -> dict[str, str]:
-    """Fill in "{plug} is used by {other_switch}" in the error message."""
-    clash = find_plug_used_elsewhere(plugs, plugs_used_elsewhere)
-    return {"plug": clash[0], "other_switch": clash[1]} if clash else NO_CLASH
+def blocker_placeholders(
+    plugs: list[str], others: list[OtherSwitch], this_switch: str
+) -> dict[str, str]:
+    """Fill in the "{plug} is also used by {other_switch}…" error message."""
+    found = find_switch_holding_a_shared_plug(plugs, others)
+    if not found:
+        return NO_BLOCKER
+    plug, other = found
+    return {"plug": plug, "other_switch": other.name, "this_switch": this_switch}
 
 
 def choice_buttons(choices: list[str], translation_key: str) -> SelectSelector:
@@ -128,3 +134,17 @@ def schedule_switch_section() -> vol.Schema:
 def extras_section() -> vol.Schema:
     """The Add form's last step: power monitoring and the schedule switch together."""
     return power_monitoring_section().extend(schedule_switch_section().schema)
+
+
+def shared_plugs_section(field: str, choices: dict[str, str]) -> vol.Schema:
+    """Pick which of the switches sharing these plugs is in service. {value: label}, shown as buttons."""
+    return vol.Schema(
+        {
+            vol.Required(field): SelectSelector(
+                SelectSelectorConfig(
+                    options=[SelectOptionDict(value=value, label=label) for value, label in choices.items()],
+                    mode=SelectSelectorMode.LIST,
+                )
+            )
+        }
+    )

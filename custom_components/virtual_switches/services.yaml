@@ -1,0 +1,8 @@
+put_in_service:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: virtual_switches
+          multiple: true

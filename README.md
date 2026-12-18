@@ -30,10 +30,24 @@ Requires Home Assistant 2026.12 or newer.
 - **Add** takes three short steps: *Basics* (name, switch or light, area), *Plugs*
   (which real switches, and whether it shows on when any or all are on), *Extras*
   (power monitoring, schedule switch). Each step is checked before moving on: names
-  must be unique, and a plug can belong to only one virtual switch.
+  must be unique, and at least one plug is needed.
 - **Configure** on an existing switch opens a menu of those sections with a summary of
   each; change one and the others stay as they are. Renaming never changes the entity ID.
 - Plugs can be any `switch`, `light`, `fan` or `input_boolean` entity.
+
+## Sharing plugs between switches
+
+A plug can belong to several virtual switches, e.g. permanent LEDs used by *Christmas Lights*
+in December and *Valentine's Lights* in February. **Only one of them can be in service at a time**,
+so they never fight over the plug.
+
+- A new switch that shares a plug with one already in service starts out of service.
+- Turning *In service* on while another switch has the plug in service is refused, with a
+  message naming the plug and the switch, and how to fix it.
+- **Configure > Shared plugs** (shown only when plugs are shared) lists the switches sharing
+  them; pick the one to be in service and the swap happens in one step.
+- The **Put in service** action (`virtual_switches.put_in_service`) does the same from an
+  automation, e.g. on 1 February put Valentine's Lights in service; Christmas Lights steps aside.
 
 ## How it behaves
 
@@ -46,6 +60,7 @@ Requires Home Assistant 2026.12 or newer.
 | Out of service: unavailable, never deleted, and does nothing if called | `test_out_of_service_switch_is_unavailable_not_deleted`, `test_out_of_service_switch_does_not_switch_its_plugs` |
 | Automatic schedule and In service switches survive a restart | `test_automatic_schedule_switch_keeps_its_state_after_restart` |
 | Any power sensor can drive "Running"; brief spikes don't count | `test_any_power_sensor_can_drive_running`, `test_short_spike_does_not_count_as_running` |
+| Two switches sharing a plug are never in service together: toggle, Shared plugs section, action, restart, setup edit | `test_shared_plugs.py`, `test_plug_sharing.py` |
 | Energy carries on after a restart and after a plug swap | `test_energy_total_carries_on_after_restart`, `test_energy_carries_over_after_plug_swap` |
 
 ## Design principles
@@ -110,14 +125,17 @@ custom_components/virtual_switches/
   edit_setup_form.py         Edit setup: a menu of Basics / Plugs / Power monitoring / Schedule switch
   form_sections.py           the fields of each section, shared by Add and Edit
   setup_checks.py            guardrails: name taken, plug used elsewhere, no power sensor   (pure)
-  other_virtual_switches.py  what the other switches already use, for the guardrails
+  other_virtual_switches.py  the other switches' names, plugs and in-service state, for the guardrails
   strings.json*              every label, hint and error message the forms show
   translations/en.json*      copy of strings.json HA reads at runtime
-  icons.json*                icons for In service, Automatic schedule and Running, by state
+  icons.json*                icons for In service, Automatic schedule, Running and the action
+  services.yaml*             the "Put in service" action's fields
 
   PLUMBING
   virtual_switch.py          wires it together: plug tracking -> state -> entities; commands -> plugs
   plug_tracking.py           follows each plug's (and the power sensor's) state, including offline
+  plug_sharing.py            shared plugs: who shares, who blocks, who steps aside                (pure)
+  put_in_service_action.py   the "Put in service" action for automations
   switch_state.py            on / off / unavailable from the plugs, "any" or "all", and In service  (pure)
   plug_commands.py           turns plugs on or off using each plug's own type (switch, light, fan)
   power_monitoring.py        the "running" rule, and energy that carries over a plug swap           (pure)
@@ -134,9 +152,10 @@ custom_components/virtual_switches/
 tests/
   fake_plugs.py              offline fake plugs and power sensors the Home Assistant tests use
   test_switch_state.py  test_power_monitoring.py  test_setup_checks.py
-  test_plug_commands.py  test_device_contents.py              logic, no Home Assistant needed
+  test_plug_commands.py  test_device_contents.py  test_plug_sharing.py   logic, no Home Assistant needed
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
+  test_shared_plugs.py       end to end: one in service at a time, by every route
 ```
 
 ## Running the tests
@@ -144,7 +163,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in well under a second:
 
 ```
-pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py
+pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):

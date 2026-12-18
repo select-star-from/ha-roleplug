@@ -10,13 +10,14 @@ WRITES
     Nothing. Returns problems.
 """
 
+from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
 from .settings_keys import NAME, PLUGS, POWER_SENSOR
 
 # Problem names. Each one has a message in strings.json under "error".
 NAME_IS_EMPTY = "name_is_empty"
 NAME_IS_TAKEN = "name_is_taken"
 NO_PLUGS_CHOSEN = "no_plugs_chosen"
-PLUG_IS_USED_ELSEWHERE = "plug_is_used_elsewhere"
+PLUG_IS_IN_SERVICE_ELSEWHERE = "plug_is_in_service_elsewhere"
 NO_POWER_SENSOR_CHOSEN = "no_power_sensor_chosen"
 
 
@@ -30,26 +31,20 @@ def check_basics(name: str, other_names: list[str]) -> dict[str, str]:
     return {}
 
 
-def find_plug_used_elsewhere(
-    plugs: list[str], plugs_used_elsewhere: dict[str, str]
-) -> tuple[str, str] | None:
-    """The first chosen plug that another switch already uses, with that switch's name."""
-    for plug in plugs:
-        if plug in plugs_used_elsewhere:
-            return plug, plugs_used_elsewhere[plug]
-    return None
-
-
-def check_plugs(plugs: list[str], plugs_used_elsewhere: dict[str, str]) -> dict[str, str]:
-    """At least one plug, and none that another virtual switch already controls.
-
-    One plug in two switches would make them fight: turning one off turns the
-    other's plug off too.
-    """
+def check_plugs(plugs: list[str]) -> dict[str, str]:
+    """At least one plug. A plug may be shared with other virtual switches (see plug_sharing.py)."""
     if not plugs:
         return {PLUGS: NO_PLUGS_CHOSEN}
-    if find_plug_used_elsewhere(plugs, plugs_used_elsewhere):
-        return {PLUGS: PLUG_IS_USED_ELSEWHERE}
+    return {}
+
+
+def check_shared_plugs(
+    plugs: list[str], i_am_in_service: bool, others: list[OtherSwitch]
+) -> dict[str, str]:
+    """While this switch is in service, it can't take on a plug another in-service switch is using:
+    the two would fight over it. Out of service, sharing is always fine."""
+    if i_am_in_service and find_switch_holding_a_shared_plug(plugs, others):
+        return {PLUGS: PLUG_IS_IN_SERVICE_ELSEWHERE}
     return {}
 
 

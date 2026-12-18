@@ -12,11 +12,10 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.core import callback
 
 from .edit_setup_form import EditSetupForm
-from .form_sections import basics_section, clash_placeholders, extras_section, plugs_section
+from .form_sections import basics_section, extras_section, plugs_section
 from .other_virtual_switches import (
     entities_made_by_virtual_switches,
     names_of_other_switches,
-    plugs_used_by_other_switches,
 )
 from .settings_keys import (
     DEFAULT_SETTINGS,
@@ -71,9 +70,8 @@ class AddSwitchForm(ConfigFlow, domain=DOMAIN):
     async def async_step_plugs(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Plugs: which real switches, and when it shows as on."""
         problems: dict[str, str] = {}
-        plugs_used_elsewhere = plugs_used_by_other_switches(self.hass, ADDING_A_NEW_SWITCH)
         if user_input is not None:
-            problems = check_plugs(user_input[PLUGS], plugs_used_elsewhere)
+            problems = check_plugs(user_input[PLUGS])
             self.answers.update(user_input)
             if not problems:
                 return await self.async_step_extras()
@@ -83,9 +81,6 @@ class AddSwitchForm(ConfigFlow, domain=DOMAIN):
                 plugs_section(entities_made_by_virtual_switches(self.hass)), self.answers
             ),
             errors=problems,
-            description_placeholders=clash_placeholders(
-                self.answers.get(PLUGS, []), plugs_used_elsewhere
-            ),
         )
 
     # Step 3 of 3

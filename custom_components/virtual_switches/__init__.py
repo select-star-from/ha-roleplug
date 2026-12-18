@@ -14,16 +14,29 @@ WRITES
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry
+from homeassistant.helpers.typing import ConfigType
 
 from .device import put_new_device_in_area
 from .device_contents import entities_this_switch_needs, unique_id_for
+from .put_in_service_action import register_put_in_service_action
+from .settings_keys import DOMAIN
 from .virtual_switch import VirtualSwitch
 
 PLATFORMS = [Platform.SWITCH, Platform.LIGHT, Platform.BINARY_SENSOR, Platform.SENSOR]
 """The entity files. Each one creates only the entities this switch needs."""
 
 type VirtualSwitchEntry = ConfigEntry[VirtualSwitch]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+"""Set up through the forms only, never in configuration.yaml."""
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Once, when Home Assistant loads the integration: add the "Put in service" action."""
+    register_put_in_service_action(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: VirtualSwitchEntry) -> bool:

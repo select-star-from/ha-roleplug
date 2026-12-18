@@ -22,5 +22,10 @@
         }
       }
     }
+  },
+  "services": {
+    "put_in_service": {
+      "service": "mdi:swap-horizontal"
+    }
   }
 }

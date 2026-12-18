@@ -16,13 +16,21 @@ from collections.abc import Callable
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_call_later
 
+from .other_virtual_switches import running_switch_of, summaries_of_other_switches
 from .plug_commands import send_plug_commands
+from .plug_sharing import (
+    find_switch_holding_a_shared_plug,
+    should_start_in_service,
+    switches_to_take_out_of_service,
+)
 from .plug_tracking import follow_state_changes, read_state_now
 from .power_monitoring import EnergyTotal, RunningRule, read_watts
 from .settings_keys import (
     DEFAULT_SETTINGS,
+    DOMAIN,
     NAME,
     PLUGS,
     POWER_MONITORING,
@@ -31,6 +39,7 @@ from .settings_keys import (
     RUNNING_FOR_SECONDS,
     SHOWS_ON_WHEN,
 )
+from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
 from .switch_state import SwitchState, plugs_that_can_be_switched, work_out_switch_state
 
 def read_clock() -> float:
@@ -49,8 +58,11 @@ class VirtualSwitch:
         self.plugs: list[str] = list(self.settings.get(PLUGS, []))
 
         self.plug_states: dict[str, str | None] = {plug: None for plug in self.plugs}
-        # Both start on; the entities that own them restore their last state at start-up.
-        self.in_service = True
+        # A brand-new switch starts in service unless a shared plug is already in service elsewhere.
+        # After a restart the entities restore what these were (see switch.py).
+        self.in_service = should_start_in_service(
+            self.plugs, summaries_of_other_switches(hass, self.entry_id)
+        )
         self.automatic_schedule_on = True
 
         self.power_monitoring: bool = bool(self.settings.get(POWER_MONITORING))
@@ -148,8 +160,44 @@ class VirtualSwitch:
         await send_plug_commands(self.hass, plugs_that_can_be_switched(self.plug_states), turn_on)
 
     def set_in_service(self, in_service: bool) -> None:
+        """The In service toggle. Refuses to go in service while another switch has a shared plug
+        in service, and says how to fix it."""
+        if in_service:
+            blocker = find_switch_holding_a_shared_plug(
+                self.plugs, summaries_of_other_switches(self.hass, self.entry_id)
+            )
+            if blocker:
+                plug, other = blocker
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key=PLUG_IS_IN_SERVICE_ELSEWHERE,
+                    translation_placeholders={
+                        "plug": plug,
+                        "other_switch": other.name,
+                        "this_switch": self.name,
+                    },
+                )
         self.in_service = in_service
         self._refresh_entities()
+
+    def put_in_service(self) -> None:
+        """Take every switch sharing a plug with this one out of service, then put this one in.
+        All in one go, with no waiting in between, so there is never a moment with two in service."""
+        for other in switches_to_take_out_of_service(
+            self.plugs, summaries_of_other_switches(self.hass, self.entry_id)
+        ):
+            other_switch = running_switch_of(self.hass, other.entry_id)
+            if other_switch:
+                other_switch.set_in_service(False)
+        self.set_in_service(True)
+
+    def restore_in_service(self, was_in_service: bool) -> None:
+        """After a restart: come back the way we were, but never in service if a shared plug is
+        already in service elsewhere (e.g. this switch was disabled while another took over)."""
+        try:
+            self.set_in_service(was_in_service)
+        except ServiceValidationError:
+            self.set_in_service(False)
 
     def set_automatic_schedule(self, on: bool) -> None:
         self.automatic_schedule_on = on

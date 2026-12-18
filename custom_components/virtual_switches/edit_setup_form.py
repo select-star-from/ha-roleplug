@@ -14,16 +14,19 @@ from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
 from .device import current_area_of_device, move_device_to_area
 from .form_sections import (
     basics_section,
-    clash_placeholders,
+    blocker_placeholders,
     plugs_section,
     power_monitoring_section,
     schedule_switch_section,
+    shared_plugs_section,
 )
 from .other_virtual_switches import (
     entities_made_by_virtual_switches,
     names_of_other_switches,
-    plugs_used_by_other_switches,
+    running_switch_of,
+    summaries_of_other_switches,
 )
+from .plug_sharing import OtherSwitch, switches_sharing_plugs
 from .settings_keys import (
     AREA,
     DEFAULT_SETTINGS,
@@ -37,13 +40,22 @@ from .settings_keys import (
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON,
 )
-from .setup_checks import check_basics, check_plugs, check_power_monitoring
+from .setup_checks import check_basics, check_plugs, check_power_monitoring, check_shared_plugs
 
 ONE_PLUG = 1
 """With a single plug, "any" and "all" mean the same thing, so the summary leaves it out."""
 
 SECTIONS = ["basics", "plugs", "power_monitoring", "schedule_switch"]
 """Menu order. Each name is also a step below and a label in strings.json."""
+SHARED_PLUGS = "shared_plugs"
+"""Extra menu section, shown only when another switch shares one of this switch's plugs."""
+
+WHICH_IS_IN_SERVICE = "in_service"
+"""The Shared plugs section's one field: which switch should be in service."""
+NONE_IN_SERVICE = "none"
+NONE_IN_SERVICE_LABEL = "None of them (all out of service)"
+IN_SERVICE_MARK = " (in service)"
+NOT_SHARED = "not shared"
 
 # Words used in the menu's one-line summaries.
 NOTHING = "none"
@@ -67,8 +79,34 @@ class EditSetupForm(OptionsFlow):
     # ── The menu ──────────────────────────────────────────────────────────
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the menu, with the current value of each section as its summary."""
+        sections = SECTIONS + ([SHARED_PLUGS] if self.switches_sharing_my_plugs() else [])
         return self.async_show_menu(
-            step_id="init", menu_options=SECTIONS, description_placeholders=self.summaries()
+            step_id="init", menu_options=sections, description_placeholders=self.summaries()
+        )
+
+    def switches_sharing_my_plugs(self) -> list[OtherSwitch]:
+        return switches_sharing_plugs(
+            self.current.get(PLUGS, []),
+            summaries_of_other_switches(self.hass, self.config_entry.entry_id),
+        )
+
+    def me_and_switches_sharing_my_plugs(self) -> list[OtherSwitch]:
+        """This switch first, then every switch sharing a plug with it."""
+        me = running_switch_of(self.hass, self.config_entry.entry_id)
+        myself = OtherSwitch(
+            entry_id=self.config_entry.entry_id,
+            name=self.current.get(NAME, self.config_entry.title),
+            plugs=list(self.current.get(PLUGS, [])),
+            in_service=bool(me and me.in_service),
+        )
+        return [myself, *self.switches_sharing_my_plugs()]
+
+    def shared_plugs_summary(self) -> str:
+        if not self.switches_sharing_my_plugs():
+            return NOT_SHARED
+        return SUMMARY_SEPARATOR.join(
+            switch.name + (IN_SERVICE_MARK if switch.in_service else "")
+            for switch in self.me_and_switches_sharing_my_plugs()
         )
 
     def summaries(self) -> dict[str, str]:
@@ -93,6 +131,7 @@ class EditSetupForm(OptionsFlow):
             "plugs": (SUMMARY_SEPARATOR.join(plugs) or NOTHING) + (shows_on if len(plugs) > ONE_PLUG else ""),
             "power_monitoring": power,
             "schedule_switch": SCHEDULE_SWITCH_ADDED if settings[SCHEDULE_SWITCH] else NOTHING,
+            "shared_plugs": self.shared_plugs_summary(),
         }
 
     # ── The sections ──────────────────────────────────────────────────────
@@ -124,9 +163,12 @@ class EditSetupForm(OptionsFlow):
 
     async def async_step_plugs(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         problems: dict[str, str] = {}
-        plugs_used_elsewhere = plugs_used_by_other_switches(self.hass, self.config_entry.entry_id)
+        others = summaries_of_other_switches(self.hass, self.config_entry.entry_id)
+        me = running_switch_of(self.hass, self.config_entry.entry_id)
         if user_input is not None:
-            problems = check_plugs(user_input[PLUGS], plugs_used_elsewhere)
+            problems = check_plugs(user_input[PLUGS]) or check_shared_plugs(
+                user_input[PLUGS], bool(me and me.in_service), others
+            )
             if not problems:
                 return self.save(user_input)
         shown_values = {**self.current, **(user_input or {})}
@@ -136,8 +178,8 @@ class EditSetupForm(OptionsFlow):
                 plugs_section(entities_made_by_virtual_switches(self.hass)), shown_values
             ),
             errors=problems,
-            description_placeholders=clash_placeholders(
-                shown_values.get(PLUGS, []), plugs_used_elsewhere
+            description_placeholders=blocker_placeholders(
+                shown_values.get(PLUGS, []), others, shown_values.get(NAME, self.config_entry.title)
             ),
         )
 
@@ -166,6 +208,34 @@ class EditSetupForm(OptionsFlow):
         return self.async_show_form(
             step_id="schedule_switch",
             data_schema=self.add_suggested_values_to_schema(schedule_switch_section(), self.current),
+        )
+
+    async def async_step_shared_plugs(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose which of the switches sharing these plugs is in service. The swap happens in one go:
+        the chosen one is put in service and the others sharing its plugs are taken out."""
+        everyone = self.me_and_switches_sharing_my_plugs()
+        if user_input is not None:
+            chosen = user_input[WHICH_IS_IN_SERVICE]
+            for switch in everyone:
+                running = running_switch_of(self.hass, switch.entry_id)
+                if running and chosen == NONE_IN_SERVICE:
+                    running.set_in_service(False)
+                elif running and switch.entry_id == chosen:
+                    running.put_in_service()
+            return self.async_create_entry(data=self.current)
+
+        choices = {switch.entry_id: switch.name for switch in everyone}
+        choices[NONE_IN_SERVICE] = NONE_IN_SERVICE_LABEL
+        in_service_now = next((s.entry_id for s in everyone if s.in_service), NONE_IN_SERVICE)
+        return self.async_show_form(
+            step_id=SHARED_PLUGS,
+            data_schema=self.add_suggested_values_to_schema(
+                shared_plugs_section(WHICH_IS_IN_SERVICE, choices),
+                {WHICH_IS_IN_SERVICE: in_service_now},
+            ),
+            description_placeholders={"switches": self.shared_plugs_summary()},
         )
 
     def save(self, changed: dict[str, Any]) -> ConfigFlowResult:
