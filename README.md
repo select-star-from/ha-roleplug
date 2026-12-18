@@ -152,3 +152,7 @@ All tests need Home Assistant's test harness, which only runs on Linux (on Windo
 pip install -r requirements_test.txt
 pytest
 ```
+
+## License
+
+MIT: anyone may use, copy, change, fork and share it. See [LICENSE](LICENSE).
