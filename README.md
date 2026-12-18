@@ -44,6 +44,9 @@ so they never fight over the plug.
 - A new switch that shares a plug with one already in service starts out of service.
 - Turning *In service* on while another switch has the plug in service is refused, with a
   message naming the plug and the switch, and how to fix it.
+- In **Configure > Plugs**, adding a plug that another in-service switch is using doesn't throw
+  your changes away: the form keeps your choices and offers **How to fix it**: take this switch,
+  or the other one, out of service. Pick one and save.
 - **Configure > Shared plugs** (shown only when plugs are shared) lists the switches sharing
   them; pick the one to be in service and the swap happens in one step.
 - The **Put in service** action (`virtual_switches.put_in_service`) does the same from an

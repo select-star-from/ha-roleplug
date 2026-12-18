@@ -148,3 +148,18 @@ def shared_plugs_section(field: str, choices: dict[str, str]) -> vol.Schema:
             )
         }
     )
+
+
+def how_to_fix_it_field(field: str, choices: dict[str, str]) -> vol.Schema:
+    """Shown under the plugs only when they clash with another in-service switch:
+    pick a fix and save, without leaving the form. {value: label}."""
+    return vol.Schema(
+        {
+            vol.Optional(field): SelectSelector(
+                SelectSelectorConfig(
+                    options=[SelectOptionDict(value=value, label=label) for value, label in choices.items()],
+                    mode=SelectSelectorMode.LIST,
+                )
+            )
+        }
+    )

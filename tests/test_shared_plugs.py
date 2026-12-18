@@ -193,3 +193,84 @@ async def test_removing_the_shared_plug_ends_the_sharing(hass: HomeAssistant):
     await press(hass, "turn_on", VALENTINES_IN_SERVICE)
     assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_ON
     assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_ON
+
+
+HOW_TO_FIX_IT = "how_to_fix_it"
+TAKE_THIS_ONE_OUT = "take_this_switch_out_of_service"
+TAKE_THE_OTHERS_OUT = "take_the_other_switches_out_of_service"
+
+
+async def add_the_leds_to_an_in_service_valentines(hass: HomeAssistant):
+    """Valentine's Lights in service on another plug, then try to add the LEDs Christmas Lights holds."""
+    await add_fake_plugs(hass, LEDS, OTHER_PLUG)
+    await create_switch(hass, CHRISTMAS, [LEDS])
+    valentines = await create_switch(hass, VALENTINES, [OTHER_PLUG])
+    result = await hass.config_entries.options.async_init(valentines.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "plugs"})
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {PLUGS: [OTHER_PLUG, LEDS], "shows_on_when": "any"}
+    )
+    return valentines, result
+
+
+def suggested_value(result, field: str):
+    for key in result["data_schema"].schema:
+        if key == field:
+            return (key.description or {}).get("suggested_value")
+    return None
+
+
+async def test_conflict_keeps_your_plug_choices_and_offers_how_to_fix_it(hass: HomeAssistant):
+    _, result = await add_the_leds_to_an_in_service_valentines(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {PLUGS: "plug_is_in_service_elsewhere"}
+    assert suggested_value(result, PLUGS) == [OTHER_PLUG, LEDS]
+    assert HOW_TO_FIX_IT in result["data_schema"].schema
+
+
+async def test_how_to_fix_it_appears_only_when_there_is_a_conflict(hass: HomeAssistant):
+    await add_fake_plugs(hass, LEDS, OTHER_PLUG)
+    garden = await create_switch(hass, GARDEN, [OTHER_PLUG])
+    result = await hass.config_entries.options.async_init(garden.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "plugs"})
+    assert HOW_TO_FIX_IT not in result["data_schema"].schema
+
+
+async def test_fixing_it_by_taking_this_switch_out_saves_the_plugs(hass: HomeAssistant):
+    valentines, result = await add_the_leds_to_an_in_service_valentines(hass)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {PLUGS: [OTHER_PLUG, LEDS], "shows_on_when": "any", HOW_TO_FIX_IT: TAKE_THIS_ONE_OUT},
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert valentines.options[PLUGS] == [OTHER_PLUG, LEDS]
+    assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_OFF
+    assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_ON
+
+
+async def test_fixing_it_by_taking_the_other_switch_out_saves_the_plugs(hass: HomeAssistant):
+    valentines, result = await add_the_leds_to_an_in_service_valentines(hass)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {PLUGS: [OTHER_PLUG, LEDS], "shows_on_when": "any", HOW_TO_FIX_IT: TAKE_THE_OTHERS_OUT},
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert valentines.options[PLUGS] == [OTHER_PLUG, LEDS]
+    assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_ON
+    assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_OFF
+    assert never_both_in_service(hass)
+
+
+async def test_how_to_fix_it_is_ignored_once_there_is_no_conflict(hass: HomeAssistant):
+    """Changed your mind and removed the shared plug: the choice is ignored and nobody is taken out."""
+    valentines, result = await add_the_leds_to_an_in_service_valentines(hass)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {PLUGS: [OTHER_PLUG], "shows_on_when": "any", HOW_TO_FIX_IT: TAKE_THE_OTHERS_OUT},
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_ON
+    assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_ON

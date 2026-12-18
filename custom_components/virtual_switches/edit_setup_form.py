@@ -15,6 +15,7 @@ from .device import current_area_of_device, move_device_to_area
 from .form_sections import (
     basics_section,
     blocker_placeholders,
+    how_to_fix_it_field,
     plugs_section,
     power_monitoring_section,
     schedule_switch_section,
@@ -26,7 +27,7 @@ from .other_virtual_switches import (
     running_switch_of,
     summaries_of_other_switches,
 )
-from .plug_sharing import OtherSwitch, switches_sharing_plugs
+from .plug_sharing import OtherSwitch, switches_sharing_plugs, switches_to_take_out_of_service
 from .settings_keys import (
     AREA,
     DEFAULT_SETTINGS,
@@ -56,6 +57,13 @@ NONE_IN_SERVICE = "none"
 NONE_IN_SERVICE_LABEL = "None of them (all out of service)"
 IN_SERVICE_MARK = " (in service)"
 NOT_SHARED = "not shared"
+
+HOW_TO_FIX_IT = "how_to_fix_it"
+"""Plugs section, only when the new plugs clash with another in-service switch: pick a fix and save."""
+TAKE_THIS_SWITCH_OUT = "take_this_switch_out_of_service"
+TAKE_THE_OTHER_SWITCHES_OUT = "take_the_other_switches_out_of_service"
+TAKE_OUT_OF_SERVICE_LABEL = "Take {names} out of service"
+NAMES_SEPARATOR = " and "
 
 # Words used in the menu's one-line summaries.
 NOTHING = "none"
@@ -165,23 +173,49 @@ class EditSetupForm(OptionsFlow):
         problems: dict[str, str] = {}
         others = summaries_of_other_switches(self.hass, self.config_entry.entry_id)
         me = running_switch_of(self.hass, self.config_entry.entry_id)
+        my_name = self.current.get(NAME, self.config_entry.title)
+        fix_choices: dict[str, str] = {}
         if user_input is not None:
+            chosen_fix = user_input.pop(HOW_TO_FIX_IT, None)
             problems = check_plugs(user_input[PLUGS]) or check_shared_plugs(
                 user_input[PLUGS], bool(me and me.in_service), others
             )
+            standing_in_the_way = switches_to_take_out_of_service(user_input[PLUGS], others)
+            if problems and chosen_fix and me:
+                # The user picked how to fix the clash: apply it, then save the plugs as chosen.
+                self.apply_fix(chosen_fix, me, standing_in_the_way)
+                problems = {}
             if not problems:
                 return self.save(user_input)
+            if standing_in_the_way:
+                fix_choices = {
+                    TAKE_THIS_SWITCH_OUT: TAKE_OUT_OF_SERVICE_LABEL.format(names=my_name),
+                    TAKE_THE_OTHER_SWITCHES_OUT: TAKE_OUT_OF_SERVICE_LABEL.format(
+                        names=NAMES_SEPARATOR.join(other.name for other in standing_in_the_way)
+                    ),
+                }
         shown_values = {**self.current, **(user_input or {})}
+        fields = plugs_section(entities_made_by_virtual_switches(self.hass))
+        if fix_choices:
+            fields = fields.extend(how_to_fix_it_field(HOW_TO_FIX_IT, fix_choices).schema)
         return self.async_show_form(
             step_id="plugs",
-            data_schema=self.add_suggested_values_to_schema(
-                plugs_section(entities_made_by_virtual_switches(self.hass)), shown_values
-            ),
+            data_schema=self.add_suggested_values_to_schema(fields, shown_values),
             errors=problems,
             description_placeholders=blocker_placeholders(
                 shown_values.get(PLUGS, []), others, shown_values.get(NAME, self.config_entry.title)
             ),
         )
+
+    def apply_fix(self, chosen_fix: str, me, standing_in_the_way: list[OtherSwitch]) -> None:
+        """Take this switch out of service, or the in-service switches it clashes with."""
+        if chosen_fix == TAKE_THIS_SWITCH_OUT:
+            me.set_in_service(False)
+            return
+        for other in standing_in_the_way:
+            other_switch = running_switch_of(self.hass, other.entry_id)
+            if other_switch:
+                other_switch.set_in_service(False)
 
     async def async_step_power_monitoring(
         self, user_input: dict[str, Any] | None = None
