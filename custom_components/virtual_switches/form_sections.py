@@ -1,0 +1,130 @@
+"""The fields of each form section, shared by the Add and Edit forms.
+
+WHAT THIS DOES
+    Builds the four sections (Basics, Plugs, Power monitoring, Schedule switch)
+    out of Home Assistant's standard pickers. Add and Edit both use these, so the
+    same setting always looks and behaves the same. Labels, hints and errors are
+    in strings.json, under the same names.
+"""
+
+import voluptuous as vol
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import UnitOfPower, UnitOfTime
+from homeassistant.helpers.selector import (
+    AreaSelector,
+    BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+)
+
+from .settings_keys import (
+    AREA,
+    HIGHEST_RUNNING_ABOVE_WATTS,
+    HIGHEST_RUNNING_FOR_SECONDS,
+    LOWEST_RUNNING_ABOVE_WATTS,
+    LOWEST_RUNNING_FOR_SECONDS,
+    NAME,
+    PLUGS,
+    POWER_MONITORING,
+    POWER_SENSOR,
+    RUNNING_ABOVE_WATTS,
+    RUNNING_FOR_SECONDS,
+    SCHEDULE_SWITCH,
+    SHOW_AS,
+    SHOW_AS_CHOICES,
+    SHOWS_ON_WHEN,
+    SHOWS_ON_WHEN_CHOICES,
+    SWITCHABLE_PLUG_DOMAINS,
+)
+from .setup_checks import find_plug_used_elsewhere
+
+WHOLE_NUMBERS = 1
+NO_CLASH = {"plug": "", "other_switch": ""}
+
+
+def clash_placeholders(plugs: list[str], plugs_used_elsewhere: dict[str, str]) -> dict[str, str]:
+    """Fill in "{plug} is used by {other_switch}" in the error message."""
+    clash = find_plug_used_elsewhere(plugs, plugs_used_elsewhere)
+    return {"plug": clash[0], "other_switch": clash[1]} if clash else NO_CLASH
+
+
+def choice_buttons(choices: list[str], translation_key: str) -> SelectSelector:
+    """A row of buttons; the words for each choice come from strings.json "selector"."""
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=choices, translation_key=translation_key, mode=SelectSelectorMode.LIST
+        )
+    )
+
+
+def basics_section(can_choose_show_as: bool) -> vol.Schema:
+    """Name, Switch or Light, Area. "Show as" is only offered when adding: changing it later
+    would change the entity id and break automations."""
+    fields: dict = {vol.Required(NAME): TextSelector()}
+    if can_choose_show_as:
+        fields[vol.Required(SHOW_AS)] = choice_buttons(SHOW_AS_CHOICES, SHOW_AS)
+    fields[vol.Optional(AREA)] = AreaSelector()
+    return vol.Schema(fields)
+
+
+def plugs_section(hide_these_entities: list[str]) -> vol.Schema:
+    """The real switches behind this one, and when it shows as on."""
+    return vol.Schema(
+        {
+            vol.Required(PLUGS): EntitySelector(
+                EntitySelectorConfig(
+                    domain=SWITCHABLE_PLUG_DOMAINS,
+                    multiple=True,
+                    exclude_entities=hide_these_entities,
+                )
+            ),
+            vol.Required(SHOWS_ON_WHEN): choice_buttons(SHOWS_ON_WHEN_CHOICES, SHOWS_ON_WHEN),
+        }
+    )
+
+
+def power_monitoring_section() -> vol.Schema:
+    """Running / Power / Energy from a power sensor."""
+    return vol.Schema(
+        {
+            vol.Required(POWER_MONITORING): BooleanSelector(),
+            vol.Optional(POWER_SENSOR): EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER)
+            ),
+            vol.Required(RUNNING_ABOVE_WATTS): NumberSelector(
+                NumberSelectorConfig(
+                    min=LOWEST_RUNNING_ABOVE_WATTS,
+                    max=HIGHEST_RUNNING_ABOVE_WATTS,
+                    step=WHOLE_NUMBERS,
+                    unit_of_measurement=UnitOfPower.WATT,
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
+            vol.Required(RUNNING_FOR_SECONDS): NumberSelector(
+                NumberSelectorConfig(
+                    min=LOWEST_RUNNING_FOR_SECONDS,
+                    max=HIGHEST_RUNNING_FOR_SECONDS,
+                    step=WHOLE_NUMBERS,
+                    unit_of_measurement=UnitOfTime.SECONDS,
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
+        }
+    )
+
+
+def schedule_switch_section() -> vol.Schema:
+    """Whether to add the "Automatic schedule" switch."""
+    return vol.Schema({vol.Required(SCHEDULE_SWITCH): BooleanSelector()})
+
+
+def extras_section() -> vol.Schema:
+    """The Add form's last step: power monitoring and the schedule switch together."""
+    return power_monitoring_section().extend(schedule_switch_section().schema)

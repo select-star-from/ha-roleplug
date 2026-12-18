@@ -1,0 +1,126 @@
+"""Switch entities: the virtual switch itself (when shown as a switch),
+"In use this season" and "Automatic schedule".
+
+WHAT THIS DOES
+    Declares the entities; the decisions are made in switch_state.py and virtual_switch.py.
+    "In use this season" and "Automatic schedule" remember their last state across restarts.
+"""
+
+from typing import Any
+
+from homeassistant.components.switch import SwitchEntity
+from homeassistant.const import STATE_OFF
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
+
+from . import VirtualSwitchEntry
+from .device import VirtualSwitchEntity
+from .device_contents import (
+    AUTOMATIC_SCHEDULE,
+    IN_USE_THIS_SEASON,
+    THE_SWITCH,
+    entities_this_switch_needs,
+)
+from .switch_state import SwitchState
+from .virtual_switch import VirtualSwitch
+
+THIS_PLATFORM = "switch"
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: VirtualSwitchEntry,
+    add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Create whichever switch entities this virtual switch needs."""
+    virtual_switch = entry.runtime_data
+    needed = entities_this_switch_needs(virtual_switch.settings)
+    entities = []
+    if needed.get(THE_SWITCH) == THIS_PLATFORM:
+        entities.append(TheVirtualSwitch(virtual_switch))
+    if IN_USE_THIS_SEASON in needed:
+        entities.append(InUseThisSeasonSwitch(virtual_switch))
+    if AUTOMATIC_SCHEDULE in needed:
+        entities.append(AutomaticScheduleSwitch(virtual_switch))
+    add_entities(entities)
+
+
+class TheVirtualSwitch(VirtualSwitchEntity, SwitchEntity):
+    """The switch automations and dashboards use. Its name is the device's name."""
+
+    _attr_name = None
+
+    def __init__(self, virtual_switch: VirtualSwitch) -> None:
+        super().__init__(virtual_switch, THE_SWITCH)
+
+    @property
+    def available(self) -> bool:
+        return self.virtual_switch.state is not SwitchState.UNAVAILABLE
+
+    @property
+    def is_on(self) -> bool:
+        return self.virtual_switch.state is SwitchState.ON
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Which plugs are behind it and how each one is, for dashboards and debugging."""
+        return {"plugs": self.virtual_switch.plug_states}
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.virtual_switch.turn_on()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.virtual_switch.turn_off()
+
+
+class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
+    """A setting-like switch that comes back after a restart the way it was left. Starts on."""
+
+    def _tell_virtual_switch(self, on: bool) -> None:
+        raise NotImplementedError
+
+    def _read_from_virtual_switch(self) -> bool:
+        raise NotImplementedError
+
+    @property
+    def is_on(self) -> bool:
+        return self._read_from_virtual_switch()
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        if last_state is not None and last_state.state == STATE_OFF:
+            self._tell_virtual_switch(False)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self._tell_virtual_switch(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self._tell_virtual_switch(False)
+
+
+class InUseThisSeasonSwitch(RememberedSwitch):
+    """Off: the virtual switch shows unavailable but still exists, so nothing that uses it breaks."""
+
+    def __init__(self, virtual_switch: VirtualSwitch) -> None:
+        super().__init__(virtual_switch, IN_USE_THIS_SEASON)
+
+    def _tell_virtual_switch(self, on: bool) -> None:
+        self.virtual_switch.set_in_use_this_season(on)
+
+    def _read_from_virtual_switch(self) -> bool:
+        return self.virtual_switch.in_use_this_season
+
+
+class AutomaticScheduleSwitch(RememberedSwitch):
+    """Schedules (automations, scripts, Node-RED flows) check this before switching. Off pauses them without editing them."""
+
+    def __init__(self, virtual_switch: VirtualSwitch) -> None:
+        super().__init__(virtual_switch, AUTOMATIC_SCHEDULE)
+
+    def _tell_virtual_switch(self, on: bool) -> None:
+        self.virtual_switch.set_automatic_schedule(on)
+
+    def _read_from_virtual_switch(self) -> bool:
+        return self.virtual_switch.automatic_schedule_on

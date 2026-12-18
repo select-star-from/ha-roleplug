@@ -1,0 +1,63 @@
+"""Behaviour tests for switch_state.py: how plug states become the virtual switch's state."""
+
+from custom_components.virtual_switches.settings_keys import (
+    SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON as ALL,
+    SHOWS_ON_WHEN_ANY_PLUG_IS_ON as ANY,
+)
+from custom_components.virtual_switches.switch_state import (
+    SwitchState,
+    plugs_that_can_be_switched,
+    work_out_switch_state,
+)
+
+PLUG_A = "switch.plug_a"
+PLUG_B = "switch.plug_b"
+ON = "on"
+OFF = "off"
+UNAVAILABLE = "unavailable"
+UNKNOWN = "unknown"
+IN_SEASON = True
+OUT_OF_SEASON = False
+
+
+def test_any_policy_is_on_when_one_plug_is_on():
+    assert work_out_switch_state({PLUG_A: ON, PLUG_B: OFF}, ANY, IN_SEASON) is SwitchState.ON
+
+
+def test_any_policy_is_off_when_every_plug_is_off():
+    assert work_out_switch_state({PLUG_A: OFF, PLUG_B: OFF}, ANY, IN_SEASON) is SwitchState.OFF
+
+
+def test_all_policy_is_off_until_every_plug_is_on():
+    assert work_out_switch_state({PLUG_A: ON, PLUG_B: OFF}, ALL, IN_SEASON) is SwitchState.OFF
+    assert work_out_switch_state({PLUG_A: ON, PLUG_B: ON}, ALL, IN_SEASON) is SwitchState.ON
+
+
+def test_one_offline_plug_does_not_block_the_others():
+    assert work_out_switch_state({PLUG_A: ON, PLUG_B: UNAVAILABLE}, ANY, IN_SEASON) is SwitchState.ON
+    assert work_out_switch_state({PLUG_A: ON, PLUG_B: UNAVAILABLE}, ALL, IN_SEASON) is SwitchState.ON
+
+
+def test_offline_plug_is_shown_as_offline_not_last_known_state():
+    """A plug that was on and then went offline must not keep the switch showing on."""
+    assert work_out_switch_state({PLUG_A: OFF, PLUG_B: UNAVAILABLE}, ANY, IN_SEASON) is SwitchState.OFF
+
+
+def test_all_plugs_offline_makes_switch_unavailable():
+    assert work_out_switch_state({PLUG_A: UNAVAILABLE, PLUG_B: UNKNOWN}, ANY, IN_SEASON) is SwitchState.UNAVAILABLE
+
+
+def test_plug_not_reported_yet_counts_as_offline():
+    assert work_out_switch_state({PLUG_A: None}, ANY, IN_SEASON) is SwitchState.UNAVAILABLE
+
+
+def test_switch_with_no_plugs_is_unavailable():
+    assert work_out_switch_state({}, ANY, IN_SEASON) is SwitchState.UNAVAILABLE
+
+
+def test_out_of_season_switch_is_unavailable_whatever_its_plugs_say():
+    assert work_out_switch_state({PLUG_A: ON}, ANY, OUT_OF_SEASON) is SwitchState.UNAVAILABLE
+
+
+def test_only_online_plugs_are_switched():
+    assert plugs_that_can_be_switched({PLUG_A: ON, PLUG_B: UNAVAILABLE}) == [PLUG_A]

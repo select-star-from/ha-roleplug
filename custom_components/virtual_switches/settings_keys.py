@@ -1,0 +1,61 @@
+"""Names and defaults of every setting the setup forms save.
+
+WHAT THIS DOES
+    One place for the words the forms, the logic and the tests all share, so a
+    setting is spelled the same everywhere.
+READS / WRITES
+    Nothing. Constants only.
+"""
+
+DOMAIN = "virtual_switches"
+"""The integration's name inside Home Assistant."""
+
+# ── Basics ────────────────────────────────────────────────────────────────
+NAME = "name"
+SHOW_AS = "show_as"
+SHOW_AS_SWITCH = "switch"
+SHOW_AS_LIGHT = "light"
+SHOW_AS_CHOICES = [SHOW_AS_SWITCH, SHOW_AS_LIGHT]
+AREA = "area"
+
+# ── Plugs ─────────────────────────────────────────────────────────────────
+PLUGS = "plugs"
+SHOWS_ON_WHEN = "shows_on_when"
+SHOWS_ON_WHEN_ANY_PLUG_IS_ON = "any"
+SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON = "all"
+SHOWS_ON_WHEN_CHOICES = [SHOWS_ON_WHEN_ANY_PLUG_IS_ON, SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON]
+DEFAULT_SHOWS_ON_WHEN = SHOWS_ON_WHEN_ANY_PLUG_IS_ON
+"""Any: suits a string of decorations, where one lit plug means "the lights are on"."""
+
+SWITCHABLE_PLUG_DOMAINS = ["switch", "light", "fan", "input_boolean"]
+"""Kinds of entity that can sit behind a virtual switch: all turn on and off the same way."""
+
+# ── Power monitoring ──────────────────────────────────────────────────────
+POWER_MONITORING = "power_monitoring"
+POWER_SENSOR = "power_sensor"
+RUNNING_ABOVE_WATTS = "running_above_watts"
+RUNNING_FOR_SECONDS = "running_for_seconds"
+
+DEFAULT_RUNNING_ABOVE_WATTS = 20
+"""Above the standby draw of a typical appliance (a few watts) and well below its running draw."""
+DEFAULT_RUNNING_FOR_SECONDS = 5
+"""Long enough that a start-up spike doesn't count as running."""
+
+LOWEST_RUNNING_ABOVE_WATTS = 0
+HIGHEST_RUNNING_ABOVE_WATTS = 5000
+"""A 230 V / 20 A circuit tops out below this; anything higher is a typing mistake."""
+LOWEST_RUNNING_FOR_SECONDS = 0
+HIGHEST_RUNNING_FOR_SECONDS = 3600
+"""An hour. Longer than that is not "ignore brief spikes" any more."""
+
+# ── Schedule switch ───────────────────────────────────────────────────────
+SCHEDULE_SWITCH = "schedule_switch"
+
+# ── Defaults for a brand-new switch ───────────────────────────────────────
+DEFAULT_SETTINGS = {
+    SHOWS_ON_WHEN: DEFAULT_SHOWS_ON_WHEN,
+    POWER_MONITORING: False,
+    RUNNING_ABOVE_WATTS: DEFAULT_RUNNING_ABOVE_WATTS,
+    RUNNING_FOR_SECONDS: DEFAULT_RUNNING_FOR_SECONDS,
+    SCHEDULE_SWITCH: False,
+}

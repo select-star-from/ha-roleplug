@@ -1,0 +1,163 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a virtual switch · step 1 of 3",
+        "description": "Name it.",
+        "data": {
+          "name": "Name",
+          "show_as": "Show in Home Assistant as",
+          "area": "Area"
+        },
+        "data_description": {
+          "name": "What you'll see in dashboards and say to voice assistants. You can rename it later; its entity ID stays the same.",
+          "show_as": "Light suits lamps and decorations. The entity ID (switch.… or light.…) comes from this and the name, and is fixed from then on.",
+          "area": "Where it appears in Home Assistant."
+        }
+      },
+      "plugs": {
+        "title": "Add a virtual switch · step 2 of 3",
+        "description": "Choose the plugs.",
+        "data": {
+          "plugs": "Plugs",
+          "shows_on_when": "Show as on when"
+        },
+        "data_description": {
+          "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can belong to only one virtual switch.",
+          "shows_on_when": "Any: on if even one plug is on, as for a string of decorations. All: on only when every plug is on. Offline plugs are left out either way."
+        }
+      },
+      "extras": {
+        "title": "Add a virtual switch · step 3 of 3",
+        "description": "Extras (optional). You can change these later with Configure.",
+        "data": {
+          "power_monitoring": "Report power use and whether it's running",
+          "power_sensor": "Power sensor",
+          "running_above_watts": "Running above",
+          "running_for_seconds": "For at least",
+          "schedule_switch": "Add an automatic schedule switch"
+        },
+        "data_description": {
+          "power_monitoring": "Adds Running, Power and Energy sensors. Useful for appliances such as a dehumidifier.",
+          "power_sensor": "The plug's own power reading, in watts.",
+          "running_above_watts": "Set it above the standby draw.",
+          "running_for_seconds": "Stops brief spikes counting as running.",
+          "schedule_switch": "Adds an \"Automatic schedule\" switch. Your automations can check it, so turning it off pauses them without editing them."
+        }
+      }
+    },
+    "error": {
+      "name_is_empty": "Give it a name.",
+      "name_is_taken": "Another virtual switch already has this name.",
+      "no_plugs_chosen": "Choose at least one plug.",
+      "plug_is_used_elsewhere": "{plug} is already used by {other_switch}. Remove it there first.",
+      "no_power_sensor_chosen": "Choose the power sensor, or turn power monitoring off."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Edit setup: {name}",
+        "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Power monitoring:** {power_monitoring}\n**Schedule switch:** {schedule_switch}",
+        "menu_options": {
+          "basics": "Basics: name and area",
+          "plugs": "Plugs",
+          "power_monitoring": "Power monitoring",
+          "schedule_switch": "Schedule switch"
+        }
+      },
+      "basics": {
+        "title": "Basics",
+        "data": {
+          "name": "Name",
+          "show_as": "Show in Home Assistant as",
+          "area": "Area"
+        },
+        "data_description": {
+          "name": "What you'll see in dashboards and say to voice assistants. You can rename it later; its entity ID stays the same.",
+          "show_as": "Light suits lamps and decorations. The entity ID (switch.… or light.…) comes from this and the name, and is fixed from then on.",
+          "area": "Where it appears in Home Assistant."
+        }
+      },
+      "plugs": {
+        "title": "Plugs",
+        "data": {
+          "plugs": "Plugs",
+          "shows_on_when": "Show as on when"
+        },
+        "data_description": {
+          "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can belong to only one virtual switch.",
+          "shows_on_when": "Any: on if even one plug is on, as for a string of decorations. All: on only when every plug is on. Offline plugs are left out either way."
+        }
+      },
+      "power_monitoring": {
+        "title": "Power monitoring",
+        "data": {
+          "power_monitoring": "Report power use and whether it's running",
+          "power_sensor": "Power sensor",
+          "running_above_watts": "Running above",
+          "running_for_seconds": "For at least"
+        },
+        "data_description": {
+          "power_monitoring": "Adds Running, Power and Energy sensors. Useful for appliances such as a dehumidifier.",
+          "power_sensor": "The plug's own power reading, in watts.",
+          "running_above_watts": "Set it above the standby draw.",
+          "running_for_seconds": "Stops brief spikes counting as running."
+        }
+      },
+      "schedule_switch": {
+        "title": "Schedule switch",
+        "data": {
+          "schedule_switch": "Add an automatic schedule switch"
+        },
+        "data_description": {
+          "schedule_switch": "Adds an \"Automatic schedule\" switch. Your automations can check it, so turning it off pauses them without editing them."
+        }
+      }
+    },
+    "error": {
+      "name_is_empty": "Give it a name.",
+      "name_is_taken": "Another virtual switch already has this name.",
+      "no_plugs_chosen": "Choose at least one plug.",
+      "plug_is_used_elsewhere": "{plug} is already used by {other_switch}. Remove it there first.",
+      "no_power_sensor_chosen": "Choose the power sensor, or turn power monitoring off."
+    }
+  },
+  "selector": {
+    "show_as": {
+      "options": {
+        "switch": "Switch",
+        "light": "Light"
+      }
+    },
+    "shows_on_when": {
+      "options": {
+        "any": "Any plug is on",
+        "all": "All plugs are on"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "in_use_this_season": {
+        "name": "In use this season"
+      },
+      "automatic_schedule": {
+        "name": "Automatic schedule"
+      }
+    },
+    "binary_sensor": {
+      "running": {
+        "name": "Running"
+      }
+    },
+    "sensor": {
+      "power": {
+        "name": "Power"
+      },
+      "energy": {
+        "name": "Energy"
+      }
+    }
+  }
+}
