@@ -10,19 +10,19 @@ from custom_components.virtual_switches.plug_sharing import (
 
 LEDS = "switch.porch_leds"
 TREE = "switch.tree"
-DOG = "switch.dog"
+GARDEN_PLUG = "switch.garden"
 CHRISTMAS = OtherSwitch(entry_id="christmas", name="Christmas Lights", plugs=[LEDS, TREE], in_service=True)
-HALLOWEEN = OtherSwitch(entry_id="halloween", name="Halloween Lights", plugs=[LEDS], in_service=False)
-DOG_LIGHTS = OtherSwitch(entry_id="dog", name="Light-up Dog", plugs=[DOG], in_service=True)
-EVERYONE = [CHRISTMAS, HALLOWEEN, DOG_LIGHTS]
+VALENTINES = OtherSwitch(entry_id="valentines", name="Valentines Lights", plugs=[LEDS], in_service=False)
+GARDEN_LIGHTS = OtherSwitch(entry_id="garden", name="Garden Lights", plugs=[GARDEN_PLUG], in_service=True)
+EVERYONE = [CHRISTMAS, VALENTINES, GARDEN_LIGHTS]
 
 
 def test_switches_sharing_a_plug_are_listed():
-    assert switches_sharing_plugs([LEDS], EVERYONE) == [CHRISTMAS, HALLOWEEN]
+    assert switches_sharing_plugs([LEDS], EVERYONE) == [CHRISTMAS, VALENTINES]
 
 
 def test_switch_sharing_no_plug_is_not_listed():
-    assert switches_sharing_plugs([TREE], [HALLOWEEN, DOG_LIGHTS]) == []
+    assert switches_sharing_plugs([TREE], [VALENTINES, GARDEN_LIGHTS]) == []
 
 
 def test_in_service_switch_on_a_shared_plug_blocks_another_going_in_service():
@@ -30,11 +30,11 @@ def test_in_service_switch_on_a_shared_plug_blocks_another_going_in_service():
 
 
 def test_out_of_service_switches_do_not_block():
-    assert find_switch_holding_a_shared_plug([LEDS], [HALLOWEEN]) is None
+    assert find_switch_holding_a_shared_plug([LEDS], [VALENTINES]) is None
 
 
 def test_switch_on_other_plugs_does_not_block():
-    assert find_switch_holding_a_shared_plug([DOG + "_2"], EVERYONE) is None
+    assert find_switch_holding_a_shared_plug([GARDEN_PLUG + "_2"], EVERYONE) is None
 
 
 def test_put_in_service_takes_out_every_in_service_switch_sharing_a_plug():
@@ -42,7 +42,7 @@ def test_put_in_service_takes_out_every_in_service_switch_sharing_a_plug():
 
 
 def test_put_in_service_leaves_switches_on_other_plugs_alone():
-    assert DOG_LIGHTS not in switches_to_take_out_of_service([LEDS, TREE], EVERYONE)
+    assert GARDEN_LIGHTS not in switches_to_take_out_of_service([LEDS, TREE], EVERYONE)
 
 
 def test_new_switch_sharing_an_in_service_plug_starts_out_of_service():

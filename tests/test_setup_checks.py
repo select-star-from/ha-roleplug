@@ -28,7 +28,7 @@ def test_name_already_used_by_another_switch_is_refused_ignoring_case():
 
 
 def test_good_name_passes():
-    assert check_basics("Light-up Dog", other_names=[PORCH]) == {}
+    assert check_basics("Garden Lights", other_names=[PORCH]) == {}
 
 
 IN_SERVICE = True

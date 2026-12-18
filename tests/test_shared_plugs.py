@@ -27,10 +27,10 @@ LEDS = PLUG_A
 OTHER_PLUG = PLUG_B
 CHRISTMAS = "Christmas Lights"
 VALENTINES = "Valentines Lights"
-DOG = "Light-up Dog"
+GARDEN = "Garden Lights"
 CHRISTMAS_IN_SERVICE = "switch.christmas_lights_in_service"
 VALENTINES_IN_SERVICE = "switch.valentines_lights_in_service"
-DOG_IN_SERVICE = "switch.light_up_dog_in_service"
+GARDEN_IN_SERVICE = "switch.garden_lights_in_service"
 VALENTINES_SWITCH = "switch.valentines_lights"
 SHARED_PLUGS = "shared_plugs"
 WHICH_IS_IN_SERVICE = "in_service"
@@ -94,8 +94,8 @@ async def test_new_switch_sharing_an_in_service_plug_starts_out_of_service(hass:
 
 async def test_new_switch_on_its_own_plug_starts_in_service(hass: HomeAssistant):
     await christmas_and_valentines(hass)
-    await create_switch(hass, DOG, [OTHER_PLUG])
-    assert state_of(hass, DOG_IN_SERVICE) == STATE_ON
+    await create_switch(hass, GARDEN, [OTHER_PLUG])
+    assert state_of(hass, GARDEN_IN_SERVICE) == STATE_ON
 
 
 async def test_in_service_toggle_refuses_while_another_switch_holds_the_plug(hass: HomeAssistant):
@@ -128,9 +128,9 @@ async def test_put_in_service_action_swaps_in_one_step(hass: HomeAssistant):
 
 async def test_put_in_service_action_leaves_switches_on_other_plugs_alone(hass: HomeAssistant):
     await christmas_and_valentines(hass)
-    await create_switch(hass, DOG, [OTHER_PLUG])
+    await create_switch(hass, GARDEN, [OTHER_PLUG])
     await put_in_service(hass, VALENTINES_IN_SERVICE)
-    assert state_of(hass, DOG_IN_SERVICE) == STATE_ON
+    assert state_of(hass, GARDEN_IN_SERVICE) == STATE_ON
 
 
 async def test_put_in_service_action_refuses_other_entities(hass: HomeAssistant):
@@ -141,8 +141,8 @@ async def test_put_in_service_action_refuses_other_entities(hass: HomeAssistant)
 
 async def test_shared_plugs_section_only_appears_when_plugs_are_shared(hass: HomeAssistant):
     await add_fake_plugs(hass, LEDS, OTHER_PLUG)
-    dog = await create_switch(hass, DOG, [OTHER_PLUG])
-    result = await hass.config_entries.options.async_init(dog.entry_id)
+    garden = await create_switch(hass, GARDEN, [OTHER_PLUG])
+    result = await hass.config_entries.options.async_init(garden.entry_id)
     assert SHARED_PLUGS not in result["menu_options"]
 
 
