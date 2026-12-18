@@ -29,7 +29,7 @@
       },
       "extras": {
         "title": "Add a virtual switch · step 3 of 3",
-        "description": "Extras (optional). You can change these later with Configure.",
+        "description": "Extras (optional). You can change these later with Configure.\n\nEvery virtual switch also gets an **In service** switch. Turn it off while the switch isn't needed, e.g. Christmas lights in February. It then shows unavailable and does nothing, but isn't deleted, so automations that use it keep working.",
         "data": {
           "power_monitoring": "Report power use and whether it's running",
           "power_sensor": "Power sensor",
@@ -139,8 +139,8 @@
   },
   "entity": {
     "switch": {
-      "in_use_this_season": {
-        "name": "In use this season"
+      "in_service": {
+        "name": "In service"
       },
       "automatic_schedule": {
         "name": "Automatic schedule"

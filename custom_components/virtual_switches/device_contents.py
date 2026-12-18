@@ -14,14 +14,14 @@ from .settings_keys import POWER_MONITORING, SCHEDULE_SWITCH, SHOW_AS, SHOW_AS_L
 
 # Each entity's key. Its unique id is "<config entry id>_<key>".
 THE_SWITCH = "the_switch"
-IN_USE_THIS_SEASON = "in_use_this_season"
+IN_SERVICE = "in_service"
 AUTOMATIC_SCHEDULE = "automatic_schedule"
 RUNNING = "running"
 POWER = "power"
 ENERGY = "energy"
 
 ENTITY_PLATFORM_OF = {
-    IN_USE_THIS_SEASON: "switch",
+    IN_SERVICE: "switch",
     AUTOMATIC_SCHEDULE: "switch",
     RUNNING: "binary_sensor",
     POWER: "sensor",
@@ -39,7 +39,7 @@ def entities_this_switch_needs(settings: dict) -> dict[str, str]:
     """{entity key: platform} for every entity the device should hold right now."""
     needed = {
         THE_SWITCH: platform_of_the_switch(settings),
-        IN_USE_THIS_SEASON: ENTITY_PLATFORM_OF[IN_USE_THIS_SEASON],
+        IN_SERVICE: ENTITY_PLATFORM_OF[IN_SERVICE],
     }
     if settings.get(SCHEDULE_SWITCH):
         needed[AUTOMATIC_SCHEDULE] = ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE]

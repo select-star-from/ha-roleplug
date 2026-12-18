@@ -2,7 +2,7 @@
 
 WHAT THIS DOES
     Saves the switch's settings and what it sees right now (each plug's state,
-    power, running, season, schedule) to a file, for working out what went wrong.
+    power, running, in service, schedule) to a file, for working out what went wrong.
 """
 
 from typing import Any
@@ -20,7 +20,7 @@ async def async_get_config_entry_diagnostics(
         "settings": virtual_switch.settings,
         "switch_state": virtual_switch.state.value,
         "plug_states": virtual_switch.plug_states,
-        "in_use_this_season": virtual_switch.in_use_this_season,
+        "in_service": virtual_switch.in_service,
         "automatic_schedule_on": virtual_switch.automatic_schedule_on,
         "watts": virtual_switch.watts,
         "running": virtual_switch.running,

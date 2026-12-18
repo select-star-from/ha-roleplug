@@ -11,7 +11,7 @@ Each virtual switch is set up with a form and becomes **one device** in Home Ass
 | Entity | When | What it does |
 |---|---|---|
 | The switch (or light) | always | On/off for every plug behind it. Shows on when *any* (or *all*) plugs are on. |
-| In use this season | always | Off = the switch shows *unavailable* but is never deleted, so automations don't break. |
+| In service | always | Turn off while the switch isn't needed (Christmas lights in February). It then shows *unavailable* and does nothing, but is never deleted, so automations don't break. |
 | Automatic schedule | optional | A plain switch your automations can check before running a schedule. Turn it off to pause them. |
 | Running | with power monitoring | On when power stays above a set number of watts for a set time. |
 | Power, Energy | with power monitoring | Energy keeps counting when you swap the plug or sensor. |
@@ -43,8 +43,8 @@ Requires Home Assistant 2026.12 or newer.
 | An offline plug is shown as offline, not by its last known state | `test_offline_plug_is_shown_as_offline_not_last_known_state` |
 | One offline plug doesn't hold up the others | `test_one_offline_plug_does_not_block_the_others` |
 | Every plug offline makes the switch unavailable | `test_all_plugs_offline_makes_switch_unavailable` |
-| Out of season: unavailable, never deleted, and does nothing if called | `test_out_of_season_switch_is_unavailable_not_deleted`, `test_out_of_season_switch_does_not_switch_its_plugs` |
-| Automatic schedule and season switches survive a restart | `test_automatic_schedule_switch_keeps_its_state_after_restart` |
+| Out of service: unavailable, never deleted, and does nothing if called | `test_out_of_service_switch_is_unavailable_not_deleted`, `test_out_of_service_switch_does_not_switch_its_plugs` |
+| Automatic schedule and In service switches survive a restart | `test_automatic_schedule_switch_keeps_its_state_after_restart` |
 | Any power sensor can drive "Running"; brief spikes don't count | `test_any_power_sensor_can_drive_running`, `test_short_spike_does_not_count_as_running` |
 | Energy carries on after a restart and after a plug swap | `test_energy_total_carries_on_after_restart`, `test_energy_carries_over_after_plug_swap` |
 
@@ -71,7 +71,7 @@ Where a piece of code goes:
 - **Wiring and forms are tested alongside**, using Home Assistant's test harness
   (`pytest-homeassistant-custom-component`) with the fake plugs. HA's own API dictates their shape,
   so the test is written with the code rather than before it.
-- **`test_whole_switch.py`** checks the layers together: create, switch, unplug, swap, season off.
+- **`test_whole_switch.py`** checks the layers together: create, switch, unplug, swap, out of service.
 
 ### No magic numbers
 
@@ -113,18 +113,19 @@ custom_components/virtual_switches/
   other_virtual_switches.py  what the other switches already use, for the guardrails
   strings.json*              every label, hint and error message the forms show
   translations/en.json*      copy of strings.json HA reads at runtime
+  icons.json*                icons for In service, Automatic schedule and Running, by state
 
   PLUMBING
   virtual_switch.py          wires it together: plug tracking -> state -> entities; commands -> plugs
   plug_tracking.py           follows each plug's (and the power sensor's) state, including offline
-  switch_state.py            on / off / unavailable from the plugs, "any" or "all", and the season  (pure)
+  switch_state.py            on / off / unavailable from the plugs, "any" or "all", and In service  (pure)
   plug_commands.py           turns plugs on or off using each plug's own type (switch, light, fan)
   power_monitoring.py        the "running" rule, and energy that carries over a plug swap           (pure)
   device_contents.py         which entities the device holds, from the settings                     (pure)
   device.py                  one HA device per switch; the base all its entities share; its area
 
   ENTITIES
-  switch.py*                 the switch, In use this season, Automatic schedule
+  switch.py*                 the switch, In service, Automatic schedule
   light.py*                  the switch when shown as a light
   binary_sensor.py*          Running
   sensor.py*                 Power, Energy
@@ -135,7 +136,7 @@ tests/
   test_switch_state.py  test_power_monitoring.py  test_setup_checks.py
   test_plug_commands.py  test_device_contents.py              logic, no Home Assistant needed
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
-  test_whole_switch.py       end to end: switch, unplug, swap a plug, season off, restart
+  test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
 ```
 
 ## Running the tests

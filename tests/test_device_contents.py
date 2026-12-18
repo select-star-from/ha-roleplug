@@ -3,7 +3,7 @@
 from custom_components.virtual_switches.device_contents import (
     AUTOMATIC_SCHEDULE,
     ENERGY,
-    IN_USE_THIS_SEASON,
+    IN_SERVICE,
     POWER,
     RUNNING,
     THE_SWITCH,
@@ -19,10 +19,10 @@ from custom_components.virtual_switches.settings_keys import (
 )
 
 
-def test_plain_switch_has_the_switch_and_in_use_this_season_only():
+def test_plain_switch_has_the_switch_and_in_service_only():
     assert entities_this_switch_needs({SHOW_AS: SHOW_AS_SWITCH}) == {
         THE_SWITCH: "switch",
-        IN_USE_THIS_SEASON: "switch",
+        IN_SERVICE: "switch",
     }
 
 

@@ -1,9 +1,9 @@
 """Switch entities: the virtual switch itself (when shown as a switch),
-"In use this season" and "Automatic schedule".
+"In service" and "Automatic schedule".
 
 WHAT THIS DOES
     Declares the entities; the decisions are made in switch_state.py and virtual_switch.py.
-    "In use this season" and "Automatic schedule" remember their last state across restarts.
+    "In service" and "Automatic schedule" remember their last state across restarts.
 """
 
 from typing import Any
@@ -18,7 +18,7 @@ from . import VirtualSwitchEntry
 from .device import VirtualSwitchEntity
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
-    IN_USE_THIS_SEASON,
+    IN_SERVICE,
     THE_SWITCH,
     entities_this_switch_needs,
 )
@@ -39,8 +39,8 @@ async def async_setup_entry(
     entities = []
     if needed.get(THE_SWITCH) == THIS_PLATFORM:
         entities.append(TheVirtualSwitch(virtual_switch))
-    if IN_USE_THIS_SEASON in needed:
-        entities.append(InUseThisSeasonSwitch(virtual_switch))
+    if IN_SERVICE in needed:
+        entities.append(InServiceSwitch(virtual_switch))
     if AUTOMATIC_SCHEDULE in needed:
         entities.append(AutomaticScheduleSwitch(virtual_switch))
     add_entities(entities)
@@ -100,17 +100,17 @@ class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
         self._tell_virtual_switch(False)
 
 
-class InUseThisSeasonSwitch(RememberedSwitch):
+class InServiceSwitch(RememberedSwitch):
     """Off: the virtual switch shows unavailable but still exists, so nothing that uses it breaks."""
 
     def __init__(self, virtual_switch: VirtualSwitch) -> None:
-        super().__init__(virtual_switch, IN_USE_THIS_SEASON)
+        super().__init__(virtual_switch, IN_SERVICE)
 
     def _tell_virtual_switch(self, on: bool) -> None:
-        self.virtual_switch.set_in_use_this_season(on)
+        self.virtual_switch.set_in_service(on)
 
     def _read_from_virtual_switch(self) -> bool:
-        return self.virtual_switch.in_use_this_season
+        return self.virtual_switch.in_service
 
 
 class AutomaticScheduleSwitch(RememberedSwitch):

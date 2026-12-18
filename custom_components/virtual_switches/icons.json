@@ -1,0 +1,26 @@
+{
+  "entity": {
+    "switch": {
+      "in_service": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "off": "mdi:package-variant-closed"
+        }
+      },
+      "automatic_schedule": {
+        "default": "mdi:calendar-clock",
+        "state": {
+          "off": "mdi:calendar-remove"
+        }
+      }
+    },
+    "binary_sensor": {
+      "running": {
+        "default": "mdi:engine",
+        "state": {
+          "off": "mdi:engine-off"
+        }
+      }
+    }
+  }
+}

@@ -45,7 +45,7 @@ from .fake_plugs import (
 
 NAME_OF_SWITCH = "Porch Lights"
 THE_SWITCH = "switch.porch_lights"
-IN_USE_THIS_SEASON = "switch.porch_lights_in_use_this_season"
+IN_SERVICE = "switch.porch_lights_in_service"
 AUTOMATIC_SCHEDULE = "switch.porch_lights_automatic_schedule"
 RUNNING = "binary_sensor.porch_lights_running"
 POWER = "sensor.porch_lights_power"
@@ -132,20 +132,20 @@ async def test_light_plug_is_switched_with_the_light_service(hass: HomeAssistant
     assert state_of(hass, LIGHT_PLUG) == STATE_ON
 
 
-async def test_out_of_season_switch_is_unavailable_not_deleted(hass: HomeAssistant):
+async def test_out_of_service_switch_is_unavailable_not_deleted(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A)
     await create_switch(hass, [PLUG_A])
-    await press(hass, "turn_off", IN_USE_THIS_SEASON)
+    await press(hass, "turn_off", IN_SERVICE)
     assert state_of(hass, THE_SWITCH) == STATE_UNAVAILABLE
-    await press(hass, "turn_on", IN_USE_THIS_SEASON)
+    await press(hass, "turn_on", IN_SERVICE)
     assert state_of(hass, THE_SWITCH) == STATE_OFF
 
 
-async def test_out_of_season_switch_does_not_switch_its_plugs(hass: HomeAssistant):
+async def test_out_of_service_switch_does_not_switch_its_plugs(hass: HomeAssistant):
     """A schedule calling it while it's packed away does no harm."""
     switched_log = await add_fake_plugs(hass, PLUG_A)
     await create_switch(hass, [PLUG_A])
-    await press(hass, "turn_off", IN_USE_THIS_SEASON)
+    await press(hass, "turn_off", IN_SERVICE)
     await press(hass, "turn_on")
     assert switched_log == []
     assert state_of(hass, PLUG_A) == STATE_OFF
@@ -212,11 +212,11 @@ async def test_turning_power_monitoring_off_removes_its_entities(hass: HomeAssis
 
 async def test_automatic_schedule_switch_keeps_its_state_after_restart(hass: HomeAssistant):
     """Restarting Home Assistant must not quietly re-enable a paused schedule or a packed-away switch."""
-    mock_restore_cache(hass, [State(AUTOMATIC_SCHEDULE, STATE_OFF), State(IN_USE_THIS_SEASON, STATE_OFF)])
+    mock_restore_cache(hass, [State(AUTOMATIC_SCHEDULE, STATE_OFF), State(IN_SERVICE, STATE_OFF)])
     await add_fake_plugs(hass, PLUG_A)
     await create_switch(hass, [PLUG_A], **{SCHEDULE_SWITCH: True})
     assert state_of(hass, AUTOMATIC_SCHEDULE) == STATE_OFF
-    assert state_of(hass, IN_USE_THIS_SEASON) == STATE_OFF
+    assert state_of(hass, IN_SERVICE) == STATE_OFF
     assert state_of(hass, THE_SWITCH) == STATE_UNAVAILABLE
 
 

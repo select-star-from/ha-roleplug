@@ -2,7 +2,7 @@
 
 WHAT THIS DOES
     Given the state of every plug, the "shows on when" choice and whether the
-    switch is in use this season, decides: on, off or unavailable.
+    switch is in service, decides: on, off or unavailable.
     Offline plugs are left out instead of holding everything up.
 READS
     Plug states as text, exactly as Home Assistant reports them ("on", "off",
@@ -42,17 +42,17 @@ def plugs_that_can_be_switched(plug_states: dict[str, str | None]) -> list[str]:
 def work_out_switch_state(
     plug_states: dict[str, str | None],
     shows_on_when: str,
-    in_use_this_season: bool,
+    in_service: bool,
 ) -> SwitchState:
     """Decide on, off or unavailable.
 
-    1. Out of season: unavailable. The switch still exists, so automations that
+    1. Out of service: unavailable. The switch still exists, so automations that
        use it don't break; they just can't switch anything.
     2. No plug online: unavailable. We don't pretend to know.
     3. Otherwise look only at the online plugs:
        "any" -> on if at least one is on;  "all" -> on only if every one is on.
     """
-    if not in_use_this_season:
+    if not in_service:
         return SwitchState.UNAVAILABLE
 
     online_states = [state for state in plug_states.values() if plug_is_online(state)]

@@ -50,7 +50,7 @@ class VirtualSwitch:
 
         self.plug_states: dict[str, str | None] = {plug: None for plug in self.plugs}
         # Both start on; the entities that own them restore their last state at start-up.
-        self.in_use_this_season = True
+        self.in_service = True
         self.automatic_schedule_on = True
 
         self.power_monitoring: bool = bool(self.settings.get(POWER_MONITORING))
@@ -70,7 +70,7 @@ class VirtualSwitch:
     def state(self) -> SwitchState:
         """On, off or unavailable, from the plugs. See switch_state.py."""
         return work_out_switch_state(
-            self.plug_states, self.settings[SHOWS_ON_WHEN], self.in_use_this_season
+            self.plug_states, self.settings[SHOWS_ON_WHEN], self.in_service
         )
 
     @property
@@ -143,12 +143,12 @@ class VirtualSwitch:
         await self._switch_plugs(turn_on=False)
 
     async def _switch_plugs(self, turn_on: bool) -> None:
-        """Only online plugs are sent the command. When the switch is unavailable (out of season,
+        """Only online plugs are sent the command. When the switch is unavailable (out of service,
         or every plug offline) Home Assistant itself doesn't pass commands on, so none arrive here."""
         await send_plug_commands(self.hass, plugs_that_can_be_switched(self.plug_states), turn_on)
 
-    def set_in_use_this_season(self, in_use: bool) -> None:
-        self.in_use_this_season = in_use
+    def set_in_service(self, in_service: bool) -> None:
+        self.in_service = in_service
         self._refresh_entities()
 
     def set_automatic_schedule(self, on: bool) -> None:
