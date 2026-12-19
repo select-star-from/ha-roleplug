@@ -23,13 +23,15 @@ swapped, you change the plugs behind it and nothing else needs to know.
 
 ## How it works
 
-```
-automation / dashboard / voice  →  Porch Lights (virtual switch)  →  plug 3, plug 7
-```
+Each virtual switch is a device in Home Assistant, linked to the smart plugs you assigned to it.
+The link works both ways, so the two always agree:
 
-Each virtual switch is a device in Home Assistant. Turn it on and every plug behind it turns
-on. Press a plug's own button and the virtual switch follows. If a plug goes offline, it's
-left out instead of holding up the rest.
+| You do this | What happens |
+|---|---|
+| Turn the virtual switch on or off (from an automation, a dashboard or a voice assistant) | Every plug assigned to it turns on or off |
+| Press the button on one of the plugs | The virtual switch updates to match |
+| A plug goes offline | The virtual switch carries on with the plugs that are still online |
+| You swap a plug for a new one | Change the plug in the switch's settings; nothing else needs to change |
 
 A plug can even belong to several switches, such as permanent LEDs used by *Christmas Lights*
 in December and *Valentine's Lights* in February. Only one of them can be in service at a time,
