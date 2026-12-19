@@ -2,6 +2,11 @@
 
 **Name the role, not the plug.**
 
+> [!WARNING]
+> **Still in testing.** RolePlug isn't ready for everyday use yet, and its setup may change in ways
+> that mean deleting and re-adding your switches. Please don't install it on a home you rely on
+> until this notice is gone.
+
 You want to turn on the Christmas tree lights, not `smart_plug_7`. The plug can change; the job doesn't.
 
 RolePlug gives each role its own **virtual switch** (or light) in Home Assistant, such as
