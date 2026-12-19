@@ -6,9 +6,10 @@
   ],
   "config_flow": true,
   "documentation": "https://github.com/select-star-from/ha-roleplug",
-  "integration_type": "device",
+  "integration_type": "hub",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/select-star-from/ha-roleplug/issues",
   "requirements": [],
+  "single_config_entry": true,
   "version": "0.1.0"
 }

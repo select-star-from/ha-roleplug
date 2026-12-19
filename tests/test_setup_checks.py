@@ -33,8 +33,8 @@ def test_good_name_passes():
 
 IN_SERVICE = True
 OUT_OF_SERVICE = False
-PORCH_IN_SERVICE = OtherSwitch(entry_id="porch", name=PORCH, plugs=[PLUG_A], in_service=IN_SERVICE)
-PORCH_OUT_OF_SERVICE = OtherSwitch(entry_id="porch", name=PORCH, plugs=[PLUG_A], in_service=OUT_OF_SERVICE)
+PORCH_IN_SERVICE = OtherSwitch(switch_id="porch", name=PORCH, plugs=[PLUG_A], in_service=IN_SERVICE)
+PORCH_OUT_OF_SERVICE = OtherSwitch(switch_id="porch", name=PORCH, plugs=[PLUG_A], in_service=OUT_OF_SERVICE)
 
 
 def test_at_least_one_plug_is_required():

@@ -1,15 +1,19 @@
-"""Start and stop one virtual switch when Home Assistant loads or removes it.
+"""Start and stop RolePlug's virtual switches when Home Assistant loads or removes them.
 
 WHAT THIS DOES
-    Each virtual switch is one "config entry" (what the Add form saves).
-    On start: build the VirtualSwitch, start following its plugs, create its entities,
-    tidy away entities a settings change made unnecessary, put a new device in its area.
-    On an Edit save: restart that one switch so the new settings take effect.
+    RolePlug is one config entry; each virtual switch is a sub-entry of it.
+    On start: build a VirtualSwitch for each sub-entry, start following its plugs,
+    create its entities, tidy away entities a settings change made unnecessary,
+    and put each new device in its area.
+    When a switch is added, edited or deleted: restart them all with the new settings.
+    In service and the other remembered switches come back the way they were.
 READS
-    The saved settings.
+    The saved switches.
 WRITES
     The entity registry (removing leftovers).
 """
+
+import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -18,19 +22,29 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry
 from homeassistant.helpers.typing import ConfigType
 
+from .config_flow import ENTRY_VERSION
 from .device import put_new_device_in_area
 from .device_contents import entities_this_switch_needs, unique_id_for
 from .put_in_service_action import register_put_in_service_action
-from .settings_keys import DOMAIN
+from .settings_keys import DOMAIN, VIRTUAL_SWITCH
 from .virtual_switch import VirtualSwitch
 
 PLATFORMS = [Platform.SWITCH, Platform.LIGHT, Platform.BINARY_SENSOR, Platform.SENSOR]
-"""The entity files. Each one creates only the entities this switch needs."""
+"""The entity files. Each one creates only the entities each switch needs."""
 
-type VirtualSwitchEntry = ConfigEntry[VirtualSwitch]
+type RunningSwitches = dict[str, VirtualSwitch]
+"""Every running virtual switch, by its id (its sub-entry id)."""
+type RolePlugEntry = ConfigEntry[RunningSwitches]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 """Set up through the forms only, never in configuration.yaml."""
+
+OLD_ONE_ENTRY_PER_SWITCH_MESSAGE = (
+    "This RolePlug entry was made by an earlier test version, which saved one entry per "
+    "switch. Delete it, add RolePlug again, then add your switches with Add virtual switch."
+)
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -39,37 +53,53 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: VirtualSwitchEntry) -> bool:
-    """Start one virtual switch."""
-    virtual_switch = VirtualSwitch(hass, entry)
-    entry.runtime_data = virtual_switch
-    entry.async_on_unload(virtual_switch.start())
-
-    remove_entities_no_longer_needed(hass, entry, virtual_switch)
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    put_new_device_in_area(hass, virtual_switch)
-
-    entry.async_on_unload(entry.add_update_listener(restart_after_edit))
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Entries from before version 2 can't be carried over; say what to do instead."""
+    if entry.version < ENTRY_VERSION:
+        _LOGGER.error(OLD_ONE_ENTRY_PER_SWITCH_MESSAGE)
+        return False
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: VirtualSwitchEntry) -> bool:
-    """Stop one virtual switch (removed, disabled, or about to restart after an edit)."""
+async def async_setup_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
+    """Start every virtual switch.
+
+    Each one is added to runtime_data as soon as it's built, so the next one can
+    see which plugs are already in service."""
+    entry.runtime_data = {}
+    for saved in entry.subentries.values():
+        if saved.subentry_type != VIRTUAL_SWITCH:
+            continue
+        virtual_switch = VirtualSwitch(hass, entry.entry_id, saved)
+        entry.runtime_data[saved.subentry_id] = virtual_switch
+        entry.async_on_unload(virtual_switch.start())
+
+    remove_entities_no_longer_needed(hass, entry)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    for virtual_switch in entry.runtime_data.values():
+        put_new_device_in_area(hass, virtual_switch)
+
+    entry.async_on_unload(entry.add_update_listener(restart_after_change))
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
+    """Stop every virtual switch (RolePlug removed, disabled, or about to restart after a change)."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-async def restart_after_edit(hass: HomeAssistant, entry: VirtualSwitchEntry) -> None:
-    """The Edit form saved new settings: restart this switch with them."""
+async def restart_after_change(hass: HomeAssistant, entry: RolePlugEntry) -> None:
+    """A switch was added, edited or deleted: restart with the new settings."""
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-def remove_entities_no_longer_needed(
-    hass: HomeAssistant, entry: ConfigEntry, virtual_switch: VirtualSwitch
-) -> None:
+def remove_entities_no_longer_needed(hass: HomeAssistant, entry: RolePlugEntry) -> None:
     """E.g. power monitoring was turned off: remove Running, Power and Energy instead of leaving
-    them "unavailable" forever. The switch itself is never removed, so its entity id stays."""
+    them "unavailable" forever. A switch itself is never removed this way, so its entity id stays.
+    (Deleting a whole switch is done by Home Assistant, which removes its device and entities.)"""
     needed_unique_ids = {
-        unique_id_for(entry.entry_id, key)
+        unique_id_for(switch_id, key)
+        for switch_id, virtual_switch in entry.runtime_data.items()
         for key in entities_this_switch_needs(virtual_switch.settings)
     }
     entities = entity_registry.async_get(hass)

@@ -9,6 +9,10 @@ READS / WRITES
 
 DOMAIN = "roleplug"
 """The integration's name inside Home Assistant."""
+INTEGRATION_TITLE = "RolePlug"
+"""The one RolePlug entry's title on the Devices & services page."""
+VIRTUAL_SWITCH = "virtual_switch"
+"""The kind of sub-entry each virtual switch is saved as, under the one RolePlug entry."""
 
 # ── Basics ────────────────────────────────────────────────────────────────
 NAME = "name"

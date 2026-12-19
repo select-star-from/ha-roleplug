@@ -10,18 +10,19 @@ from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
-from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_restore_cache
+from pytest_homeassistant_custom_component.common import mock_restore_cache
 
-from custom_components.roleplug.settings_keys import (
-    DEFAULT_SETTINGS,
-    DOMAIN,
-    NAME,
-    PLUGS,
-    SHOW_AS,
-    SHOW_AS_SWITCH,
-)
+from custom_components.roleplug.settings_keys import DOMAIN, PLUGS
 
 from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
+from .roleplug_setup import (
+    MENU_CHOICE,
+    answer,
+    change_switch,
+    create_switch,
+    open_edit_setup,
+    settings_of,
+)
 
 LEDS = PLUG_A
 OTHER_PLUG = PLUG_B
@@ -35,19 +36,6 @@ VALENTINES_SWITCH = "switch.valentines_lights"
 SHARED_PLUGS = "shared_plugs"
 WHICH_IS_IN_SERVICE = "in_service"
 NONE_IN_SERVICE = "none"
-
-
-async def create_switch(hass: HomeAssistant, name: str, plugs: list[str]) -> MockConfigEntry:
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title=name,
-        data={SHOW_AS: SHOW_AS_SWITCH},
-        options={**DEFAULT_SETTINGS, NAME: name, PLUGS: plugs},
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    return entry
 
 
 async def press(hass: HomeAssistant, service: str, entity_id: str) -> None:
@@ -142,35 +130,27 @@ async def test_put_in_service_action_refuses_other_entities(hass: HomeAssistant)
 async def test_shared_plugs_section_only_appears_when_plugs_are_shared(hass: HomeAssistant):
     await add_fake_plugs(hass, LEDS, OTHER_PLUG)
     garden = await create_switch(hass, GARDEN, [OTHER_PLUG])
-    result = await hass.config_entries.options.async_init(garden.entry_id)
+    result = await open_edit_setup(hass, garden)
     assert SHARED_PLUGS not in result["menu_options"]
 
 
 async def test_shared_plugs_section_swaps_which_switch_is_in_service(hass: HomeAssistant):
     christmas, valentines = await christmas_and_valentines(hass)
-    result = await hass.config_entries.options.async_init(christmas.entry_id)
+    result = await open_edit_setup(hass, christmas)
     assert SHARED_PLUGS in result["menu_options"]
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"next_step_id": SHARED_PLUGS}
-    )
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {WHICH_IS_IN_SERVICE: valentines.entry_id}
-    )
+    result = await answer(hass, result, {MENU_CHOICE: SHARED_PLUGS})
+    result = await answer(hass, result, {WHICH_IS_IN_SERVICE: valentines})
     await hass.async_block_till_done()
-    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["type"] is FlowResultType.ABORT
     assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_ON
     assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_OFF
 
 
 async def test_shared_plugs_section_can_take_them_all_out_of_service(hass: HomeAssistant):
     christmas, _ = await christmas_and_valentines(hass)
-    result = await hass.config_entries.options.async_init(christmas.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"next_step_id": SHARED_PLUGS}
-    )
-    await hass.config_entries.options.async_configure(
-        result["flow_id"], {WHICH_IS_IN_SERVICE: NONE_IN_SERVICE}
-    )
+    result = await open_edit_setup(hass, christmas)
+    result = await answer(hass, result, {MENU_CHOICE: SHARED_PLUGS})
+    await answer(hass, result, {WHICH_IS_IN_SERVICE: NONE_IN_SERVICE})
     await hass.async_block_till_done()
     assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_OFF
     assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_OFF
@@ -188,8 +168,7 @@ async def test_restart_never_brings_back_two_in_service(hass: HomeAssistant):
 
 async def test_removing_the_shared_plug_ends_the_sharing(hass: HomeAssistant):
     christmas, valentines = await christmas_and_valentines(hass)
-    hass.config_entries.async_update_entry(valentines, options={**valentines.options, PLUGS: [OTHER_PLUG]})
-    await hass.async_block_till_done()
+    await change_switch(hass, valentines, **{PLUGS: [OTHER_PLUG]})
     await press(hass, "turn_on", VALENTINES_IN_SERVICE)
     assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_ON
     assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_ON
@@ -205,11 +184,9 @@ async def add_the_leds_to_an_in_service_valentines(hass: HomeAssistant):
     await add_fake_plugs(hass, LEDS, OTHER_PLUG)
     await create_switch(hass, CHRISTMAS, [LEDS])
     valentines = await create_switch(hass, VALENTINES, [OTHER_PLUG])
-    result = await hass.config_entries.options.async_init(valentines.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "plugs"})
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {PLUGS: [OTHER_PLUG, LEDS], "shows_on_when": "any"}
-    )
+    result = await open_edit_setup(hass, valentines)
+    result = await answer(hass, result, {MENU_CHOICE: "plugs"})
+    result = await answer(hass, result, {PLUGS: [OTHER_PLUG, LEDS], "shows_on_when": "any"})
     return valentines, result
 
 
@@ -231,33 +208,27 @@ async def test_conflict_keeps_your_plug_choices_and_offers_how_to_fix_it(hass: H
 async def test_how_to_fix_it_appears_only_when_there_is_a_conflict(hass: HomeAssistant):
     await add_fake_plugs(hass, LEDS, OTHER_PLUG)
     garden = await create_switch(hass, GARDEN, [OTHER_PLUG])
-    result = await hass.config_entries.options.async_init(garden.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "plugs"})
+    result = await open_edit_setup(hass, garden)
+    result = await answer(hass, result, {MENU_CHOICE: "plugs"})
     assert HOW_TO_FIX_IT not in result["data_schema"].schema
 
 
 async def test_fixing_it_by_taking_this_switch_out_saves_the_plugs(hass: HomeAssistant):
     valentines, result = await add_the_leds_to_an_in_service_valentines(hass)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {PLUGS: [OTHER_PLUG, LEDS], "shows_on_when": "any", HOW_TO_FIX_IT: TAKE_THIS_ONE_OUT},
-    )
+    result = await answer(hass, result, {PLUGS: [OTHER_PLUG, LEDS], "shows_on_when": "any", HOW_TO_FIX_IT: TAKE_THIS_ONE_OUT})
     await hass.async_block_till_done()
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert valentines.options[PLUGS] == [OTHER_PLUG, LEDS]
+    assert result["type"] is FlowResultType.ABORT
+    assert settings_of(hass, valentines)[PLUGS] == [OTHER_PLUG, LEDS]
     assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_OFF
     assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_ON
 
 
 async def test_fixing_it_by_taking_the_other_switch_out_saves_the_plugs(hass: HomeAssistant):
     valentines, result = await add_the_leds_to_an_in_service_valentines(hass)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {PLUGS: [OTHER_PLUG, LEDS], "shows_on_when": "any", HOW_TO_FIX_IT: TAKE_THE_OTHERS_OUT},
-    )
+    result = await answer(hass, result, {PLUGS: [OTHER_PLUG, LEDS], "shows_on_when": "any", HOW_TO_FIX_IT: TAKE_THE_OTHERS_OUT})
     await hass.async_block_till_done()
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert valentines.options[PLUGS] == [OTHER_PLUG, LEDS]
+    assert result["type"] is FlowResultType.ABORT
+    assert settings_of(hass, valentines)[PLUGS] == [OTHER_PLUG, LEDS]
     assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_ON
     assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_OFF
     assert never_both_in_service(hass)
@@ -266,11 +237,8 @@ async def test_fixing_it_by_taking_the_other_switch_out_saves_the_plugs(hass: Ho
 async def test_how_to_fix_it_is_ignored_once_there_is_no_conflict(hass: HomeAssistant):
     """Changed your mind and removed the shared plug: the choice is ignored and nobody is taken out."""
     valentines, result = await add_the_leds_to_an_in_service_valentines(hass)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {PLUGS: [OTHER_PLUG], "shows_on_when": "any", HOW_TO_FIX_IT: TAKE_THE_OTHERS_OUT},
-    )
+    result = await answer(hass, result, {PLUGS: [OTHER_PLUG], "shows_on_when": "any", HOW_TO_FIX_IT: TAKE_THE_OTHERS_OUT})
     await hass.async_block_till_done()
-    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["type"] is FlowResultType.ABORT
     assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_ON
     assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_ON

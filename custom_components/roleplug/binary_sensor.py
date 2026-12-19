@@ -8,21 +8,25 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import VirtualSwitchEntry
-from .device import VirtualSwitchEntity
+from . import RolePlugEntry
+from .device import VirtualSwitchEntity, add_entities_for_each_switch
 from .device_contents import RUNNING, entities_this_switch_needs
 from .virtual_switch import VirtualSwitch
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: VirtualSwitchEntry,
+    entry: RolePlugEntry,
     add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Create "Running", if power monitoring is on."""
-    virtual_switch = entry.runtime_data
+    add_entities_for_each_switch(entry, add_entities, binary_sensor_entities_for)
+
+
+def binary_sensor_entities_for(virtual_switch: VirtualSwitch) -> list[BinarySensorEntity]:
+    """The "Running" sensor, if power monitoring is on."""
     if RUNNING in entities_this_switch_needs(virtual_switch.settings):
-        add_entities([RunningSensor(virtual_switch)])
+        return [RunningSensor(virtual_switch)]
+    return []
 
 
 class RunningSensor(VirtualSwitchEntity, BinarySensorEntity):

@@ -12,7 +12,7 @@ WRITES
 
 from .settings_keys import POWER_MONITORING, SCHEDULE_SWITCH, SHOW_AS, SHOW_AS_LIGHT
 
-# Each entity's key. Its unique id is "<config entry id>_<key>".
+# Each entity's key. Its unique id is "<switch id>_<key>".
 THE_SWITCH = "the_switch"
 IN_SERVICE = "in_service"
 AUTOMATIC_SCHEDULE = "automatic_schedule"
@@ -49,6 +49,6 @@ def entities_this_switch_needs(settings: dict) -> dict[str, str]:
     return needed
 
 
-def unique_id_for(config_entry_id: str, entity_key: str) -> str:
+def unique_id_for(switch_id: str, entity_key: str) -> str:
     """The id Home Assistant uses to recognise an entity across restarts and renames."""
-    return f"{config_entry_id}_{entity_key}"
+    return f"{switch_id}_{entity_key}"

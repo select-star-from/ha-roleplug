@@ -1,21 +1,21 @@
-"""The "Download diagnostics" button on a virtual switch's device page.
+"""The "Download diagnostics" buttons: on a virtual switch's device page, and on RolePlug's page.
 
 WHAT THIS DOES
-    Saves the switch's settings and what it sees right now (each plug's state,
+    Saves each switch's settings and what it sees right now (each plug's state,
     power, running, in service, schedule) to a file, for working out what went wrong.
 """
 
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceEntry
 
-from . import VirtualSwitchEntry
+from . import RolePlugEntry
+from .settings_keys import DOMAIN
+from .virtual_switch import VirtualSwitch
 
 
-async def async_get_config_entry_diagnostics(
-    hass: HomeAssistant, entry: VirtualSwitchEntry
-) -> dict[str, Any]:
-    virtual_switch = entry.runtime_data
+def describe(virtual_switch: VirtualSwitch) -> dict[str, Any]:
     return {
         "settings": virtual_switch.settings,
         "switch_state": virtual_switch.state.value,
@@ -26,3 +26,23 @@ async def async_get_config_entry_diagnostics(
         "running": virtual_switch.running,
         "energy_kilowatt_hours": virtual_switch.energy.kilowatt_hours,
     }
+
+
+async def async_get_config_entry_diagnostics(
+    hass: HomeAssistant, entry: RolePlugEntry
+) -> dict[str, Any]:
+    """Every virtual switch, by name."""
+    return {
+        virtual_switch.name: describe(virtual_switch)
+        for virtual_switch in entry.runtime_data.values()
+    }
+
+
+async def async_get_device_diagnostics(
+    hass: HomeAssistant, entry: RolePlugEntry, device: DeviceEntry
+) -> dict[str, Any]:
+    """The one virtual switch this device belongs to."""
+    for domain, switch_id in device.identifiers:
+        if domain == DOMAIN and switch_id in entry.runtime_data:
+            return describe(entry.runtime_data[switch_id])
+    return {}

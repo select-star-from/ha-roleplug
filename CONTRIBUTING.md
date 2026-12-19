@@ -55,13 +55,13 @@ The rules, so the code reads like a flow you can follow connection to connection
 ```
 custom_components/roleplug/
   manifest.json*             integration name, version, what it needs
-  __init__.py*               start and stop one virtual switch; tidy away entities no longer needed
+  __init__.py*               start and stop every virtual switch; tidy away entities no longer needed
   settings_keys.py           names and defaults of every setting the forms save
 
   SETUP FORMS
-  config_flow.py*            entry point HA requires; points at the two forms below
-  add_switch_form.py         Add a virtual switch: Basics -> Plugs -> Extras
-  edit_setup_form.py         Edit setup: a menu of Basics / Plugs / Power monitoring / Schedule switch
+  config_flow.py*            install RolePlug once; each virtual switch is a sub-entry of it
+  add_switch_form.py         Add virtual switch: Basics -> Plugs -> Extras
+  edit_setup_form.py         Reconfigure (Edit setup): a menu of Basics / Plugs / Power monitoring / Schedule switch
   form_sections.py           the fields of each section, shared by Add and Edit
   setup_checks.py            guardrails: name taken, plug used elsewhere, no power sensor   (pure)
   other_virtual_switches.py  the other switches' names, plugs and in-service state, for the guardrails
@@ -95,6 +95,8 @@ tests/
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
   test_shared_plugs.py       end to end: one in service at a time, by every route
+  test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
+  roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
 ```
 
 ## Running the tests

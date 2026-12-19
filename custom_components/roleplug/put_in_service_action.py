@@ -38,8 +38,8 @@ def register_put_in_service_action(hass: HomeAssistant) -> None:
         for entity_id in call.data[ATTR_ENTITY_ID]:
             registered = registry.async_get(entity_id)
             running = (
-                running_switch_of(hass, registered.config_entry_id)
-                if registered and registered.platform == DOMAIN and registered.config_entry_id
+                running_switch_of(hass, registered.config_subentry_id)
+                if registered and registered.platform == DOMAIN and registered.config_subentry_id
                 else None
             )
             if running is None:

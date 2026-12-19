@@ -18,8 +18,8 @@ from homeassistant.const import UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import VirtualSwitchEntry
-from .device import VirtualSwitchEntity
+from . import RolePlugEntry
+from .device import VirtualSwitchEntity, add_entities_for_each_switch
 from .device_contents import ENERGY, POWER, entities_this_switch_needs
 from .virtual_switch import VirtualSwitch
 
@@ -29,18 +29,21 @@ ENERGY_DECIMAL_PLACES = 3
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: VirtualSwitchEntry,
+    entry: RolePlugEntry,
     add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Create Power and Energy, if power monitoring is on."""
-    virtual_switch = entry.runtime_data
+    add_entities_for_each_switch(entry, add_entities, sensor_entities_for)
+
+
+def sensor_entities_for(virtual_switch: VirtualSwitch) -> list[SensorEntity]:
+    """Power and Energy, if power monitoring is on."""
     needed = entities_this_switch_needs(virtual_switch.settings)
     entities = []
     if POWER in needed:
         entities.append(PowerSensor(virtual_switch))
     if ENERGY in needed:
         entities.append(EnergySensor(virtual_switch))
-    add_entities(entities)
+    return entities
 
 
 class PowerSensor(VirtualSwitchEntity, SensorEntity):

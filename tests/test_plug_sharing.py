@@ -11,9 +11,9 @@ from custom_components.roleplug.plug_sharing import (
 LEDS = "switch.porch_leds"
 TREE = "switch.tree"
 GARDEN_PLUG = "switch.garden"
-CHRISTMAS = OtherSwitch(entry_id="christmas", name="Christmas Lights", plugs=[LEDS, TREE], in_service=True)
-VALENTINES = OtherSwitch(entry_id="valentines", name="Valentines Lights", plugs=[LEDS], in_service=False)
-GARDEN_LIGHTS = OtherSwitch(entry_id="garden", name="Garden Lights", plugs=[GARDEN_PLUG], in_service=True)
+CHRISTMAS = OtherSwitch(switch_id="christmas", name="Christmas Lights", plugs=[LEDS, TREE], in_service=True)
+VALENTINES = OtherSwitch(switch_id="valentines", name="Valentines Lights", plugs=[LEDS], in_service=False)
+GARDEN_LIGHTS = OtherSwitch(switch_id="garden", name="Garden Lights", plugs=[GARDEN_PLUG], in_service=True)
 EVERYONE = [CHRISTMAS, VALENTINES, GARDEN_LIGHTS]
 
 

@@ -20,7 +20,7 @@ from dataclasses import dataclass
 class OtherSwitch:
     """What this file needs to know about another virtual switch."""
 
-    entry_id: str
+    switch_id: str
     name: str
     plugs: list[str]
     in_service: bool

@@ -14,8 +14,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from . import VirtualSwitchEntry
-from .device import VirtualSwitchEntity
+from . import RolePlugEntry
+from .device import VirtualSwitchEntity, add_entities_for_each_switch
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
     IN_SERVICE,
@@ -30,11 +30,14 @@ THIS_PLATFORM = "switch"
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: VirtualSwitchEntry,
+    entry: RolePlugEntry,
     add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Create whichever switch entities this virtual switch needs."""
-    virtual_switch = entry.runtime_data
+    add_entities_for_each_switch(entry, add_entities, switch_entities_for)
+
+
+def switch_entities_for(virtual_switch: VirtualSwitch) -> list[SwitchEntity]:
+    """Whichever switch entities this virtual switch needs."""
     needed = entities_this_switch_needs(virtual_switch.settings)
     entities = []
     if needed.get(THE_SWITCH) == THIS_PLATFORM:
@@ -43,7 +46,7 @@ async def async_setup_entry(
         entities.append(InServiceSwitch(virtual_switch))
     if AUTOMATIC_SCHEDULE in needed:
         entities.append(AutomaticScheduleSwitch(virtual_switch))
-    add_entities(entities)
+    return entities
 
 
 class TheVirtualSwitch(VirtualSwitchEntity, SwitchEntity):
@@ -86,6 +89,9 @@ class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
     def _restore(self, was_on: bool) -> None:
         self._tell_virtual_switch(was_on)
 
+    def _start_fresh(self) -> None:
+        """Nothing to restore: a brand-new switch. Keep the starting value."""
+
     @property
     def is_on(self) -> bool:
         return self._read_from_virtual_switch()
@@ -95,6 +101,8 @@ class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
         last_state = await self.async_get_last_state()
         if last_state is not None and last_state.state in (STATE_ON, STATE_OFF):
             self._restore(last_state.state == STATE_ON)
+        else:
+            self._start_fresh()
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         self._tell_virtual_switch(True)
@@ -118,6 +126,9 @@ class InServiceSwitch(RememberedSwitch):
 
     def _restore(self, was_on: bool) -> None:
         self.virtual_switch.restore_in_service(was_on)
+
+    def _start_fresh(self) -> None:
+        self.virtual_switch.start_in_service_if_free()
 
 
 class AutomaticScheduleSwitch(RememberedSwitch):

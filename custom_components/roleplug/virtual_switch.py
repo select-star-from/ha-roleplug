@@ -6,7 +6,7 @@ WHAT THIS DOES
     Power changes  -> power_monitoring decides "running" and adds up energy -> entities update.
     It holds the state every entity on the device shows, so they always agree.
 READS
-    The saved settings (one config entry), plug and power sensor states.
+    The saved settings (its sub-entry of the RolePlug entry), plug and power sensor states.
 WRITES
     Plug service calls. Tells the device's entities to refresh.
 """
@@ -14,7 +14,7 @@ WRITES
 import time
 from collections.abc import Callable
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_call_later
@@ -50,19 +50,19 @@ def read_clock() -> float:
 class VirtualSwitch:
     """Everything one virtual switch knows while Home Assistant is running."""
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(self, hass: HomeAssistant, roleplug_entry_id: str, saved: ConfigSubentry) -> None:
         self.hass = hass
-        self.entry_id = entry.entry_id
-        self.settings: dict = {**DEFAULT_SETTINGS, **entry.data, **entry.options}
-        self.name: str = self.settings.get(NAME, entry.title)
+        self.roleplug_entry_id = roleplug_entry_id
+        self.switch_id = saved.subentry_id
+        self.settings: dict = {**DEFAULT_SETTINGS, **saved.data}
+        self.name: str = self.settings.get(NAME, saved.title)
         self.plugs: list[str] = list(self.settings.get(PLUGS, []))
 
         self.plug_states: dict[str, str | None] = {plug: None for plug in self.plugs}
-        # A brand-new switch starts in service unless a shared plug is already in service elsewhere.
-        # After a restart the entities restore what these were (see switch.py).
-        self.in_service = should_start_in_service(
-            self.plugs, summaries_of_other_switches(hass, self.entry_id)
-        )
+        # Every switch starts out of service; its In service switch then decides (switch.py):
+        # it restores what it was, or a brand-new switch calls start_in_service_if_free().
+        # Deciding one at a time means two switches sharing a plug never both come up in service.
+        self.in_service = False
         self.automatic_schedule_on = True
 
         self.power_monitoring: bool = bool(self.settings.get(POWER_MONITORING))
@@ -164,7 +164,7 @@ class VirtualSwitch:
         in service, and says how to fix it."""
         if in_service:
             blocker = find_switch_holding_a_shared_plug(
-                self.plugs, summaries_of_other_switches(self.hass, self.entry_id)
+                self.plugs, summaries_of_other_switches(self.hass, self.switch_id)
             )
             if blocker:
                 plug, other = blocker
@@ -184,12 +184,19 @@ class VirtualSwitch:
         """Take every switch sharing a plug with this one out of service, then put this one in.
         All in one go, with no waiting in between, so there is never a moment with two in service."""
         for other in switches_to_take_out_of_service(
-            self.plugs, summaries_of_other_switches(self.hass, self.entry_id)
+            self.plugs, summaries_of_other_switches(self.hass, self.switch_id)
         ):
-            other_switch = running_switch_of(self.hass, other.entry_id)
+            other_switch = running_switch_of(self.hass, other.switch_id)
             if other_switch:
                 other_switch.set_in_service(False)
         self.set_in_service(True)
+
+    def start_in_service_if_free(self) -> None:
+        """A brand-new switch: in service, unless a shared plug is already in service elsewhere."""
+        self.in_service = should_start_in_service(
+            self.plugs, summaries_of_other_switches(self.hass, self.switch_id)
+        )
+        self._refresh_entities()
 
     def restore_in_service(self, was_in_service: bool) -> None:
         """After a restart: come back the way we were, but never in service if a shared plug is

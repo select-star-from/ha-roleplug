@@ -11,8 +11,8 @@ from homeassistant.components.light import ColorMode, LightEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import VirtualSwitchEntry
-from .device import VirtualSwitchEntity
+from . import RolePlugEntry
+from .device import VirtualSwitchEntity, add_entities_for_each_switch
 from .device_contents import THE_SWITCH, entities_this_switch_needs
 from .switch_state import SwitchState
 from .virtual_switch import VirtualSwitch
@@ -22,13 +22,17 @@ THIS_PLATFORM = "light"
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: VirtualSwitchEntry,
+    entry: RolePlugEntry,
     add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Create the light, if this virtual switch is shown as one."""
-    virtual_switch = entry.runtime_data
+    add_entities_for_each_switch(entry, add_entities, light_entities_for)
+
+
+def light_entities_for(virtual_switch: VirtualSwitch) -> list[LightEntity]:
+    """The light, if this virtual switch is shown as one."""
     if entities_this_switch_needs(virtual_switch.settings).get(THE_SWITCH) == THIS_PLATFORM:
-        add_entities([TheVirtualLight(virtual_switch)])
+        return [TheVirtualLight(virtual_switch)]
+    return []
 
 
 class TheVirtualLight(VirtualSwitchEntity, LightEntity):

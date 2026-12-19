@@ -1,136 +1,139 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Add a virtual switch · step 1 of 3",
-        "description": "Name it.",
-        "data": {
-          "name": "Name",
-          "show_as": "Show in Home Assistant as",
-          "area": "Area"
-        },
-        "data_description": {
-          "name": "What you'll see in dashboards and say to voice assistants. You can rename it later; its entity ID stays the same.",
-          "show_as": "Light suits lamps and decorations. The entity ID (switch.… or light.…) comes from this and the name, and is fixed from then on.",
-          "area": "Where it appears in Home Assistant."
-        }
-      },
-      "plugs": {
-        "title": "Add a virtual switch · step 2 of 3",
-        "description": "Choose the plugs.",
-        "data": {
-          "plugs": "Plugs",
-          "shows_on_when": "Show as on when"
-        },
-        "data_description": {
-          "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can be shared with other virtual switches (e.g. LEDs used by Christmas Lights and Valentine's Lights), but only one of them can be in service at a time.",
-          "shows_on_when": "Any: on if even one plug is on, as for a string of decorations. All: on only when every plug is on. Offline plugs are left out either way."
-        }
-      },
-      "extras": {
-        "title": "Add a virtual switch · step 3 of 3",
-        "description": "Extras (optional). You can change these later with Configure.\n\nEvery virtual switch also gets an **In service** switch. Turn it off while the switch isn't needed, e.g. Christmas lights in February. It then shows unavailable and does nothing, but isn't deleted, so automations that use it keep working.",
-        "data": {
-          "power_monitoring": "Report power use and whether it's running",
-          "power_sensor": "Power sensor",
-          "running_above_watts": "Running above",
-          "running_for_seconds": "For at least",
-          "schedule_switch": "Add an automatic schedule switch"
-        },
-        "data_description": {
-          "power_monitoring": "Adds Running, Power and Energy sensors. Useful for appliances such as a dehumidifier.",
-          "power_sensor": "The plug's own power reading, in watts.",
-          "running_above_watts": "Set it above the standby draw.",
-          "running_for_seconds": "Stops brief spikes counting as running.",
-          "schedule_switch": "Adds an \"Automatic schedule\" switch. Your automations can check it, so turning it off pauses them without editing them."
-        }
-      }
+    "create_entry": {
+      "default": "RolePlug is ready. To add your first virtual switch, open RolePlug in Devices & services and choose **Add virtual switch**."
     },
-    "error": {
-      "name_is_empty": "Give it a name.",
-      "name_is_taken": "Another virtual switch already has this name.",
-      "no_plugs_chosen": "Choose at least one plug.",
-      "no_power_sensor_chosen": "Choose the power sensor, or turn power monitoring off.",
-      "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}."
+    "abort": {
+      "single_instance_allowed": "RolePlug is already installed. Open it in Devices & services to add or change virtual switches."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Edit setup: {name}",
-        "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Power monitoring:** {power_monitoring}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}",
-        "menu_options": {
-          "basics": "Basics: name and area",
-          "plugs": "Plugs",
-          "power_monitoring": "Power monitoring",
-          "schedule_switch": "Schedule switch",
-          "shared_plugs": "Shared plugs: which one is in service"
-        }
+  "config_subentries": {
+    "virtual_switch": {
+      "initiate_flow": {
+        "user": "Add virtual switch"
       },
-      "basics": {
-        "title": "Basics",
-        "data": {
-          "name": "Name",
-          "show_as": "Show in Home Assistant as",
-          "area": "Area"
+      "entry_type": "Virtual switch",
+      "step": {
+        "user": {
+          "title": "Add a virtual switch · step 1 of 3",
+          "description": "Name it.",
+          "data": {
+            "name": "Name",
+            "show_as": "Show in Home Assistant as",
+            "area": "Area"
+          },
+          "data_description": {
+            "name": "What you'll see in dashboards and say to voice assistants. You can rename it later; its entity ID stays the same.",
+            "show_as": "Light suits lamps and decorations. The entity ID (switch.… or light.…) comes from this and the name, and is fixed from then on.",
+            "area": "Where it appears in Home Assistant."
+          }
         },
-        "data_description": {
-          "name": "What you'll see in dashboards and say to voice assistants. You can rename it later; its entity ID stays the same.",
-          "show_as": "Light suits lamps and decorations. The entity ID (switch.… or light.…) comes from this and the name, and is fixed from then on.",
-          "area": "Where it appears in Home Assistant."
-        }
-      },
-      "plugs": {
-        "title": "Plugs",
-        "data": {
-          "plugs": "Plugs",
-          "shows_on_when": "Show as on when",
-          "how_to_fix_it": "How to fix it"
+        "add_plugs": {
+          "title": "Add a virtual switch · step 2 of 3",
+          "description": "Choose the plugs.",
+          "data": {
+            "plugs": "Plugs",
+            "shows_on_when": "Show as on when"
+          },
+          "data_description": {
+            "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can be shared with other virtual switches (e.g. LEDs used by Christmas Lights and Valentine's Lights), but only one of them can be in service at a time.",
+            "shows_on_when": "Any: on if even one plug is on, as for a string of decorations. All: on only when every plug is on. Offline plugs are left out either way."
+          }
         },
-        "data_description": {
-          "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can be shared with other virtual switches (e.g. LEDs used by Christmas Lights and Valentine's Lights), but only one of them can be in service at a time.",
-          "shows_on_when": "Any: on if even one plug is on, as for a string of decorations. All: on only when every plug is on. Offline plugs are left out either way.",
-          "how_to_fix_it": "Pick one and save. Your plug choices are kept."
-        }
-      },
-      "power_monitoring": {
-        "title": "Power monitoring",
-        "data": {
-          "power_monitoring": "Report power use and whether it's running",
-          "power_sensor": "Power sensor",
-          "running_above_watts": "Running above",
-          "running_for_seconds": "For at least"
+        "add_extras": {
+          "title": "Add a virtual switch · step 3 of 3",
+          "description": "Extras (optional). You can change these later with Reconfigure.\n\nEvery virtual switch also gets an **In service** switch. Turn it off while the switch isn't needed, e.g. Christmas lights in February. It then shows unavailable and does nothing, but isn't deleted, so automations that use it keep working.",
+          "data": {
+            "power_monitoring": "Report power use and whether it's running",
+            "power_sensor": "Power sensor",
+            "running_above_watts": "Running above",
+            "running_for_seconds": "For at least",
+            "schedule_switch": "Add an automatic schedule switch"
+          },
+          "data_description": {
+            "power_monitoring": "Adds Running, Power and Energy sensors. Useful for appliances such as a dehumidifier.",
+            "power_sensor": "The plug's own power reading, in watts.",
+            "running_above_watts": "Set it above the standby draw.",
+            "running_for_seconds": "Stops brief spikes counting as running.",
+            "schedule_switch": "Adds an \"Automatic schedule\" switch. Your automations can check it, so turning it off pauses them without editing them."
+          }
         },
-        "data_description": {
-          "power_monitoring": "Adds Running, Power and Energy sensors. Useful for appliances such as a dehumidifier.",
-          "power_sensor": "The plug's own power reading, in watts.",
-          "running_above_watts": "Set it above the standby draw.",
-          "running_for_seconds": "Stops brief spikes counting as running."
-        }
-      },
-      "schedule_switch": {
-        "title": "Schedule switch",
-        "data": {
-          "schedule_switch": "Add an automatic schedule switch"
+        "reconfigure": {
+          "title": "Edit setup: {name}",
+          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Power monitoring:** {power_monitoring}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}",
+          "menu_options": {
+            "basics": "Basics: name and area",
+            "plugs": "Plugs",
+            "power_monitoring": "Power monitoring",
+            "schedule_switch": "Schedule switch",
+            "shared_plugs": "Shared plugs: which one is in service"
+          }
         },
-        "data_description": {
-          "schedule_switch": "Adds an \"Automatic schedule\" switch. Your automations can check it, so turning it off pauses them without editing them."
+        "basics": {
+          "title": "Basics",
+          "data": {
+            "name": "Name",
+            "show_as": "Show in Home Assistant as",
+            "area": "Area"
+          },
+          "data_description": {
+            "name": "What you'll see in dashboards and say to voice assistants. You can rename it later; its entity ID stays the same.",
+            "show_as": "Light suits lamps and decorations. The entity ID (switch.… or light.…) comes from this and the name, and is fixed from then on.",
+            "area": "Where it appears in Home Assistant."
+          }
+        },
+        "plugs": {
+          "title": "Plugs",
+          "data": {
+            "plugs": "Plugs",
+            "shows_on_when": "Show as on when",
+            "how_to_fix_it": "How to fix it"
+          },
+          "data_description": {
+            "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can be shared with other virtual switches (e.g. LEDs used by Christmas Lights and Valentine's Lights), but only one of them can be in service at a time.",
+            "shows_on_when": "Any: on if even one plug is on, as for a string of decorations. All: on only when every plug is on. Offline plugs are left out either way.",
+            "how_to_fix_it": "Pick one and save. Your plug choices are kept."
+          }
+        },
+        "power_monitoring": {
+          "title": "Power monitoring",
+          "data": {
+            "power_monitoring": "Report power use and whether it's running",
+            "power_sensor": "Power sensor",
+            "running_above_watts": "Running above",
+            "running_for_seconds": "For at least"
+          },
+          "data_description": {
+            "power_monitoring": "Adds Running, Power and Energy sensors. Useful for appliances such as a dehumidifier.",
+            "power_sensor": "The plug's own power reading, in watts.",
+            "running_above_watts": "Set it above the standby draw.",
+            "running_for_seconds": "Stops brief spikes counting as running."
+          }
+        },
+        "schedule_switch": {
+          "title": "Schedule switch",
+          "data": {
+            "schedule_switch": "Add an automatic schedule switch"
+          },
+          "data_description": {
+            "schedule_switch": "Adds an \"Automatic schedule\" switch. Your automations can check it, so turning it off pauses them without editing them."
+          }
+        },
+        "shared_plugs": {
+          "title": "Shared plugs",
+          "description": "These switches share plugs: {switches}.\n\nOnly one can be in service at a time. Pick it here and the others are taken out of service in the same step.",
+          "data": {
+            "in_service": "In service"
+          }
         }
       },
-      "shared_plugs": {
-        "title": "Shared plugs",
-        "description": "These switches share plugs: {switches}.\n\nOnly one can be in service at a time. Pick it here and the others are taken out of service in the same step.",
-        "data": {
-          "in_service": "In service"
-        }
+      "error": {
+        "name_is_empty": "Give it a name.",
+        "name_is_taken": "Another virtual switch already has this name.",
+        "no_plugs_chosen": "Choose at least one plug.",
+        "no_power_sensor_chosen": "Choose the power sensor, or turn power monitoring off.",
+        "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}. Or pick a fix under \"How to fix it\" and save: your plug choices are kept."
       }
-    },
-    "error": {
-      "name_is_empty": "Give it a name.",
-      "name_is_taken": "Another virtual switch already has this name.",
-      "no_plugs_chosen": "Choose at least one plug.",
-      "no_power_sensor_chosen": "Choose the power sensor, or turn power monitoring off.",
-      "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}. Or pick a fix under \"How to fix it\" and save: your plug choices are kept."
     }
   },
   "selector": {

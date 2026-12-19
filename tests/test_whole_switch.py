@@ -7,7 +7,6 @@ import pytest
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State
 from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
     async_fire_time_changed,
     mock_restore_cache,
     mock_restore_cache_with_extra_data,
@@ -15,17 +14,12 @@ from pytest_homeassistant_custom_component.common import (
 from homeassistant.util import dt as dt_util
 
 from custom_components.roleplug.settings_keys import (
-    DEFAULT_SETTINGS,
-    DOMAIN,
-    NAME,
     PLUGS,
     POWER_MONITORING,
     POWER_SENSOR,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH,
-    SHOW_AS,
-    SHOW_AS_SWITCH,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON,
 )
@@ -42,6 +36,7 @@ from .fake_plugs import (
     set_power,
     unplug,
 )
+from .roleplug_setup import change_switch, create_switch as save_switch
 
 NAME_OF_SWITCH = "Porch Lights"
 THE_SWITCH = "switch.porch_lights"
@@ -63,17 +58,8 @@ SAVED_KILOWATT_HOURS = 12.5
 KILOWATT_HOURS = "kWh"
 
 
-async def create_switch(hass: HomeAssistant, plugs: list[str], **settings) -> MockConfigEntry:
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title=NAME_OF_SWITCH,
-        data={SHOW_AS: SHOW_AS_SWITCH},
-        options={**DEFAULT_SETTINGS, NAME: NAME_OF_SWITCH, PLUGS: plugs, **settings},
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    return entry
+async def create_switch(hass: HomeAssistant, plugs: list[str], **settings) -> str:
+    return await save_switch(hass, NAME_OF_SWITCH, plugs, **settings)
 
 
 async def press(hass: HomeAssistant, service: str, entity_id: str = THE_SWITCH) -> None:
@@ -167,9 +153,8 @@ async def test_automatic_schedule_switch_can_be_paused(hass: HomeAssistant):
 
 async def test_swapping_a_plug_keeps_the_entity_id(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A, PLUG_B, PLUG_C)
-    entry = await create_switch(hass, [PLUG_A, PLUG_B])
-    hass.config_entries.async_update_entry(entry, options={**entry.options, PLUGS: [PLUG_A, PLUG_C]})
-    await hass.async_block_till_done()
+    switch_id = await create_switch(hass, [PLUG_A, PLUG_B])
+    await change_switch(hass, switch_id, **{PLUGS: [PLUG_A, PLUG_C]})
     await set_plug(hass, PLUG_C, STATE_ON)
     assert state_of(hass, THE_SWITCH) == STATE_ON
 
@@ -200,12 +185,11 @@ async def test_running_needs_power_above_threshold_for_the_delay(hass: HomeAssis
 
 async def test_turning_power_monitoring_off_removes_its_entities(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A)
-    entry = await create_switch(
+    switch_id = await create_switch(
         hass, [PLUG_A], **{POWER_MONITORING: True, POWER_SENSOR: FAKE_POWER_SENSOR}
     )
     assert hass.states.get(ENERGY) is not None
-    hass.config_entries.async_update_entry(entry, options={**entry.options, POWER_MONITORING: False})
-    await hass.async_block_till_done()
+    await change_switch(hass, switch_id, **{POWER_MONITORING: False})
     assert hass.states.get(ENERGY) is None
     assert hass.states.get(THE_SWITCH) is not None
 
@@ -233,13 +217,10 @@ async def test_energy_total_carries_on_after_restart(hass: HomeAssistant):
 async def test_energy_carries_over_after_plug_swap(hass: HomeAssistant, freezer):
     await add_fake_plugs(hass, PLUG_A, PLUG_C)
     await set_power(hass, FAKE_POWER_SENSOR, ONE_KILOWATT)
-    entry = await create_switch(hass, [PLUG_A], **{POWER_MONITORING: True, POWER_SENSOR: FAKE_POWER_SENSOR})
+    switch_id = await create_switch(hass, [PLUG_A], **{POWER_MONITORING: True, POWER_SENSOR: FAKE_POWER_SENSOR})
     freezer.tick(ONE_HOUR)
     await set_power(hass, FAKE_POWER_SENSOR, 0)
     assert float(state_of(hass, ENERGY)) == pytest.approx(ONE_KILOWATT_HOUR)
 
-    hass.config_entries.async_update_entry(
-        entry, options={**entry.options, PLUGS: [PLUG_C], POWER_SENSOR: OTHER_POWER_SENSOR}
-    )
-    await hass.async_block_till_done()
+    await change_switch(hass, switch_id, **{PLUGS: [PLUG_C], POWER_SENSOR: OTHER_POWER_SENSOR})
     assert float(state_of(hass, ENERGY)) == pytest.approx(ONE_KILOWATT_HOUR)

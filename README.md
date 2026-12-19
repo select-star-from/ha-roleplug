@@ -41,8 +41,10 @@ so they never fight over the plug.
 
 1. Click **Open in HACS** above (or in HACS: *Custom repositories* → add this repository as an
    *Integration*), install **RolePlug**, and restart Home Assistant.
-2. Go to **Settings → Devices & services → Add integration → RolePlug**.
-3. Name the job, pick its plugs, done. Use **Configure** on the switch to change it later.
+2. Go to **Settings → Devices & services → Add integration → RolePlug**. This installs RolePlug once;
+   it doesn't create a switch yet.
+3. Open **RolePlug** in Devices & services and choose **Add virtual switch**. Name the job, pick its
+   plugs, done. Use **Reconfigure** on a switch to change it later; delete it from the same menu.
 
 Requires Home Assistant 2026.12 or newer.
 
