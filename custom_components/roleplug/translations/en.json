@@ -1,5 +1,11 @@
 {
   "config": {
+    "step": {
+      "user": {
+        "title": "Install RolePlug",
+        "description": "Installs RolePlug. You add virtual switches afterwards, from RolePlug in Devices & services."
+      }
+    },
     "create_entry": {
       "default": "RolePlug is ready. To add your first virtual switch, open RolePlug in Devices & services and choose **Add virtual switch**."
     },
