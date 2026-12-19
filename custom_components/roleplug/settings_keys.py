@@ -21,6 +21,8 @@ SHOW_AS_SWITCH = "switch"
 SHOW_AS_LIGHT = "light"
 SHOW_AS_CHOICES = [SHOW_AS_SWITCH, SHOW_AS_LIGHT]
 AREA = "area"
+ICON = "icon"
+"""Optional. Left empty, Home Assistant's standard switch or light icon is used."""
 
 # ── Plugs ─────────────────────────────────────────────────────────────────
 PLUGS = "plugs"

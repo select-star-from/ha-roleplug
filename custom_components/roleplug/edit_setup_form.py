@@ -32,6 +32,7 @@ from .plug_sharing import OtherSwitch, switches_sharing_plugs, switches_to_take_
 from .settings_keys import (
     AREA,
     DEFAULT_SETTINGS,
+    ICON,
     NAME,
     PLUGS,
     POWER_MONITORING,
@@ -297,7 +298,7 @@ class EditSetupSteps:
         An optional field left empty is missing from the form's answer, so clear it explicitly
         (e.g. removing the power sensor, or the area)."""
         new_settings = {**self.current, **changed}
-        for optional_key in (AREA, POWER_SENSOR):
+        for optional_key in (AREA, ICON, POWER_SENSOR):
             if optional_key in self.section_fields(changed) and optional_key not in changed:
                 new_settings.pop(optional_key, None)
         return self.async_update_and_abort(
@@ -308,7 +309,7 @@ class EditSetupSteps:
     def section_fields(changed: dict[str, Any]) -> set[str]:
         """Which optional fields belong to the section that was just saved."""
         if NAME in changed:
-            return {AREA}
+            return {AREA, ICON}
         if POWER_MONITORING in changed:
             return {POWER_SENSOR}
         return set()

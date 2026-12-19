@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import RolePlugEntry
-from .device import VirtualSwitchEntity, add_entities_for_each_switch
+from .device import TheSwitchItself, VirtualSwitchEntity, add_entities_for_each_switch
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
     IN_SERVICE,
@@ -49,10 +49,8 @@ def switch_entities_for(virtual_switch: VirtualSwitch) -> list[SwitchEntity]:
     return entities
 
 
-class TheVirtualSwitch(VirtualSwitchEntity, SwitchEntity):
+class TheVirtualSwitch(TheSwitchItself, SwitchEntity):
     """The switch automations and dashboards use. Its name is the device's name."""
-
-    _attr_name = None
 
     def __init__(self, virtual_switch: VirtualSwitch) -> None:
         super().__init__(virtual_switch, THE_SWITCH)

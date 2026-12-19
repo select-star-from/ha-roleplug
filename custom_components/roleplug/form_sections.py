@@ -15,6 +15,7 @@ from homeassistant.helpers.selector import (
     BooleanSelector,
     EntitySelector,
     EntitySelectorConfig,
+    IconSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -29,6 +30,7 @@ from .settings_keys import (
     AREA,
     HIGHEST_RUNNING_ABOVE_WATTS,
     HIGHEST_RUNNING_FOR_SECONDS,
+    ICON,
     LOWEST_RUNNING_ABOVE_WATTS,
     LOWEST_RUNNING_FOR_SECONDS,
     NAME,
@@ -71,12 +73,13 @@ def choice_buttons(choices: list[str], translation_key: str) -> SelectSelector:
 
 
 def basics_section(can_choose_show_as: bool) -> vol.Schema:
-    """Name, Switch or Light, Area. "Show as" is only offered when adding: changing it later
+    """Name, Switch or Light, Area, Icon. "Show as" is only offered when adding: changing it later
     would change the entity id and break automations."""
     fields: dict = {vol.Required(NAME): TextSelector()}
     if can_choose_show_as:
         fields[vol.Required(SHOW_AS)] = choice_buttons(SHOW_AS_CHOICES, SHOW_AS)
     fields[vol.Optional(AREA)] = AreaSelector()
+    fields[vol.Optional(ICON)] = IconSelector()
     return vol.Schema(fields)
 
 

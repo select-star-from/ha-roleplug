@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import RolePlugEntry
-from .device import VirtualSwitchEntity, add_entities_for_each_switch
+from .device import TheSwitchItself, add_entities_for_each_switch
 from .device_contents import THE_SWITCH, entities_this_switch_needs
 from .switch_state import SwitchState
 from .virtual_switch import VirtualSwitch
@@ -35,10 +35,9 @@ def light_entities_for(virtual_switch: VirtualSwitch) -> list[LightEntity]:
     return []
 
 
-class TheVirtualLight(VirtualSwitchEntity, LightEntity):
+class TheVirtualLight(TheSwitchItself, LightEntity):
     """On/off only: plugs can't dim."""
 
-    _attr_name = None
     _attr_color_mode = ColorMode.ONOFF
     _attr_supported_color_modes = {ColorMode.ONOFF}
 

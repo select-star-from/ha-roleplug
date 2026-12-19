@@ -4,6 +4,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.roleplug.settings_keys import (
+    ICON,
     NAME,
     PLUGS,
     SHOWS_ON_WHEN,
@@ -82,3 +83,28 @@ async def test_cannot_rename_to_another_switchs_name(hass: HomeAssistant):
     result = await open_section(hass, tree, "basics")
     result = await answer(hass, result, {NAME: PORCH})
     assert result["errors"] == {NAME: "name_is_taken"}
+
+
+PINE_TREE_ICON = "mdi:pine-tree"
+STRING_LIGHTS_ICON = "mdi:string-lights"
+ICON_ATTRIBUTE = "icon"
+PORCH_SWITCH = "switch.porch_lights"
+
+
+async def test_basics_can_change_the_icon(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    porch = await create_switch(hass, PORCH, [PLUG_A], **{ICON: STRING_LIGHTS_ICON})
+    result = await open_section(hass, porch, "basics")
+    await answer(hass, result, {NAME: PORCH, ICON: PINE_TREE_ICON})
+    await hass.async_block_till_done()
+    assert hass.states.get(PORCH_SWITCH).attributes[ICON_ATTRIBUTE] == PINE_TREE_ICON
+
+
+async def test_emptying_the_icon_goes_back_to_the_standard_one(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    porch = await create_switch(hass, PORCH, [PLUG_A], **{ICON: STRING_LIGHTS_ICON})
+    result = await open_section(hass, porch, "basics")
+    await answer(hass, result, {NAME: PORCH})
+    await hass.async_block_till_done()
+    assert ICON not in settings_of(hass, porch)
+    assert ICON_ATTRIBUTE not in hass.states.get(PORCH_SWITCH).attributes

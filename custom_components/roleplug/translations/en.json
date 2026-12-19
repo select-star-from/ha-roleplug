@@ -26,12 +26,14 @@
           "data": {
             "name": "Name",
             "show_as": "Show in Home Assistant as",
-            "area": "Area"
+            "area": "Area",
+            "icon": "Icon"
           },
           "data_description": {
             "name": "What you'll see in dashboards and say to voice assistants. You can rename it later; its entity ID stays the same.",
             "show_as": "Light suits lamps and decorations. The entity ID (switch.… or light.…) comes from this and the name, and is fixed from then on.",
-            "area": "Where it appears in Home Assistant."
+            "area": "Where it appears in Home Assistant.",
+            "icon": "Optional. Leave it empty for Home Assistant's standard switch or light icon."
           }
         },
         "add_plugs": {
@@ -80,12 +82,14 @@
           "data": {
             "name": "Name",
             "show_as": "Show in Home Assistant as",
-            "area": "Area"
+            "area": "Area",
+            "icon": "Icon"
           },
           "data_description": {
             "name": "What you'll see in dashboards and say to voice assistants. You can rename it later; its entity ID stays the same.",
             "show_as": "Light suits lamps and decorations. The entity ID (switch.… or light.…) comes from this and the name, and is fixed from then on.",
-            "area": "Where it appears in Home Assistant."
+            "area": "Where it appears in Home Assistant.",
+            "icon": "Optional. Leave it empty for Home Assistant's standard switch or light icon."
           }
         },
         "plugs": {

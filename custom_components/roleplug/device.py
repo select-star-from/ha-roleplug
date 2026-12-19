@@ -6,6 +6,7 @@ WHAT THIS DOES
     put_device_in_area: applies the area chosen in the form.
     VirtualSwitchEntity: the base every entity on the device builds on. It gives
     each one its unique id and device, and refreshes it when the switch changes.
+    TheSwitchItself: adds what the on/off entity itself has: the device's name and its icon.
     add_entities_for_each_switch: how every entity file adds its entities, each
     switch's tied to that switch's sub-entry (so deleting the switch deletes them).
 READS
@@ -24,7 +25,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .device_contents import unique_id_for
-from .settings_keys import AREA, DOMAIN, SHOW_AS, SHOW_AS_LIGHT
+from .settings_keys import AREA, DOMAIN, ICON, SHOW_AS, SHOW_AS_LIGHT
 from .virtual_switch import VirtualSwitch
 
 MAKER = "RolePlug"
@@ -100,6 +101,17 @@ class VirtualSwitchEntity(Entity):
     @callback
     def _refresh(self) -> None:
         self.async_write_ha_state()
+
+
+class TheSwitchItself(VirtualSwitchEntity):
+    """What the virtual switch itself shares, whether shown as a switch or a light: the device's
+    name, and the icon chosen in Basics (none chosen: Home Assistant's standard one)."""
+
+    _attr_name = None
+
+    def __init__(self, virtual_switch: VirtualSwitch, entity_key: str) -> None:
+        super().__init__(virtual_switch, entity_key)
+        self._attr_icon = virtual_switch.settings.get(ICON) or None
 
 
 def add_entities_for_each_switch(

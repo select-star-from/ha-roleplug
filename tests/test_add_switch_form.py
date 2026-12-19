@@ -4,6 +4,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.roleplug.settings_keys import (
+    ICON,
     NAME,
     PLUGS,
     POWER_MONITORING,
@@ -100,3 +101,17 @@ async def test_power_monitoring_adds_running_power_and_energy(hass: HomeAssistan
     assert hass.states.get("binary_sensor.porch_lights_running") is not None
     assert hass.states.get("sensor.porch_lights_power") is not None
     assert hass.states.get("sensor.porch_lights_energy") is not None
+
+
+STRING_LIGHTS_ICON = "mdi:string-lights"
+ICON_ATTRIBUTE = "icon"
+
+
+async def test_icon_chosen_when_adding_is_shown_on_the_switch(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    result = await start_adding(hass)
+    result = await answer(hass, result, {NAME: PORCH, SHOW_AS: SHOW_AS_LIGHT, ICON: STRING_LIGHTS_ICON})
+    result = await answer(hass, result, {PLUGS: [PLUG_A], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON})
+    await answer(hass, result, NO_EXTRAS)
+    await hass.async_block_till_done()
+    assert hass.states.get("light.porch_lights").attributes[ICON_ATTRIBUTE] == STRING_LIGHTS_ICON
