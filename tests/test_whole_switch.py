@@ -14,7 +14,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 from homeassistant.util import dt as dt_util
 
-from custom_components.virtual_switches.settings_keys import (
+from custom_components.roleplug.settings_keys import (
     DEFAULT_SETTINGS,
     DOMAIN,
     NAME,

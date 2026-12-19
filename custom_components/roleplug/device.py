@@ -21,7 +21,7 @@ from .device_contents import unique_id_for
 from .settings_keys import AREA, DOMAIN, SHOW_AS, SHOW_AS_LIGHT
 from .virtual_switch import VirtualSwitch
 
-MAKER = "Virtual switches"
+MAKER = "RolePlug"
 MODEL_SWITCH = "Virtual switch"
 MODEL_LIGHT = "Virtual light"
 

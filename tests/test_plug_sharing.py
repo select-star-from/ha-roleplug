@@ -1,6 +1,6 @@
 """Behaviour tests for plug_sharing.py: several switches may share a plug, only one in service."""
 
-from custom_components.virtual_switches.plug_sharing import (
+from custom_components.roleplug.plug_sharing import (
     OtherSwitch,
     find_switch_holding_a_shared_plug,
     should_start_in_service,

@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.virtual_switches.power_monitoring import (
+from custom_components.roleplug.power_monitoring import (
     EnergyTotal,
     RunningRule,
     read_watts,

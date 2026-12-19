@@ -4,7 +4,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.virtual_switches.settings_keys import (
+from custom_components.roleplug.settings_keys import (
     DEFAULT_SETTINGS,
     DOMAIN,
     NAME,

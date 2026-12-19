@@ -1,6 +1,6 @@
 """Behaviour tests for device_contents.py: which entities a virtual switch's device holds."""
 
-from custom_components.virtual_switches.device_contents import (
+from custom_components.roleplug.device_contents import (
     AUTOMATIC_SCHEDULE,
     ENERGY,
     IN_SERVICE,
@@ -10,7 +10,7 @@ from custom_components.virtual_switches.device_contents import (
     entities_this_switch_needs,
     unique_id_for,
 )
-from custom_components.virtual_switches.settings_keys import (
+from custom_components.roleplug.settings_keys import (
     POWER_MONITORING,
     SCHEDULE_SWITCH,
     SHOW_AS,

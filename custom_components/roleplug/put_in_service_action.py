@@ -1,7 +1,7 @@
 """The "Put in service" action, for automations that change over on a date.
 
 WHAT THIS DOES
-    virtual_switches.put_in_service, given any entity of a virtual switch (the switch
+    roleplug.put_in_service, given any entity of a virtual switch (the switch
     itself or its In service switch), puts that virtual switch in service. Any
     other switch sharing one of its plugs is taken out of service first, in the
     same step, so an automation doesn't have to get the order right.

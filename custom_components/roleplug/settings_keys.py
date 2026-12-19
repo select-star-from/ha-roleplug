@@ -7,7 +7,7 @@ READS / WRITES
     Nothing. Constants only.
 """
 
-DOMAIN = "virtual_switches"
+DOMAIN = "roleplug"
 """The integration's name inside Home Assistant."""
 
 # ── Basics ────────────────────────────────────────────────────────────────

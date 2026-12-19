@@ -1,6 +1,6 @@
 """Behaviour tests for setup_checks.py: the guardrails the forms use."""
 
-from custom_components.virtual_switches.setup_checks import (
+from custom_components.roleplug.setup_checks import (
     NAME_IS_EMPTY,
     NAME_IS_TAKEN,
     NO_PLUGS_CHOSEN,
@@ -11,7 +11,7 @@ from custom_components.virtual_switches.setup_checks import (
     check_power_monitoring,
     check_shared_plugs,
 )
-from custom_components.virtual_switches.plug_sharing import OtherSwitch
+from custom_components.roleplug.plug_sharing import OtherSwitch
 
 PORCH = "Porch Lights"
 PLUG_A = "switch.plug_a"

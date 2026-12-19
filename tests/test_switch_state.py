@@ -1,10 +1,10 @@
 """Behaviour tests for switch_state.py: how plug states become the virtual switch's state."""
 
-from custom_components.virtual_switches.settings_keys import (
+from custom_components.roleplug.settings_keys import (
     SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON as ALL,
     SHOWS_ON_WHEN_ANY_PLUG_IS_ON as ANY,
 )
-from custom_components.virtual_switches.switch_state import (
+from custom_components.roleplug.switch_state import (
     SwitchState,
     plugs_that_can_be_switched,
     work_out_switch_state,

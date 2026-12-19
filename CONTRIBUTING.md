@@ -1,0 +1,113 @@
+# Working on RolePlug
+
+How the code is organised and tested. For using the integration, see the [README](README.md).
+
+## Design principles
+
+### Three layers, like a Node-RED flow
+
+| Layer | Node-RED equivalent | Job | Rule |
+|---|---|---|---|
+| **Front end**: the setup forms | dashboard | Ask, show help, show errors | Makes no decisions; asks `setup_checks.py` |
+| **Logic** (pure files) | function nodes | Decide: on/off/unavailable? running? is this setup valid? | No Home Assistant imports. Values in, answer out |
+| **Wiring**: everything else | HA nodes (events, call service, entity) | Listen to HA, call services, create entities, save data | Makes no decisions; passes values to logic and acts on the answer |
+
+Where a piece of code goes:
+1. Does it show something to a person or collect their input? **Front end.**
+2. Can you describe it without mentioning Home Assistant ("given these plug states and *any*, the
+   switch is on")? **Logic.**
+3. Otherwise it talks to Home Assistant. **Wiring**, and it should be short.
+
+### Tests first for logic
+
+- **Logic files are written test-first.** Each behaviour in the table above starts as a
+  failing test, then gets just enough code to pass. These tests run offline in under a second.
+- **Wiring and forms are tested alongside**, using Home Assistant's test harness
+  (`pytest-homeassistant-custom-component`) with the fake plugs. HA's own API dictates their shape,
+  so the test is written with the code rather than before it.
+- **`test_whole_switch.py`** checks the layers together: create, switch, unplug, swap, out of service.
+
+### No magic numbers
+
+Every number and fixed string has a name:
+- Defaults the forms offer (`DEFAULT_RUNNING_ABOVE_WATTS`, `DEFAULT_RUNNING_FOR_SECONDS`) live in
+  `settings_keys.py` with the setting they belong to.
+- Values used by one file only sit at the top of that file, in capitals, with a comment saying why
+  that value.
+- Tests use named values too (`STANDBY_WATTS`, `RUNNING_WATTS`), so a test reads as a sentence.
+
+## How the code is organised
+
+The rules, so the code reads like a flow you can follow connection to connection:
+
+- **One file, one job**, named for that job in plain words. No `utils.py` or `helpers.py`.
+- **Function names say what they do**: `work_out_switch_state`, `turn_on_every_available_plug`.
+- **Every file starts with a header** written like a Node-RED comment node:
+  `WHAT THIS DOES`, `READS`, `WRITES`.
+- **Logic files don't import Home Assistant** (marked *pure* below). They take plain values and
+  return plain values, so you can read and test them on their own.
+- **Files marked \* have names Home Assistant requires.** They stay thin: they declare entities and
+  hand off to the named logic files.
+- **Tests are named as sentences**: `test_one_offline_plug_does_not_block_the_others`.
+
+### File map
+
+```
+custom_components/roleplug/
+  manifest.json*             integration name, version, what it needs
+  __init__.py*               start and stop one virtual switch; tidy away entities no longer needed
+  settings_keys.py           names and defaults of every setting the forms save
+
+  SETUP FORMS
+  config_flow.py*            entry point HA requires; points at the two forms below
+  add_switch_form.py         Add a virtual switch: Basics -> Plugs -> Extras
+  edit_setup_form.py         Edit setup: a menu of Basics / Plugs / Power monitoring / Schedule switch
+  form_sections.py           the fields of each section, shared by Add and Edit
+  setup_checks.py            guardrails: name taken, plug used elsewhere, no power sensor   (pure)
+  other_virtual_switches.py  the other switches' names, plugs and in-service state, for the guardrails
+  strings.json*              every label, hint and error message the forms show
+  translations/en.json*      copy of strings.json HA reads at runtime
+  icons.json*                icons for In service, Automatic schedule, Running and the action
+  services.yaml*             the "Put in service" action's fields
+
+  PLUMBING
+  virtual_switch.py          wires it together: plug tracking -> state -> entities; commands -> plugs
+  plug_tracking.py           follows each plug's (and the power sensor's) state, including offline
+  plug_sharing.py            shared plugs: who shares, who blocks, who steps aside                (pure)
+  put_in_service_action.py   the "Put in service" action for automations
+  switch_state.py            on / off / unavailable from the plugs, "any" or "all", and In service  (pure)
+  plug_commands.py           turns plugs on or off using each plug's own type (switch, light, fan)
+  power_monitoring.py        the "running" rule, and energy that carries over a plug swap           (pure)
+  device_contents.py         which entities the device holds, from the settings                     (pure)
+  device.py                  one HA device per switch; the base all its entities share; its area
+
+  ENTITIES
+  switch.py*                 the switch, In service, Automatic schedule
+  light.py*                  the switch when shown as a light
+  binary_sensor.py*          Running
+  sensor.py*                 Power, Energy
+  diagnostics.py*            "Download diagnostics": settings and plug states, for debugging
+
+tests/
+  fake_plugs.py              offline fake plugs and power sensors the Home Assistant tests use
+  test_switch_state.py  test_power_monitoring.py  test_setup_checks.py
+  test_plug_commands.py  test_device_contents.py  test_plug_sharing.py   logic, no Home Assistant needed
+  test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
+  test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
+  test_shared_plugs.py       end to end: one in service at a time, by every route
+```
+
+## Running the tests
+
+Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in well under a second:
+
+```
+pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py
+```
+
+All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):
+
+```
+pip install -r requirements_test.txt
+pytest
+```

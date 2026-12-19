@@ -4,5 +4,5 @@ put_in_service:
       required: true
       selector:
         entity:
-          integration: virtual_switches
+          integration: roleplug
           multiple: true

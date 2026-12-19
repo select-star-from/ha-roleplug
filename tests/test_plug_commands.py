@@ -1,6 +1,6 @@
 """Behaviour tests for plug_commands.py: which Home Assistant service each plug needs."""
 
-from custom_components.virtual_switches.plug_commands import (
+from custom_components.roleplug.plug_commands import (
     TURN_OFF,
     TURN_ON,
     PlugCommand,

@@ -12,7 +12,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
 from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_restore_cache
 
-from custom_components.virtual_switches.settings_keys import (
+from custom_components.roleplug.settings_keys import (
     DEFAULT_SETTINGS,
     DOMAIN,
     NAME,
