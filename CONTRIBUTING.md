@@ -70,6 +70,11 @@ custom_components/roleplug/
   icons.json*                icons for In service, Automatic schedule, Running and the action
   services.yaml*             the "Put in service" action's fields
 
+  SIDEBAR PAGE
+  panel.py                   adds the RolePlug page to the sidebar (admins) and serves its files
+  panel_api.py               "roleplug/switches": the list the page shows
+  panel/roleplug-panel.js    the page itself: plain JavaScript, no build step
+
   PLUMBING
   virtual_switch.py          wires it together: plug tracking -> state -> entities; commands -> plugs
   plug_tracking.py           follows each plug's (and the power sensor's) state, including offline
@@ -95,6 +100,7 @@ tests/
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
   test_shared_plugs.py       end to end: one in service at a time, by every route
+  test_panel.py              the sidebar page: added, removed, served, and the switch list it reads
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
   roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
 ```

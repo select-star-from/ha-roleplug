@@ -4,7 +4,7 @@ WHAT THIS DOES
     RolePlug is one config entry; each virtual switch is a sub-entry of it.
     On start: build a VirtualSwitch for each sub-entry, start following its plugs,
     create its entities, tidy away entities a settings change made unnecessary,
-    and put each new device in its area.
+    and put each new device in its area. Add the RolePlug page to the sidebar.
     When a switch is added, edited or deleted: restart them all with the new settings.
     In service and the other remembered switches come back the way they were.
 READS
@@ -25,6 +25,8 @@ from homeassistant.helpers.typing import ConfigType
 from .config_flow import ENTRY_VERSION
 from .device import put_new_device_in_area
 from .device_contents import entities_this_switch_needs, unique_id_for
+from .panel import add_panel, remove_panel, serve_panel_files
+from .panel_api import register_panel_api
 from .put_in_service_action import register_put_in_service_action
 from .settings_keys import DOMAIN, VIRTUAL_SWITCH
 from .virtual_switch import VirtualSwitch
@@ -48,8 +50,11 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Once, when Home Assistant loads the integration: add the "Put in service" action."""
+    """Once, when Home Assistant loads the integration: add the "Put in service" action,
+    and what the sidebar page needs (its files and its commands)."""
     register_put_in_service_action(hass)
+    register_panel_api(hass)
+    await serve_panel_files(hass)
     return True
 
 
@@ -78,6 +83,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     for virtual_switch in entry.runtime_data.values():
         put_new_device_in_area(hass, virtual_switch)
+    await add_panel(hass)
 
     entry.async_on_unload(entry.add_update_listener(restart_after_change))
     return True
@@ -85,6 +91,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
     """Stop every virtual switch (RolePlug removed, disabled, or about to restart after a change)."""
+    remove_panel(hass)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

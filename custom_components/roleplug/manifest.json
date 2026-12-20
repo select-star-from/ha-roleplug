@@ -1,10 +1,18 @@
 {
   "domain": "roleplug",
   "name": "RolePlug",
+  "after_dependencies": [
+    "frontend",
+    "panel_custom"
+  ],
   "codeowners": [
     "@select-star-from"
   ],
   "config_flow": true,
+  "dependencies": [
+    "http",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/select-star-from/ha-roleplug",
   "integration_type": "hub",
   "iot_class": "calculated",
