@@ -25,6 +25,8 @@ from .edit_setup_form import EditSetupSteps
 from .settings_keys import DOMAIN, INTEGRATION_TITLE, VIRTUAL_SWITCH
 
 ENTRY_VERSION = 2
+ENTRY_MINOR_VERSION = 2
+"""Minor version 2: power monitoring split into Running and Energy use (settings_upgrades.py)."""
 """Version 1 saved one entry per switch. Version 2 is one RolePlug entry holding every switch."""
 
 NOTHING_TO_SAVE: dict[str, Any] = {}
@@ -35,6 +37,7 @@ class InstallRolePlug(ConfigFlow, domain=DOMAIN):
     """Home Assistant calls this a config flow. It runs once, when RolePlug is installed."""
 
     VERSION = ENTRY_VERSION
+    MINOR_VERSION = ENTRY_MINOR_VERSION
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Save the RolePlug entry. Home Assistant then shows the "ready" message from strings.json."""

@@ -5,15 +5,31 @@ on you. Each virtual switch is added afterwards from RolePlug's page, gets its
 own device, and takes its device and entities with it when it is deleted.
 """
 
+from types import MappingProxyType
+
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry, entity_registry
 
-from custom_components.roleplug.settings_keys import DOMAIN, INTEGRATION_TITLE
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
-from .roleplug_setup import create_switch, install_roleplug, remove_switch, roleplug_entry
+from custom_components.roleplug.config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
+from custom_components.roleplug.settings_keys import (
+    DOMAIN,
+    INTEGRATION_TITLE,
+    NAME,
+    OLD_POWER_MONITORING,
+    PLUGS,
+    POWER_SENSOR,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
+    VIRTUAL_SWITCH,
+)
+
+from .fake_plugs import PLUG_A, PLUG_B, POWER_SENSOR as FAKE_POWER_SENSOR, add_fake_plugs
+from .roleplug_setup import create_switch, install_roleplug, remove_switch, roleplug_entry, settings_of
 
 PORCH = "Porch Lights"
 TREE = "Tree"
@@ -73,3 +89,42 @@ async def test_deleting_a_switch_removes_its_device_and_leaves_the_others(hass: 
     assert entity_registry.async_get(hass).async_get(PORCH_SWITCH) is None
     assert hass.states.get(PORCH_SWITCH) is None
     assert hass.states.get(TREE_SWITCH) is not None
+
+
+BEFORE_RUNNING_AND_ENERGY_WERE_SPLIT = 1
+DEHUMIDIFIER = "Dehumidifier"
+DEHUMIDIFIER_RUNNING = "binary_sensor.dehumidifier_running"
+DEHUMIDIFIER_ENERGY = "sensor.dehumidifier_energy"
+
+
+async def test_a_switch_saved_with_power_monitoring_keeps_running_and_energy(hass: HomeAssistant):
+    """Updating RolePlug converts the old single "power monitoring" choice; nothing to delete or redo."""
+    await add_fake_plugs(hass, PLUG_A)
+    old_dehumidifier = ConfigSubentry(
+        data=MappingProxyType(
+            {NAME: DEHUMIDIFIER, PLUGS: [PLUG_A], OLD_POWER_MONITORING: True, POWER_SENSOR: FAKE_POWER_SENSOR}
+        ),
+        subentry_type=VIRTUAL_SWITCH,
+        title=DEHUMIDIFIER,
+        unique_id=None,
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=INTEGRATION_TITLE,
+        version=ENTRY_VERSION,
+        minor_version=BEFORE_RUNNING_AND_ENERGY_WERE_SPLIT,
+        data={},
+        subentries_data=[old_dehumidifier.as_dict()],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.minor_version == ENTRY_MINOR_VERSION
+    (switch_id,) = entry.subentries
+    settings = settings_of(hass, switch_id)
+    assert settings[TRACK_RUNNING] is True
+    assert settings[TRACK_ENERGY] is True
+    assert OLD_POWER_MONITORING not in settings
+    assert hass.states.get(DEHUMIDIFIER_RUNNING) is not None
+    assert hass.states.get(DEHUMIDIFIER_ENERGY) is not None

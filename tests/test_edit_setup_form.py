@@ -7,11 +7,13 @@ from custom_components.roleplug.settings_keys import (
     ICON,
     NAME,
     PLUGS,
+    POWER_SENSOR,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ANY_PLUG_IS_ON,
 )
 
 from .fake_plugs import PLUG_A, PLUG_B, PLUG_C, add_fake_plugs
+from .plug_devices import register_plug_with_sensors
 from .roleplug_setup import (
     answer,
     create_switch,
@@ -31,7 +33,7 @@ async def test_edit_opens_on_a_menu_of_sections_with_summaries(hass: HomeAssista
     porch = await create_switch(hass, PORCH, [PLUG_A, PLUG_B])
     result = await open_edit_setup(hass, porch)
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["basics", "plugs", "power_monitoring", "schedule_switch"]
+    assert result["menu_options"] == ["basics", "plugs", "power", "schedule_switch"]
     assert PLUG_A in result["description_placeholders"]["plugs"]
 
 
@@ -108,3 +110,21 @@ async def test_emptying_the_icon_goes_back_to_the_standard_one(hass: HomeAssista
     await hass.async_block_till_done()
     assert ICON not in settings_of(hass, porch)
     assert ICON_ATTRIBUTE not in hass.states.get(PORCH_SWITCH).attributes
+
+
+DEHUMIDIFIER = "Dehumidifier"
+
+
+def suggested_value(result, field: str):
+    """What a form field is pre-filled with."""
+    for key in result["data_schema"].schema:
+        if key == field:
+            return (key.description or {}).get("suggested_value")
+    return None
+
+
+async def test_power_section_suggests_the_plugs_own_power_sensor(hass: HomeAssistant):
+    plug, power_sensor, _energy_sensor = register_plug_with_sensors(hass, "plug_d")
+    dehumidifier = await create_switch(hass, DEHUMIDIFIER, [plug])
+    result = await open_section(hass, dehumidifier, "power")
+    assert suggested_value(result, POWER_SENSOR) == power_sensor

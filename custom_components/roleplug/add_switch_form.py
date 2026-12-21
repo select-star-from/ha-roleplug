@@ -20,12 +20,14 @@ from .settings_keys import (
     DEFAULT_SETTINGS,
     NAME,
     PLUGS,
-    POWER_MONITORING,
     POWER_SENSOR,
     SHOW_AS,
     SHOW_AS_SWITCH,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
 )
-from .setup_checks import check_basics, check_plugs, check_power_monitoring
+from .plug_power_sensors import suggested_power_sensor
+from .setup_checks import check_basics, check_plugs, check_power
 
 ADDING_A_NEW_SWITCH = None
 """While adding there is no "this switch" yet, so every saved switch counts as "other"."""
@@ -80,15 +82,17 @@ class AddSwitchSteps:
         """Extras (optional): power monitoring and the schedule switch. Then create."""
         problems: dict[str, str] = {}
         if user_input is not None:
-            problems = check_power_monitoring(
-                user_input[POWER_MONITORING], user_input.get(POWER_SENSOR)
+            problems = check_power(
+                user_input[TRACK_RUNNING], user_input[TRACK_ENERGY], user_input.get(POWER_SENSOR)
             )
             self.answers.update(user_input)
             if not problems:
                 return self.create_the_switch()
         return self.async_show_form(
             step_id="add_extras",
-            data_schema=self.add_suggested_values_to_schema(extras_section(), self.answers),
+            data_schema=self.add_suggested_values_to_schema(
+                extras_section(), {**suggested_power_sensor(self.hass, self.answers[PLUGS]), **self.answers}
+            ),
             errors=problems,
         )
 

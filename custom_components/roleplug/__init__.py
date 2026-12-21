@@ -22,13 +22,14 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry
 from homeassistant.helpers.typing import ConfigType
 
-from .config_flow import ENTRY_VERSION
+from .config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
 from .device import put_new_device_in_area
 from .device_contents import entities_this_switch_needs, unique_id_for
 from .panel import add_panel, remove_panel, serve_panel_files
 from .panel_api import register_panel_api
 from .put_in_service_action import register_put_in_service_action
 from .settings_keys import DOMAIN, VIRTUAL_SWITCH
+from .settings_upgrades import split_power_monitoring
 from .virtual_switch import VirtualSwitch
 
 PLATFORMS = [Platform.SWITCH, Platform.LIGHT, Platform.BINARY_SENSOR, Platform.SENSOR]
@@ -59,10 +60,19 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Entries from before version 2 can't be carried over; say what to do instead."""
+    """Bring an older RolePlug entry up to date, once, before it starts.
+
+    Version 1 (one entry per switch) can't be carried over; say what to do instead.
+    Minor versions only change how a switch's settings are saved: convert each switch."""
     if entry.version < ENTRY_VERSION:
         _LOGGER.error(OLD_ONE_ENTRY_PER_SWITCH_MESSAGE)
         return False
+    if entry.minor_version < ENTRY_MINOR_VERSION:
+        for saved in list(entry.subentries.values()):
+            hass.config_entries.async_update_subentry(
+                entry, saved, data=split_power_monitoring(dict(saved.data))
+            )
+        hass.config_entries.async_update_entry(entry, minor_version=ENTRY_MINOR_VERSION)
     return True
 
 

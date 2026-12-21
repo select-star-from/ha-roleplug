@@ -22,9 +22,13 @@ swapped, you change the plugs behind it and nothing else needs to know.
 - 💡 **One switch, many plugs.** Porch Lights can be three plugs that switch together.
 - 📦 **Put things away.** Take Christmas Lights *out of service* after the holidays: it stays
   in Home Assistant, and automations that use it simply do nothing until it's back.
-- ⚡ **See what's running.** Optional power, energy and "running" sensors, with an energy
-  total that carries on when you swap the plug.
-- 🧰 **No YAML.** Everything is set up with forms.
+- ⚡ **See when it's actually working.** A dehumidifier can be switched on all day but only
+  run now and then. If its plug measures power, an optional *Running* sensor shows when it's
+  really working: handy for "tell me when the washing machine has finished".
+- 📊 **Track energy use.** An optional energy total for the Energy dashboard that carries on
+  when you swap the plug.
+- 🧰 **No YAML.** A RolePlug page in the sidebar walks you through adding a switch, one
+  question at a time.
 
 ## How it works
 
@@ -48,8 +52,10 @@ so they never fight over the plug.
    *Integration*), install **RolePlug**, and restart Home Assistant.
 2. Go to **Settings → Devices & services → Add integration → RolePlug**. This installs RolePlug once;
    it doesn't create a switch yet.
-3. Open **RolePlug** in Devices & services and choose **Add virtual switch**. Name the job, pick its
-   plugs, done. Use **Reconfigure** on a switch to change it later; delete it from the same menu.
+3. Open **RolePlug** in the sidebar and choose **Add virtual switch**. It asks what the switch
+   controls, what to call it and which plugs power it, then only the questions that apply.
+   To change a switch later, open RolePlug in Devices & services and use **Reconfigure** on it;
+   delete it from the same menu.
 
 Requires Home Assistant 2026.12 or newer.
 

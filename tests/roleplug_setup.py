@@ -23,7 +23,7 @@ from custom_components.roleplug.settings_keys import (
     SHOW_AS_SWITCH,
     VIRTUAL_SWITCH,
 )
-from custom_components.roleplug.config_flow import ENTRY_VERSION
+from custom_components.roleplug.config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
 
 MENU_CHOICE = "next_step_id"
 """What Home Assistant sends when a menu item is picked."""
@@ -39,7 +39,8 @@ async def install_roleplug(hass: HomeAssistant) -> ConfigEntry:
     entry = roleplug_entry(hass)
     if entry is not None:
         return entry
-    entry = MockConfigEntry(domain=DOMAIN, title=INTEGRATION_TITLE, version=ENTRY_VERSION, data={})
+    entry = MockConfigEntry(domain=DOMAIN, title=INTEGRATION_TITLE, version=ENTRY_VERSION,
+        minor_version=ENTRY_MINOR_VERSION, data={})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

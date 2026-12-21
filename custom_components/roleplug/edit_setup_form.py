@@ -18,7 +18,7 @@ from .form_sections import (
     blocker_placeholders,
     how_to_fix_it_field,
     plugs_section,
-    power_monitoring_section,
+    power_section,
     schedule_switch_section,
     shared_plugs_section,
 )
@@ -35,22 +35,24 @@ from .settings_keys import (
     ICON,
     NAME,
     PLUGS,
-    POWER_MONITORING,
     POWER_SENSOR,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
 )
-from .setup_checks import check_basics, check_plugs, check_power_monitoring, check_shared_plugs
+from .plug_power_sensors import suggested_power_sensor
+from .setup_checks import check_basics, check_plugs, check_power, check_shared_plugs
 
 ONE_PLUG = 1
 """With a single plug, "any" and "all" mean the same thing, so the summary leaves it out."""
 
 EDIT_SETUP_MENU = "reconfigure"
 """The first step, named by Home Assistant: Reconfigure opens it."""
-SECTIONS = ["basics", "plugs", "power_monitoring", "schedule_switch"]
+SECTIONS = ["basics", "plugs", "power", "schedule_switch"]
 """Menu order. Each name is also a step below and a label in strings.json."""
 SHARED_PLUGS = "shared_plugs"
 """Extra menu section, shown only when another switch shares one of this switch's plugs."""
@@ -75,9 +77,12 @@ SUMMARY_SEPARATOR = ", "
 ON_WHEN_ALL_ARE_ON = " (on when all are on)"
 ON_WHEN_ANY_IS_ON = " (on when any is on)"
 NO_SENSOR_YET = "no sensor yet"
-POWER_MONITORING_OFF = "off"
+POWER_OFF = "off"
 SCHEDULE_SWITCH_ADDED = "added"
-POWER_SUMMARY = "{sensor}, running above {watts:g} W for {seconds:g} s"
+RUNNING_SUMMARY = "running above {watts:g} W for {seconds:g} s"
+ENERGY_SUMMARY = "energy use"
+AND = " and "
+FROM_SENSOR = ", from {sensor}"
 
 
 class EditSetupSteps:
@@ -145,22 +150,31 @@ class EditSetupSteps:
             if settings[SHOWS_ON_WHEN] == SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON
             else ON_WHEN_ANY_IS_ON
         )
-        power = (
-            POWER_SUMMARY.format(
-                sensor=settings.get(POWER_SENSOR) or NO_SENSOR_YET,
-                watts=settings[RUNNING_ABOVE_WATTS],
-                seconds=settings[RUNNING_FOR_SECONDS],
-            )
-            if settings[POWER_MONITORING]
-            else POWER_MONITORING_OFF
-        )
+        power = self.power_summary(settings)
         return {
             "name": settings.get(NAME, self.subentry.title),
             "plugs": (SUMMARY_SEPARATOR.join(plugs) or NOTHING) + (shows_on if len(plugs) > ONE_PLUG else ""),
-            "power_monitoring": power,
+            "power": power,
             "schedule_switch": SCHEDULE_SWITCH_ADDED if settings[SCHEDULE_SWITCH] else NOTHING,
             "shared_plugs": self.shared_plugs_summary(),
         }
+
+    @staticmethod
+    def power_summary(settings: dict[str, Any]) -> str:
+        """"running above 20 W for 5 s and energy use, from sensor.plug_04_power", or "off"."""
+        tracked = []
+        if settings[TRACK_RUNNING]:
+            tracked.append(
+                RUNNING_SUMMARY.format(
+                    watts=settings[RUNNING_ABOVE_WATTS], seconds=settings[RUNNING_FOR_SECONDS]
+                )
+            )
+        if settings[TRACK_ENERGY]:
+            tracked.append(ENERGY_SUMMARY)
+        if not tracked:
+            return POWER_OFF
+        sensor = settings.get(POWER_SENSOR) or NO_SENSOR_YET
+        return AND.join(tracked) + FROM_SENSOR.format(sensor=sensor)
 
     # ── The sections ──────────────────────────────────────────────────────
     async def async_step_basics(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -236,20 +250,20 @@ class EditSetupSteps:
             if other_switch:
                 other_switch.set_in_service(False)
 
-    async def async_step_power_monitoring(
+    async def async_step_power(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         problems: dict[str, str] = {}
         if user_input is not None:
-            problems = check_power_monitoring(
-                user_input[POWER_MONITORING], user_input.get(POWER_SENSOR)
+            problems = check_power(
+                user_input[TRACK_RUNNING], user_input[TRACK_ENERGY], user_input.get(POWER_SENSOR)
             )
             if not problems:
                 return self.save(user_input)
-        shown_values = {**self.current, **(user_input or {})}
+        shown_values = {**suggested_power_sensor(self.hass, self.current[PLUGS]), **self.current, **(user_input or {})}
         return self.async_show_form(
-            step_id="power_monitoring",
-            data_schema=self.add_suggested_values_to_schema(power_monitoring_section(), shown_values),
+            step_id="power",
+            data_schema=self.add_suggested_values_to_schema(power_section(), shown_values),
             errors=problems,
         )
 
@@ -310,6 +324,6 @@ class EditSetupSteps:
         """Which optional fields belong to the section that was just saved."""
         if NAME in changed:
             return {AREA, ICON}
-        if POWER_MONITORING in changed:
+        if TRACK_RUNNING in changed:
             return {POWER_SENSOR}
         return set()

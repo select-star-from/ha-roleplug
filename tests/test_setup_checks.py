@@ -8,7 +8,7 @@ from custom_components.roleplug.setup_checks import (
     PLUG_IS_IN_SERVICE_ELSEWHERE,
     check_basics,
     check_plugs,
-    check_power_monitoring,
+    check_power,
     check_shared_plugs,
 )
 from custom_components.roleplug.plug_sharing import OtherSwitch
@@ -57,10 +57,15 @@ def test_in_service_switch_can_share_a_plug_with_an_out_of_service_one():
     assert check_shared_plugs([PLUG_A, PLUG_B], IN_SERVICE, [PORCH_OUT_OF_SERVICE]) == {}
 
 
-def test_power_monitoring_needs_a_sensor():
-    assert check_power_monitoring(True, None) == {"power_sensor": NO_POWER_SENSOR_CHOSEN}
+RUNNING_ON, RUNNING_OFF = True, False
+ENERGY_ON, ENERGY_OFF = True, False
 
 
-def test_power_monitoring_off_needs_nothing():
-    assert check_power_monitoring(False, None) == {}
-    assert check_power_monitoring(True, SENSOR) == {}
+def test_running_or_energy_needs_a_sensor():
+    assert check_power(RUNNING_ON, ENERGY_OFF, None) == {"power_sensor": NO_POWER_SENSOR_CHOSEN}
+    assert check_power(RUNNING_OFF, ENERGY_ON, None) == {"power_sensor": NO_POWER_SENSOR_CHOSEN}
+
+
+def test_neither_needs_nothing():
+    assert check_power(RUNNING_OFF, ENERGY_OFF, None) == {}
+    assert check_power(RUNNING_ON, ENERGY_ON, SENSOR) == {}

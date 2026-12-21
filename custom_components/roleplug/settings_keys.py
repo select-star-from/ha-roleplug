@@ -36,9 +36,15 @@ DEFAULT_SHOWS_ON_WHEN = SHOWS_ON_WHEN_ANY_PLUG_IS_ON
 SWITCHABLE_PLUG_DOMAINS = ["switch", "light", "fan", "input_boolean"]
 """Kinds of entity that can sit behind a virtual switch: all turn on and off the same way."""
 
-# ── Power monitoring ──────────────────────────────────────────────────────
-POWER_MONITORING = "power_monitoring"
+# ── Power: running and energy use ─────────────────────────────────────────
 POWER_SENSOR = "power_sensor"
+"""Where both readings come from: the plug's own power sensor, in watts."""
+TRACK_RUNNING = "track_running"
+"""Show when it's running: actually working, not just switched on. Adds Running and Power."""
+TRACK_ENERGY = "track_energy"
+"""Track energy use: a running total for the Energy dashboard. Adds Power and Energy."""
+OLD_POWER_MONITORING = "power_monitoring"
+"""Before the split, one choice turned both on. settings_upgrades.py converts it."""
 RUNNING_ABOVE_WATTS = "running_above_watts"
 RUNNING_FOR_SECONDS = "running_for_seconds"
 
@@ -60,7 +66,8 @@ SCHEDULE_SWITCH = "schedule_switch"
 # ── Defaults for a brand-new switch ───────────────────────────────────────
 DEFAULT_SETTINGS = {
     SHOWS_ON_WHEN: DEFAULT_SHOWS_ON_WHEN,
-    POWER_MONITORING: False,
+    TRACK_RUNNING: False,
+    TRACK_ENERGY: False,
     RUNNING_ABOVE_WATTS: DEFAULT_RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS: DEFAULT_RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH: False,

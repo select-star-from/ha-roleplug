@@ -33,11 +33,12 @@ from .settings_keys import (
     DOMAIN,
     NAME,
     PLUGS,
-    POWER_MONITORING,
     POWER_SENSOR,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SHOWS_ON_WHEN,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
 from .switch_state import SwitchState, plugs_that_can_be_switched, work_out_switch_state
@@ -65,7 +66,8 @@ class VirtualSwitch:
         self.in_service = False
         self.automatic_schedule_on = True
 
-        self.power_monitoring: bool = bool(self.settings.get(POWER_MONITORING))
+        self.uses_power: bool = bool(self.settings[TRACK_RUNNING] or self.settings[TRACK_ENERGY])
+        """Running and Energy both follow the power sensor."""
         self.power_sensor: str | None = self.settings.get(POWER_SENSOR)
         self.watts: float | None = None
         self.running_rule = RunningRule(
@@ -98,7 +100,7 @@ class VirtualSwitch:
         stop_following_plugs = follow_state_changes(self.hass, self.plugs, self._plug_changed)
 
         stop_following_power: Callable[[], None] | None = None
-        if self.power_monitoring and self.power_sensor:
+        if self.uses_power and self.power_sensor:
             self._power_changed(self.power_sensor, read_state_now(self.hass, self.power_sensor))
             stop_following_power = follow_state_changes(
                 self.hass, [self.power_sensor], self._power_changed

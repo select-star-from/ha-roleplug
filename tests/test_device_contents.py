@@ -11,7 +11,8 @@ from custom_components.roleplug.device_contents import (
     unique_id_for,
 )
 from custom_components.roleplug.settings_keys import (
-    POWER_MONITORING,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
     SCHEDULE_SWITCH,
     SHOW_AS,
     SHOW_AS_LIGHT,
@@ -34,11 +35,23 @@ def test_schedule_switch_adds_automatic_schedule():
     assert AUTOMATIC_SCHEDULE in entities_this_switch_needs({SCHEDULE_SWITCH: True})
 
 
-def test_power_monitoring_adds_running_power_and_energy():
-    needed = entities_this_switch_needs({POWER_MONITORING: True})
+def test_running_adds_running_and_power_only():
+    needed = entities_this_switch_needs({TRACK_RUNNING: True})
     assert needed[RUNNING] == "binary_sensor"
     assert needed[POWER] == "sensor"
+    assert ENERGY not in needed
+
+
+def test_energy_adds_power_and_energy_only():
+    needed = entities_this_switch_needs({TRACK_ENERGY: True})
     assert needed[ENERGY] == "sensor"
+    assert needed[POWER] == "sensor"
+    assert RUNNING not in needed
+
+
+def test_neither_adds_no_power_entities():
+    needed = entities_this_switch_needs({TRACK_RUNNING: False, TRACK_ENERGY: False})
+    assert not {RUNNING, POWER, ENERGY} & needed.keys()
 
 
 def test_unique_id_joins_entry_and_entity_key():

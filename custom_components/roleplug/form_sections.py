@@ -35,7 +35,8 @@ from .settings_keys import (
     LOWEST_RUNNING_FOR_SECONDS,
     NAME,
     PLUGS,
-    POWER_MONITORING,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
     POWER_SENSOR,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
@@ -99,14 +100,14 @@ def plugs_section(hide_these_entities: list[str]) -> vol.Schema:
     )
 
 
-def power_monitoring_section() -> vol.Schema:
-    """Running / Power / Energy from a power sensor."""
+def power_section() -> vol.Schema:
+    """Running and energy use, both read from the plug's power sensor."""
     return vol.Schema(
         {
-            vol.Required(POWER_MONITORING): BooleanSelector(),
             vol.Optional(POWER_SENSOR): EntitySelector(
                 EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER)
             ),
+            vol.Required(TRACK_RUNNING): BooleanSelector(),
             vol.Required(RUNNING_ABOVE_WATTS): NumberSelector(
                 NumberSelectorConfig(
                     min=LOWEST_RUNNING_ABOVE_WATTS,
@@ -125,6 +126,7 @@ def power_monitoring_section() -> vol.Schema:
                     mode=NumberSelectorMode.BOX,
                 )
             ),
+            vol.Required(TRACK_ENERGY): BooleanSelector(),
         }
     )
 
@@ -135,8 +137,8 @@ def schedule_switch_section() -> vol.Schema:
 
 
 def extras_section() -> vol.Schema:
-    """The Add form's last step: power monitoring and the schedule switch together."""
-    return power_monitoring_section().extend(schedule_switch_section().schema)
+    """The Add form's last step: running, energy use and the schedule switch together."""
+    return power_section().extend(schedule_switch_section().schema)
 
 
 def shared_plugs_section(field: str, choices: dict[str, str]) -> vol.Schema:

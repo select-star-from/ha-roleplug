@@ -57,11 +57,12 @@ custom_components/roleplug/
   manifest.json*             integration name, version, what it needs
   __init__.py*               start and stop every virtual switch; tidy away entities no longer needed
   settings_keys.py           names and defaults of every setting the forms save
+  settings_upgrades.py       saved settings from older versions, brought up to date             (pure)
 
   SETUP FORMS
   config_flow.py*            install RolePlug once; each virtual switch is a sub-entry of it
   add_switch_form.py         Add virtual switch: Basics -> Plugs -> Extras
-  edit_setup_form.py         Reconfigure (Edit setup): a menu of Basics / Plugs / Power monitoring / Schedule switch
+  edit_setup_form.py         Reconfigure (Edit setup): a menu of Basics / Plugs / Running and energy use / Schedule switch
   form_sections.py           the fields of each section, shared by Add and Edit
   setup_checks.py            guardrails: name taken, plug used elsewhere, no power sensor   (pure)
   other_virtual_switches.py  the other switches' names, plugs and in-service state, for the guardrails
@@ -72,8 +73,14 @@ custom_components/roleplug/
 
   SIDEBAR PAGE
   panel.py                   adds the RolePlug page to the sidebar (admins) and serves its files
-  panel_api.py               "roleplug/switches": the list the page shows
-  panel/roleplug-panel.js    the page itself: plain JavaScript, no build step
+  panel_api.py               what the page asks for: the switch list, the Add choices; adds a switch
+  plug_power_sensors.py      finds the power sensor on a plug's own device
+  panel/                     the page itself: plain JavaScript, no build step
+    roleplug-panel.js          title bar, and which view shows (/roleplug or /roleplug/add)
+    switch-list.js             the list of switches with live status
+    add-switch.js              the guided Add: one question at a time, then a summary
+    running-demo.js            the moving picture of "switched on" versus "running"
+    page-parts.js              building blocks and the look
 
   PLUMBING
   virtual_switch.py          wires it together: plug tracking -> state -> entities; commands -> plugs
@@ -100,7 +107,9 @@ tests/
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
   test_shared_plugs.py       end to end: one in service at a time, by every route
-  test_panel.py              the sidebar page: added, removed, served, and the switch list it reads
+  test_panel.py              the sidebar page: added, removed, served, its list and the guided Add's commands
+  test_plug_power_sensors.py finding a plug's own power sensor
+  test_settings_upgrades.py  older saved settings brought up to date                     (pure)
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
   roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
 ```
@@ -110,7 +119,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in well under a second:
 
 ```
-pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py
+pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_settings_upgrades.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):

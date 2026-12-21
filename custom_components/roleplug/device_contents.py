@@ -3,14 +3,14 @@
 WHAT THIS DOES
     From the saved settings, lists the entities the device should have. The
     entity files use it to decide what to create, and __init__.py uses it to
-    remove entities a setting change made unnecessary (e.g. power monitoring off).
+    remove entities a setting change made unnecessary (e.g. energy tracking off).
 READS
     The switch's settings.
 WRITES
     Nothing.
 """
 
-from .settings_keys import POWER_MONITORING, SCHEDULE_SWITCH, SHOW_AS, SHOW_AS_LIGHT
+from .settings_keys import SCHEDULE_SWITCH, SHOW_AS, SHOW_AS_LIGHT, TRACK_ENERGY, TRACK_RUNNING
 
 # Each entity's key. Its unique id is "<switch id>_<key>".
 THE_SWITCH = "the_switch"
@@ -43,9 +43,12 @@ def entities_this_switch_needs(settings: dict) -> dict[str, str]:
     }
     if settings.get(SCHEDULE_SWITCH):
         needed[AUTOMATIC_SCHEDULE] = ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE]
-    if settings.get(POWER_MONITORING):
-        for key in (RUNNING, POWER, ENERGY):
-            needed[key] = ENTITY_PLATFORM_OF[key]
+    if settings.get(TRACK_RUNNING):
+        needed[RUNNING] = ENTITY_PLATFORM_OF[RUNNING]
+    if settings.get(TRACK_ENERGY):
+        needed[ENERGY] = ENTITY_PLATFORM_OF[ENERGY]
+    if settings.get(TRACK_RUNNING) or settings.get(TRACK_ENERGY):
+        needed[POWER] = ENTITY_PLATFORM_OF[POWER]
     return needed
 
 

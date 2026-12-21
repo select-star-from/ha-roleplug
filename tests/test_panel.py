@@ -13,25 +13,39 @@ from homeassistant.helpers import area_registry, device_registry, entity_registr
 from homeassistant.setup import async_setup_component
 
 from custom_components.roleplug.panel import PANEL_FILE_URL, PANEL_URL_PATH
-from custom_components.roleplug.panel_api import LIST_SWITCHES
+from custom_components.roleplug.panel_api import (
+    ADD_CHOICES,
+    ADD_SWITCH,
+    LIST_SWITCHES,
+    PLUG_POWER_SENSORS,
+)
 from custom_components.roleplug.settings_keys import (
     AREA,
+    NAME,
+    PLUGS,
+    SCHEDULE_SWITCH,
+    SHOW_AS_SWITCH,
+    SHOWS_ON_WHEN,
+    SHOWS_ON_WHEN_ANY_PLUG_IS_ON,
     DOMAIN,
     ICON,
-    POWER_MONITORING,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
     POWER_SENSOR,
     SHOW_AS,
     SHOW_AS_LIGHT,
 )
 
 from .fake_plugs import PLUG_A, PLUG_B, POWER_SENSOR as FAKE_POWER_SENSOR, add_fake_plugs
-from .roleplug_setup import create_switch, install_roleplug, roleplug_entry
+from .plug_devices import register_plug_with_sensors
+from .roleplug_setup import create_switch, install_roleplug, roleplug_entry, settings_of
 
 PORCH = "Porch Lights"
 DEHUMIDIFIER = "Dehumidifier"
 BACKYARD = "Backyard"
 STRING_LIGHTS_ICON = "mdi:string-lights"
 FIRST_MESSAGE_ID = 1
+NO_SWITCHES = 0
 
 
 async def start_web_server(hass: HomeAssistant) -> None:
@@ -40,10 +54,15 @@ async def start_web_server(hass: HomeAssistant) -> None:
     assert await async_setup_component(hass, "websocket_api", {})
 
 
-async def ask_for_switches(hass: HomeAssistant, hass_ws_client) -> list[dict]:
+async def ask(hass: HomeAssistant, hass_ws_client, command: str, **fields) -> dict:
+    """Send one command the way the page does, and return Home Assistant's whole reply."""
     client = await hass_ws_client(hass)
-    await client.send_json({"id": FIRST_MESSAGE_ID, "type": LIST_SWITCHES})
-    reply = await client.receive_json()
+    await client.send_json({"id": FIRST_MESSAGE_ID, "type": command, **fields})
+    return await client.receive_json()
+
+
+async def ask_for_switches(hass: HomeAssistant, hass_ws_client) -> list[dict]:
+    reply = await ask(hass, hass_ws_client, LIST_SWITCHES)
     assert reply["success"], reply
     return reply["result"]["switches"]
 
@@ -83,7 +102,7 @@ async def test_page_lists_every_switch_with_what_it_shows(hass: HomeAssistant, h
         **{SHOW_AS: SHOW_AS_LIGHT, AREA: backyard.id, ICON: STRING_LIGHTS_ICON},
     )
     dehumidifier_id = await create_switch(
-        hass, DEHUMIDIFIER, [PLUG_A], **{POWER_MONITORING: True, POWER_SENSOR: FAKE_POWER_SENSOR}
+        hass, DEHUMIDIFIER, [PLUG_A], **{TRACK_RUNNING: True, POWER_SENSOR: FAKE_POWER_SENSOR}
     )
 
     switches = {switch["id"]: switch for switch in await ask_for_switches(hass, hass_ws_client)}
@@ -100,8 +119,10 @@ async def test_page_lists_every_switch_with_what_it_shows(hass: HomeAssistant, h
     assert porch["area"] == BACKYARD
     assert porch["icon"] == STRING_LIGHTS_ICON
     assert porch["device_id"] == porch_device.id
-    assert porch["power_monitoring"] is False
-    assert switches[dehumidifier_id]["power_monitoring"] is True
+    assert porch["track_running"] is False
+    assert porch["track_energy"] is False
+    assert switches[dehumidifier_id]["track_running"] is True
+    assert switches[dehumidifier_id]["track_energy"] is False
 
 
 async def test_page_shows_the_entity_id_even_after_it_was_changed_by_hand(
@@ -117,3 +138,86 @@ async def test_page_shows_the_entity_id_even_after_it_was_changed_by_hand(
     await hass.async_block_till_done()
     (porch,) = [s for s in await ask_for_switches(hass, hass_ws_client) if s["id"] == porch_id]
     assert porch["entity_id"] == "switch.front_porch"
+
+
+# ── Adding a switch from the page ─────────────────────────────────────────
+FOUNTAIN = "Garden Fountain"
+NEW_FOUNTAIN = {
+    NAME: FOUNTAIN,
+    SHOW_AS: SHOW_AS_SWITCH,
+    PLUGS: [PLUG_A],
+    SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON,
+    TRACK_RUNNING: False,
+    TRACK_ENERGY: False,
+    SCHEDULE_SWITCH: False,
+}
+FOUNTAIN_SWITCH = "switch.garden_fountain"
+
+
+async def test_add_choices_offer_real_plugs_but_not_roleplugs_own_switches(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A, PLUG_B)
+    await create_switch(hass, PORCH, [PLUG_A])
+    reply = await ask(hass, hass_ws_client, ADD_CHOICES)
+    offered = [plug["entity_id"] for plug in reply["result"]["plugs"]]
+    assert PLUG_A in offered
+    assert PLUG_B in offered
+    assert "switch.porch_lights" not in offered
+    assert "switch.porch_lights_in_service" not in offered
+    assert reply["result"]["names_taken"] == [PORCH]
+
+
+async def test_add_choices_include_the_areas(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    backyard = area_registry.async_get(hass).async_create(BACKYARD)
+    await install_roleplug(hass)
+    reply = await ask(hass, hass_ws_client, ADD_CHOICES)
+    assert {"area_id": backyard.id, "name": BACKYARD} in reply["result"]["areas"]
+
+
+async def test_page_finds_the_power_sensor_of_the_chosen_plug(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await install_roleplug(hass)
+    plug, power_sensor, _energy_sensor = register_plug_with_sensors(hass, "plug_d")
+    reply = await ask(hass, hass_ws_client, PLUG_POWER_SENSORS, plugs=[plug])
+    assert reply["result"]["sensors"] == [power_sensor]
+
+
+async def test_page_adds_a_virtual_switch(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    await install_roleplug(hass)
+    reply = await ask(hass, hass_ws_client, ADD_SWITCH, settings=NEW_FOUNTAIN)
+    await hass.async_block_till_done()
+    switch_id = reply["result"]["switch_id"]
+    assert settings_of(hass, switch_id)[NAME] == FOUNTAIN
+    assert hass.states.get(FOUNTAIN_SWITCH) is not None
+
+
+async def test_page_refuses_a_name_already_taken(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    await create_switch(hass, FOUNTAIN, [PLUG_A])
+    reply = await ask(hass, hass_ws_client, ADD_SWITCH, settings=NEW_FOUNTAIN)
+    assert reply["result"] == {"problems": {NAME: "name_is_taken"}}
+
+
+async def test_page_refuses_running_without_a_power_sensor(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    await install_roleplug(hass)
+    reply = await ask(hass, hass_ws_client, ADD_SWITCH, settings={**NEW_FOUNTAIN, TRACK_RUNNING: True})
+    assert reply["result"] == {"problems": {POWER_SENSOR: "no_power_sensor_chosen"}}
+
+
+async def test_only_admins_can_add_from_the_page(
+    hass: HomeAssistant, hass_ws_client, hass_read_only_access_token
+):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    await install_roleplug(hass)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json({"id": FIRST_MESSAGE_ID, "type": ADD_SWITCH, "settings": NEW_FOUNTAIN})
+    reply = await client.receive_json()
+    assert not reply["success"]
+    assert len(roleplug_entry(hass).subentries) == NO_SWITCHES

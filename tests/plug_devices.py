@@ -1,0 +1,43 @@
+"""Test helper: a plug that sits on a device with its own power and energy sensors,
+the way most smart plugs show up in Home Assistant.
+
+Only the registries are filled in (device and entities); that's all RolePlug reads
+to find a plug's power sensor.
+"""
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry, entity_registry
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+PLUG_MAKER = "some_plug_brand"
+"""Stands in for the integration that made the plug."""
+POWER = "power"
+ENERGY = "energy"
+
+
+def register_plug_with_sensors(hass: HomeAssistant, plug_name: str) -> tuple[str, str, str]:
+    """switch.<plug_name>, sensor.<plug_name>_power and sensor.<plug_name>_energy, all on one device.
+    Returns their entity ids: (plug, power sensor, energy sensor)."""
+    maker = MockConfigEntry(domain=PLUG_MAKER)
+    maker.add_to_hass(hass)
+    device = device_registry.async_get(hass).async_get_or_create(
+        config_entry_id=maker.entry_id, identifiers={(PLUG_MAKER, plug_name)}, name=plug_name
+    )
+    entities = entity_registry.async_get(hass)
+
+    def register(domain: str, suffix: str, device_class: str | None) -> str:
+        return entities.async_get_or_create(
+            domain,
+            PLUG_MAKER,
+            f"{plug_name}{suffix}",
+            device_id=device.id,
+            suggested_object_id=f"{plug_name}{suffix}",
+            original_device_class=device_class,
+            config_entry=maker,
+        ).entity_id
+
+    return (
+        register("switch", "", None),
+        register("sensor", f"_{POWER}", POWER),
+        register("sensor", f"_{ENERGY}", ENERGY),
+    )
