@@ -2,7 +2,8 @@
 
 WHAT THIS DOES
     Serves the page's files (the panel/ folder) and adds "RolePlug" to the sidebar
-    while RolePlug is installed, for admins only. The integration's card in
+    while RolePlug is installed, for admins only, with RolePlug's own icon
+    (panel/roleplug-icons.js, loaded on every page so the sidebar can show it). The integration's card in
     Devices & services links to it too. The page talks to panel_api.py.
 READS
     The panel/ folder, the integration's version (so a new version's page isn't
@@ -27,7 +28,9 @@ PANEL_ELEMENT = "roleplug-panel"
 PANEL_FILES_URL = f"/{DOMAIN}_panel"
 PANEL_FILE_URL = f"{PANEL_FILES_URL}/{PANEL_ELEMENT}.js"
 PANEL_FOLDER = Path(__file__).parent / "panel"
-SIDEBAR_ICON = "mdi:toggle-switch-variant"
+ICONS_FILE_URL = f"{PANEL_FILES_URL}/roleplug-icons.js"
+SIDEBAR_ICON = "roleplug:logo"
+"""From the icon set panel/roleplug-icons.js adds."""
 CACHE_THE_FILES = False
 """Changed files show up on reload; the version in the address handles the rest."""
 
@@ -37,6 +40,8 @@ async def serve_panel_files(hass: HomeAssistant) -> None:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(PANEL_FILES_URL, str(PANEL_FOLDER), CACHE_THE_FILES)]
     )
+    if frontend.DATA_EXTRA_MODULE_URL in hass.data:  # missing only when Home Assistant runs without its web pages
+        frontend.add_extra_js_url(hass, ICONS_FILE_URL)
 
 
 async def add_panel(hass: HomeAssistant) -> None:

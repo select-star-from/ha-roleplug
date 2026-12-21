@@ -81,6 +81,7 @@ custom_components/roleplug/
     add-switch.js              the guided Add: one question at a time, then a summary
     running-demo.js            the moving picture of "switched on" versus "running"
     page-parts.js              building blocks and the look
+    roleplug-icons.js          the one-colour RolePlug icon for the sidebar, loaded on every page
 
   PLUMBING
   virtual_switch.py          wires it together: plug tracking -> state -> entities; commands -> plugs

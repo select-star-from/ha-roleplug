@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.setup import async_setup_component
 
-from custom_components.roleplug.panel import PANEL_FILE_URL, PANEL_URL_PATH
+from custom_components.roleplug.panel import ICONS_FILE_URL, PANEL_FILE_URL, PANEL_URL_PATH, SIDEBAR_ICON
 from custom_components.roleplug.panel_api import (
     ADD_CHOICES,
     ADD_SWITCH,
@@ -81,6 +81,28 @@ async def test_removing_roleplug_removes_its_page(hass: HomeAssistant):
     entry = await install_roleplug(hass)
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert not frontend.async_panel_exists(hass, PANEL_URL_PATH)
+
+
+async def test_the_sidebar_shows_roleplugs_own_icon(hass: HomeAssistant):
+    await start_web_server(hass)
+    await install_roleplug(hass)
+    assert hass.data[frontend.DATA_PANELS][PANEL_URL_PATH].sidebar_icon == SIDEBAR_ICON == "roleplug:logo"
+
+
+async def test_every_page_loads_roleplugs_icon(hass: HomeAssistant):
+    """The icon has to be known on every page, not just RolePlug's, for the sidebar to show it."""
+    await start_web_server(hass)
+    hass.data[frontend.DATA_EXTRA_MODULE_URL] = set()  # what the frontend keeps; not set up in tests
+    await install_roleplug(hass)
+    assert ICONS_FILE_URL in hass.data[frontend.DATA_EXTRA_MODULE_URL]
+
+
+async def test_the_icon_file_is_served(hass: HomeAssistant, hass_client):
+    await start_web_server(hass)
+    await install_roleplug(hass)
+    client = await hass_client()
+    response = await client.get(ICONS_FILE_URL)
+    assert response.status == HTTPStatus.OK
 
 
 async def test_the_page_file_is_served(hass: HomeAssistant, hass_client):
