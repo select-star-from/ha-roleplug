@@ -3,7 +3,7 @@
  *
  * WHAT THIS DOES
  *     Adds an icon set called "roleplug". "roleplug:logo" is the brand icon in one
- *     colour, outlined: a switch whose knob is a plug face. One colour, so it takes the theme's
+ *     colour: a switch whose knob is a plug face. One colour, so it takes the theme's
  *     colour like every other sidebar icon. Loaded on every page (panel.py), because
  *     the sidebar is on every page.
  * READS / WRITES
@@ -12,15 +12,13 @@
 
 const ICON_SET = "roleplug";
 
-// Drawn on Home Assistant's 24 x 24 icon grid, as outlines so it stays light at sidebar size.
+// Drawn on Home Assistant's 24 x 24 icon grid, tall and solid to match the icons around it.
 // Direction matters: a counter-clockwise shape cuts into a clockwise one, and fills where nothing is drawn.
 const LOGO = [
-  "M8,5H16A7,7 0 0 1 16,19H8A7,7 0 0 1 8,5Z", //                    the switch
-  "M8,6.5A5.5,5.5 0 0 0 8,17.5H16A5.5,5.5 0 0 0 16,6.5Z", //        hollowed to an outline
-  "M9,12A7,7 0 0 1 23,12A7,7 0 0 1 9,12Z", //                       the knob
-  "M21.5,12A5.5,5.5 0 1 0 10.5,12A5.5,5.5 0 1 0 21.5,12Z", //       hollowed to a ring
-  "M13.3,8.7V11.5H14.7V8.7Z", "M17.3,8.7V11.5H18.7V8.7Z", //        its two slots
-  "M13.5,13.1A2.5,2.5 0 0 0 18.5,13.1Z", //                         its smile
+  "M10,3H14A9,9 0 0 1 14,21H10A9,9 0 0 1 10,3Z", //                 the switch
+  "M21,12A7,7 0 1 0 7,12A7,7 0 1 0 21,12Z", //                      the knob, cut out of it
+  "M10.5,7.8V11.5H12.3V7.8Z", "M15.7,7.8V11.5H17.5V7.8Z", //        its two slots
+  "M10.6,13.3A3.4,3.4 0 0 0 17.4,13.3Z", //                         its smile
 ].join("");
 
 const ICONS = { logo: LOGO };
