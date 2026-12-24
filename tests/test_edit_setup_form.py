@@ -128,3 +128,14 @@ async def test_power_section_suggests_the_plugs_own_power_sensor(hass: HomeAssis
     dehumidifier = await create_switch(hass, DEHUMIDIFIER, [plug])
     result = await open_section(hass, dehumidifier, "power")
     assert suggested_value(result, POWER_SENSOR) == power_sensor
+
+
+PORCH_SCHEDULE = "switch.porch_lights_automatic_schedule"
+
+
+async def test_schedule_section_names_the_toggle_to_check(hass: HomeAssistant):
+    """The explanation shows the real entity id to put in an automation's condition."""
+    await add_fake_plugs(hass, PLUG_A)
+    porch = await create_switch(hass, PORCH, [PLUG_A])
+    result = await open_section(hass, porch, "schedule_switch")
+    assert result["description_placeholders"] == {"name": PORCH, "schedule_entity": PORCH_SCHEDULE}

@@ -10,7 +10,9 @@ WHAT THIS DOES
 from typing import Any
 
 from homeassistant.config_entries import SubentryFlowResult
+from homeassistant.util import slugify
 
+from .device_contents import AUTOMATIC_SCHEDULE, ENTITY_PLATFORM_OF
 from .form_sections import basics_section, extras_section, plugs_section
 from .other_virtual_switches import (
     entities_made_by_virtual_switches,
@@ -28,6 +30,8 @@ from .settings_keys import (
 )
 from .plug_power_sensors import suggested_power_sensor
 from .setup_checks import check_basics, check_plugs, check_power
+
+SCHEDULE_PLATFORM = ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE]
 
 ADDING_A_NEW_SWITCH = None
 """While adding there is no "this switch" yet, so every saved switch counts as "other"."""
@@ -94,6 +98,11 @@ class AddSwitchSteps:
                 extras_section(), {**suggested_power_sensor(self.hass, self.answers[PLUGS]), **self.answers}
             ),
             errors=problems,
+            description_placeholders={
+                "name": self.answers[NAME],
+                # What Home Assistant will name it, from the switch's name (no switch exists yet to look up).
+                "schedule_entity": f"{SCHEDULE_PLATFORM}.{slugify(self.answers[NAME])}_{AUTOMATIC_SCHEDULE}",
+            },
         )
 
     def create_the_switch(self) -> SubentryFlowResult:

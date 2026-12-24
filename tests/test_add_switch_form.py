@@ -23,6 +23,7 @@ from .fake_plugs import PLUG_A, PLUG_B, POWER_SENSOR as FAKE_POWER_SENSOR, add_f
 from .roleplug_setup import answer, roleplug_entry, start_adding
 
 PORCH = "Porch Lights"
+PORCH_SCHEDULE = "switch.porch_lights_automatic_schedule"
 RUNNING_ABOVE = 20
 RUNNING_FOR = 5
 NO_EXTRAS = {
@@ -123,3 +124,11 @@ async def test_icon_chosen_when_adding_is_shown_on_the_switch(hass: HomeAssistan
     await answer(hass, result, NO_EXTRAS)
     await hass.async_block_till_done()
     assert hass.states.get("light.porch_lights").attributes[ICON_ATTRIBUTE] == STRING_LIGHTS_ICON
+
+
+async def test_extras_step_names_the_schedule_toggle_to_check(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A, PLUG_B)
+    result = await start_adding(hass)
+    result = await answer(hass, result, {NAME: PORCH, SHOW_AS: SHOW_AS_LIGHT})
+    result = await answer(hass, result, {PLUGS: [PLUG_A, PLUG_B], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON})
+    assert result["description_placeholders"]["schedule_entity"] == PORCH_SCHEDULE

@@ -46,6 +46,42 @@ A plug can even belong to several switches, such as permanent LEDs used by *Chri
 in December and *Valentine's Lights* in February. Only one of them can be in service at a time,
 so they never fight over the plug.
 
+## Putting a switch away, and pausing a schedule
+
+Every virtual switch has an **In service** switch. You can also add an **Automatic schedule**
+switch. They're easy to mix up:
+
+| | In service | Automatic schedule |
+|---|---|---|
+| What it's for | Putting something away, such as Christmas lights in February | Pausing a timetable, such as no porch lights while you're away |
+| Works on its own? | **Yes** | **No:** each scheduled automation has to check it (below) |
+| While it's off | The switch shows unavailable and ignores commands. The plugs' own buttons still work | The switch still works by hand, from dashboards and by voice. Only automations that check it pause |
+| You get it | Always | Only if you choose it |
+
+**In service.** Turn it off and automations, dashboards and voice commands that use the switch
+simply do nothing. They don't fail and don't need editing. Nothing is deleted: the name, entity ID,
+settings, history and energy total all come back when you turn it on again. A plug shared with
+another switch is then free for that one.
+
+**Automatic schedule.** This switch does nothing by itself. Each automation that runs the schedule
+checks it first, and only goes ahead while it's on:
+
+- **Home Assistant automation:** under *And if*, add a *State* condition: *Porch Lights Automatic
+  schedule* is *On*. In YAML:
+
+  ```yaml
+  conditions:
+    - condition: state
+      entity_id: switch.porch_lights_automatic_schedule
+      state: "on"
+  ```
+
+- **Node-RED:** before the action, add a *current state* node for
+  `switch.porch_lights_automatic_schedule` that only lets the message through when it's on.
+
+If you later remove the Automatic schedule switch, remove those conditions too: an automation that
+checks a switch that no longer exists will never go ahead.
+
 ## Get started
 
 1. Click **Open in HACS** above (or in HACS: *Custom repositories* → add this repository as an

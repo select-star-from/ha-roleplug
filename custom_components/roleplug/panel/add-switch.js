@@ -372,13 +372,27 @@ export class GuidedAdd {
 
   ask_schedule() {
     const a = this.answers;
+    const toggle = this.scheduleEntityId();
+    const code = (text) => make("code", { text });
     return {
       title: `Will automations turn ${this.name} on and off on a schedule?`,
-      hint: "If so, RolePlug can add an Automatic schedule switch. Your automations check it before they run, " +
-        "so turning it off pauses the schedule without editing anything.",
-      parts: [this.yesOrNo(a.schedule, (value) => { a.schedule = value; },
-        { title: "Yes, add an Automatic schedule switch" },
-        { title: "No, not needed" })],
+      hint: "If so, RolePlug can add an Automatic schedule switch: a way to pause that schedule, while you're away for example, " +
+        "without editing or turning off any automations.",
+      parts: [
+        make("div", { className: "explain" }, [
+          make("p", { text: "It does nothing on its own. Each scheduled automation checks it first, and only goes ahead while it's on:" }),
+          make("ul", {}, [
+            make("li", {}, [document.createTextNode("Home Assistant automation: under And if, add a State condition: "),
+              make("b", { text: `${this.name} Automatic schedule` }), document.createTextNode(" is On.")]),
+            make("li", {}, [document.createTextNode("Node-RED: before the action, add a current state node for "),
+              code(toggle), document.createTextNode(" that only lets the message through when it's on.")]),
+          ]),
+          make("p", { text: `While it's paused, ${this.name} still works by hand, from dashboards and by voice.` }),
+        ]),
+        this.yesOrNo(a.schedule, (value) => { a.schedule = value; },
+          { title: "Yes, add an Automatic schedule switch", detail: `Adds ${toggle}` },
+          { title: "No, not needed", detail: "You can add it later in Setup" }),
+      ],
     };
   }
 
@@ -409,13 +423,18 @@ export class GuidedAdd {
           on: { click: () => { a.wantsAnotherSensor = true; this.change("pickSensor"); } } }),
       ]));
     }
-    rows.push(row("Schedule switch", a.schedule ? "Added" : "None", "schedule"));
+    rows.push(row("Automatic schedule", a.schedule ? "Added" : "Not added", "schedule"));
     return {
       title: "Ready to create it?",
       hint: "Check your answers. Change any of them and you'll come straight back here.",
       parts: [
         make("div", { className: "summary" }, rows),
-        make("p", { className: "hint", text: "It also gets an In service switch, to put it away when it's not needed, such as Christmas lights in February." }),
+        make("div", { className: "explain" }, [
+          make("p", {}, [make("b", { text: "It also gets an In service switch." }),
+            document.createTextNode(` Turn it off to put ${this.name} away when it's not needed, such as Christmas lights in February. ` +
+              `${this.name} then shows Unavailable and ignores commands, so automations and voice commands that use it do nothing. ` +
+              "Nothing is deleted, and the plugs' own buttons still work. Turn it back on and everything is as it was.")]),
+        ]),
       ],
     };
   }
@@ -478,6 +497,12 @@ export class GuidedAdd {
     const kind = KINDS[this.answers.kind];
     const slug = this.answers.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
     return `${kind ? kind.showAs : "switch"}.${slug || "…"}`;
+  }
+
+  // The Automatic schedule switch's entity id: "Porch Lights" -> switch.porch_lights_automatic_schedule.
+  scheduleEntityId() {
+    const [, objectId] = this.entityId().split(".");
+    return `switch.${objectId}_automatic_schedule`;
   }
 
   friendlyName(entityId) {

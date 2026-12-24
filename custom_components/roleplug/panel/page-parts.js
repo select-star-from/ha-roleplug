@@ -115,6 +115,10 @@ export const STYLE = `
   .summary .value { flex: 1 1 200px; }
   .summary button { padding: 0 6px; min-height: 0; }
   .finished { text-align: center; padding: 12px 0; }
+  .explain { background: var(--secondary-background-color); border-radius: 10px; padding: 4px 16px; margin: 16px 0; line-height: 1.6; font-size: 15px; }
+  .explain ul { padding-left: 20px; margin: 4px 0; }
+  .explain code { font-family: var(--code-font-family, monospace); font-size: 13px; }
+  .explain b { font-weight: 500; }
 
   /* The "running" demonstration */
   .demo { border: 1px solid var(--divider-color); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; }

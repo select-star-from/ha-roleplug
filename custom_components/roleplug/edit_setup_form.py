@@ -11,8 +11,16 @@ WHAT THIS DOES
 from typing import Any
 
 from homeassistant.config_entries import ConfigSubentry, SubentryFlowResult
+from homeassistant.helpers import entity_registry
 
 from .device import current_area_of_device, move_device_to_area
+from .device_contents import (
+    AUTOMATIC_SCHEDULE,
+    ENTITY_PLATFORM_OF,
+    THE_SWITCH,
+    platform_of_the_switch,
+    unique_id_for,
+)
 from .form_sections import (
     basics_section,
     blocker_placeholders,
@@ -32,6 +40,7 @@ from .plug_sharing import OtherSwitch, switches_sharing_plugs, switches_to_take_
 from .settings_keys import (
     AREA,
     DEFAULT_SETTINGS,
+    DOMAIN,
     ICON,
     NAME,
     PLUGS,
@@ -79,6 +88,7 @@ ON_WHEN_ANY_IS_ON = " (on when any is on)"
 NO_SENSOR_YET = "no sensor yet"
 POWER_OFF = "off"
 SCHEDULE_SWITCH_ADDED = "added"
+SCHEDULE_PLATFORM = ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE]
 RUNNING_SUMMARY = "running above {watts:g} W for {seconds:g} s"
 ENERGY_SUMMARY = "energy use"
 AND = " and "
@@ -275,7 +285,26 @@ class EditSetupSteps:
         return self.async_show_form(
             step_id="schedule_switch",
             data_schema=self.add_suggested_values_to_schema(schedule_switch_section(), self.current),
+            description_placeholders={
+                "name": self.current.get(NAME, self.subentry.title),
+                "schedule_entity": self.schedule_entity_id(),
+            },
         )
+
+    def schedule_entity_id(self) -> str:
+        """The Automatic schedule switch's entity id: as registered if it exists, otherwise what
+        it will be, next to the switch's own ("light.porch_lights" -> switch.porch_lights_automatic_schedule)."""
+        entities = entity_registry.async_get(self.hass)
+        existing = entities.async_get_entity_id(
+            SCHEDULE_PLATFORM, DOMAIN, unique_id_for(self.switch_id, AUTOMATIC_SCHEDULE)
+        )
+        if existing:
+            return existing
+        the_switch = entities.async_get_entity_id(
+            platform_of_the_switch(self.current), DOMAIN, unique_id_for(self.switch_id, THE_SWITCH)
+        )
+        object_id = the_switch.split(".", 1)[1] if the_switch else NOTHING
+        return f"{SCHEDULE_PLATFORM}.{object_id}_{AUTOMATIC_SCHEDULE}"
 
     async def async_step_shared_plugs(
         self, user_input: dict[str, Any] | None = None

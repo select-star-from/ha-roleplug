@@ -50,7 +50,7 @@
         },
         "add_extras": {
           "title": "Add a virtual switch · step 3 of 3",
-          "description": "Extras (optional). You can change these later with Reconfigure.\n\n**Running and energy use:** Both read the plug's power sensor. Turn on either, both or neither. Also adds Power, the watts it's drawing right now.\n\nEvery virtual switch also gets an **In service** switch. Turn it off while the switch isn't needed, e.g. Christmas lights in February. It then shows unavailable and does nothing, but isn't deleted, so automations that use it keep working.",
+          "description": "Extras (optional). You can change these later with Reconfigure.\n\n**Running and energy use:** Both read the plug's power sensor. Turn on either, both or neither. Also adds Power, the watts it's drawing right now.\n\n**Automatic schedule** lets you pause a schedule, while you're away for example, without editing or turning off any automations. It does nothing on its own. Each scheduled automation checks it first and only goes ahead while it's on:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only lets the message through when it's on.\n\nWhile it's paused, the switch still works by hand, from dashboards and by voice.\n\nEvery virtual switch also gets an **In service** switch. Turn it off to put the switch away when it's not needed, such as Christmas lights in February. It then shows unavailable and ignores commands, so automations and voice commands that use it do nothing. Nothing is deleted, and the plugs' own buttons still work.",
           "data": {
             "power_sensor": "Power sensor",
             "track_running": "Show when it's running",
@@ -65,7 +65,7 @@
             "running_above_watts": "Pick a number between what it draws when idle and when working. Watch the power sensor once in each state if you're not sure.",
             "running_for_seconds": "Stops a brief start-up spike counting as running.",
             "track_energy": "Adds Energy, a running total in kWh you can add to the Energy dashboard. Unlike the plug's own count, it carries on when you swap the plug.",
-            "schedule_switch": "Adds an \"Automatic schedule\" switch. Your automations can check it, so turning it off pauses them without editing them."
+            "schedule_switch": "Adds an **Automatic schedule** switch for pausing a schedule without editing your automations. It does nothing on its own: each scheduled automation must check it first (see above)."
           }
         },
         "reconfigure": {
@@ -131,8 +131,9 @@
             "schedule_switch": "Add an automatic schedule switch"
           },
           "data_description": {
-            "schedule_switch": "Adds an \"Automatic schedule\" switch. Your automations can check it, so turning it off pauses them without editing them."
-          }
+            "schedule_switch": "Adds the Automatic schedule switch. Turning this off removes it; automations that check it will then always stop at that condition, so remove the condition too."
+          },
+          "description": "**Automatic schedule** lets you pause a schedule, while you're away for example, without editing or turning off any automations. It does nothing on its own. Each scheduled automation checks it first and only goes ahead while it's on:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only lets the message through when it's on.\n\nWhile it's paused, the switch still works by hand, from dashboards and by voice."
         },
         "shared_plugs": {
           "title": "Shared plugs",
