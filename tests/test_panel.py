@@ -12,7 +12,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.setup import async_setup_component
 
-from custom_components.roleplug.panel import ICONS_FILE_URL, PANEL_FILE_URL, PANEL_URL_PATH, SIDEBAR_ICON
+from custom_components.roleplug.panel import (
+    ICONS_FILE,
+    PANEL_FILE,
+    PANEL_URL_PATH,
+    SIDEBAR_ICON,
+    fingerprint_of,
+    served_address,
+)
 from custom_components.roleplug.panel_api import (
     ADD_CHOICES,
     ADD_SWITCH,
@@ -95,22 +102,40 @@ async def test_every_page_loads_roleplugs_icon(hass: HomeAssistant):
     await start_web_server(hass)
     hass.data[frontend.DATA_EXTRA_MODULE_URL] = set()  # what the frontend keeps; not set up in tests
     await install_roleplug(hass)
-    assert ICONS_FILE_URL in hass.data[frontend.DATA_EXTRA_MODULE_URL]
+    assert served_address(hass, ICONS_FILE) in hass.data[frontend.DATA_EXTRA_MODULE_URL]
 
 
 async def test_the_icon_file_is_served(hass: HomeAssistant, hass_client):
     await start_web_server(hass)
     await install_roleplug(hass)
     client = await hass_client()
-    response = await client.get(ICONS_FILE_URL)
+    response = await client.get(served_address(hass, ICONS_FILE))
     assert response.status == HTTPStatus.OK
+
+
+async def test_the_page_loads_from_an_address_that_changes_with_its_files(hass: HomeAssistant):
+    """Browsers keep page files they've seen; a new address whenever a file changes means
+    they always load the current ones, after an update or a hand-copied folder alike."""
+    await start_web_server(hass)
+    await install_roleplug(hass)
+    panel = hass.data[frontend.DATA_PANELS][PANEL_URL_PATH]
+    assert panel.config["_panel_custom"]["module_url"] == served_address(hass, PANEL_FILE)
+
+
+PAGE_FILES = [("roleplug-panel.js", b"one"), ("switch-list.js", b"two")]
+CHANGED_ONE_FILE = [("roleplug-panel.js", b"one"), ("switch-list.js", b"two, changed")]
+
+
+def test_the_fingerprint_changes_when_any_page_file_changes():
+    assert fingerprint_of(PAGE_FILES) == fingerprint_of(list(PAGE_FILES))
+    assert fingerprint_of(PAGE_FILES) != fingerprint_of(CHANGED_ONE_FILE)
 
 
 async def test_the_page_file_is_served(hass: HomeAssistant, hass_client):
     await start_web_server(hass)
     await install_roleplug(hass)
     client = await hass_client()
-    response = await client.get(PANEL_FILE_URL)
+    response = await client.get(served_address(hass, PANEL_FILE))
     assert response.status == HTTPStatus.OK
 
 
