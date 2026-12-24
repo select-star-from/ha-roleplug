@@ -120,6 +120,35 @@ export const STYLE = `
   .explain code { font-family: var(--code-font-family, monospace); font-size: 13px; }
   .explain b { font-weight: 500; }
 
+  /* One switch's page */
+  button.back { margin: 0 0 8px -14px; }
+  .switch-heading { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; }
+  .switch-heading h2 { font-size: 28px; font-weight: 400; margin: 0; }
+  .section { padding: 16px 20px; margin: 0 0 16px; }
+  .section h3 { font-size: 17px; font-weight: 500; margin: 0 0 8px; }
+  .section .small { font-size: 14px; margin: 10px 0 0; }
+  .line { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--divider-color); min-height: 44px; }
+  .line:first-of-type { border-top: 0; }
+  .line .what { flex: 1; min-width: 0; }
+  .line .what b { display: block; font-weight: 500; }
+  .line .what small { display: block; color: var(--secondary-text-color); font-size: 14px; margin-top: 2px; line-height: 1.4; }
+  button.toggle { min-width: 64px; min-height: 36px; border-radius: 18px; border: 1px solid var(--divider-color);
+                  background: var(--secondary-background-color); color: var(--secondary-text-color); font-weight: 500; }
+  button.toggle.is-on { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: var(--secondary-background-color); border-radius: 10px; padding: 12px 14px; }
+  .tile small { display: block; color: var(--secondary-text-color); font-size: 13px; }
+  .tile b { display: block; font-size: 22px; font-weight: 400; margin-top: 4px; }
+  .uses-list { display: flex; flex-direction: column; }
+  button.row-link { display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; color: inherit;
+                    border: 0; border-top: 1px solid var(--divider-color); padding: 10px 0; min-height: 44px; }
+  button.row-link:first-child { border-top: 0; }
+  button.row-link span { flex: 1; color: var(--primary-color); }
+  button.row-link:disabled span { color: inherit; }
+  button.row-link small { color: var(--secondary-text-color); font-size: 13px; }
+  .explain.warning { background: rgba(var(--rgb-warning-color, 255, 166, 0), 0.14); }
+  .buttons.tight { margin-top: 12px; }
+
   /* The "running" demonstration */
   .demo { border: 1px solid var(--divider-color); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; }
   .demo svg { width: 100%; height: auto; display: block; }

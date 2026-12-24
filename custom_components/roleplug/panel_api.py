@@ -4,6 +4,8 @@ WHAT THIS DOES
     "roleplug/switches": every virtual switch, with what the page shows about it
         (name, entity ids, switch or light, area, plugs, icon, device). The page reads
         live on/off state itself, straight from Home Assistant, so it never goes stale.
+    "roleplug/switch": one switch's page: its entities, settings, plugs and who shares
+        them, the automations and scripts that use it, and whether Node-RED is set up.
     "roleplug/add_choices": what the guided Add can offer: plugs, areas, names taken.
     "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs.
     "roleplug/add_switch": save a new virtual switch, after the same checks the forms use.
@@ -24,13 +26,27 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.helpers import config_validation as cv
 
-from .device_contents import IN_SERVICE, THE_SWITCH, platform_of_the_switch, unique_id_for
+from .device_contents import (
+    AUTOMATIC_SCHEDULE,
+    ENERGY,
+    ENTITY_PLATFORM_OF,
+    IN_SERVICE,
+    POWER,
+    RUNNING,
+    THE_SWITCH,
+    platform_of_the_switch,
+    unique_id_for,
+)
+from .node_red import node_red_is_set_up
+from .plug_sharing import switches_sharing_plugs
+from .switch_usage import automations_and_scripts_using
 from .other_virtual_switches import (
     entities_made_by_virtual_switches,
     name_of,
     names_of_other_switches,
     roleplug_entries,
     saved_switches,
+    summaries_of_other_switches,
 )
 from .plug_power_sensors import power_sensors_of_plugs
 from .settings_keys import (
@@ -61,6 +77,7 @@ from .settings_keys import (
 from .setup_checks import check_basics, check_plugs, check_power
 
 LIST_SWITCHES = f"{DOMAIN}/switches"
+SWITCH_DETAILS = f"{DOMAIN}/switch"
 ADD_CHOICES = f"{DOMAIN}/add_choices"
 PLUG_POWER_SENSORS = f"{DOMAIN}/plug_power_sensors"
 ADD_SWITCH = f"{DOMAIN}/add_switch"
@@ -94,7 +111,7 @@ NEW_SWITCH_SETTINGS = vol.Schema(
 
 def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
-    for command in (list_switches, add_choices, plug_power_sensors, add_switch):
+    for command in (list_switches, switch_details, add_choices, plug_power_sensors, add_switch):
         websocket_api.async_register_command(hass, command)
 
 
@@ -108,46 +125,93 @@ def list_switches(
 
 
 def describe_every_switch(hass: HomeAssistant) -> list[dict[str, Any]]:
-    roleplug_entry_ids = [entry.entry_id for entry in roleplug_entries(hass)]
-    entities = entity_registry.async_get(hass)
+    return [describe_switch(hass, saved) for saved in saved_switches(hass)]
+
+
+def entity_id_of(hass: HomeAssistant, switch_id: str, entity_key: str, platform: str) -> str | None:
+    """Looked up, not worked out from the name: the entity id may have been changed by hand."""
+    return entity_registry.async_get(hass).async_get_entity_id(platform, DOMAIN, unique_id_for(switch_id, entity_key))
+
+
+def device_of(hass: HomeAssistant, switch_id: str):
     devices = device_registry.async_get(hass)
-    areas = area_registry.async_get(hass)
+    for entry in roleplug_entries(hass):
+        device = devices.async_get_device_by_identifier((DOMAIN, switch_id), entry.entry_id)
+        if device:
+            return device
+    return None
 
-    def entity_id_of(switch_id: str, entity_key: str, platform: str) -> str | None:
-        """Looked up, not worked out from the name: the entity id may have been changed by hand."""
-        return entities.async_get_entity_id(platform, DOMAIN, unique_id_for(switch_id, entity_key))
 
-    def device_of(switch_id: str):
-        for entry_id in roleplug_entry_ids:
-            device = devices.async_get_device_by_identifier((DOMAIN, switch_id), entry_id)
-            if device:
-                return device
-        return None
+def describe_switch(hass: HomeAssistant, saved) -> dict[str, Any]:
+    """What the list shows about one switch."""
+    settings = {**DEFAULT_SETTINGS, **saved.data}
+    device = device_of(hass, saved.subentry_id)
+    area_id = device.area_id if device else settings.get(AREA)
+    area = area_registry.async_get(hass).async_get_area(area_id) if area_id else None
+    return {
+        "id": saved.subentry_id,
+        "name": name_of(saved),
+        "entity_id": entity_id_of(hass, saved.subentry_id, THE_SWITCH, platform_of_the_switch(settings)),
+        "in_service_entity_id": entity_id_of(hass, saved.subentry_id, IN_SERVICE, SHOW_AS_SWITCH),
+        "show_as": settings.get(SHOW_AS, SHOW_AS_SWITCH),
+        "plugs": list(settings.get(PLUGS, [])),
+        "area": area.name if area else None,
+        "icon": settings.get(ICON),
+        "device_id": device.id if device else None,
+        "track_running": bool(settings[TRACK_RUNNING]),
+        "track_energy": bool(settings[TRACK_ENERGY]),
+    }
 
-    described = []
-    for saved in saved_switches(hass):
-        settings = {**DEFAULT_SETTINGS, **saved.data}
-        device = device_of(saved.subentry_id)
-        area_id = device.area_id if device else settings.get(AREA)
-        area = areas.async_get_area(area_id) if area_id else None
-        described.append(
-            {
-                "id": saved.subentry_id,
-                "name": name_of(saved),
-                "entity_id": entity_id_of(
-                    saved.subentry_id, THE_SWITCH, platform_of_the_switch(settings)
-                ),
-                "in_service_entity_id": entity_id_of(saved.subentry_id, IN_SERVICE, SHOW_AS_SWITCH),
-                "show_as": settings.get(SHOW_AS, SHOW_AS_SWITCH),
-                "plugs": list(settings.get(PLUGS, [])),
-                "area": area.name if area else None,
-                "icon": settings.get(ICON),
-                "device_id": device.id if device else None,
-                "track_running": bool(settings[TRACK_RUNNING]),
-                "track_energy": bool(settings[TRACK_ENERGY]),
-            }
-        )
-    return described
+
+# ── One switch's page ─────────────────────────────────────────────────────
+@websocket_api.websocket_command({vol.Required("type"): SWITCH_DETAILS, vol.Required("switch_id"): str})
+@websocket_api.require_admin
+@callback
+def switch_details(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    saved = next((s for s in saved_switches(hass) if s.subentry_id == message["switch_id"]), None)
+    if saved is None:
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
+    connection.send_result(message["id"], describe_one_switch_fully(hass, saved))
+
+
+def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
+    switch_id = saved.subentry_id
+    settings = {**DEFAULT_SETTINGS, **saved.data}
+    described = describe_switch(hass, saved)
+    entities = {
+        key: entity_id_of(hass, switch_id, key, ENTITY_PLATFORM_OF[key])
+        for key in (AUTOMATIC_SCHEDULE, RUNNING, POWER, ENERGY)
+    }
+    others = summaries_of_other_switches(hass, switch_id)
+    in_service_entity_of = {
+        other.switch_id: entity_id_of(hass, other.switch_id, IN_SERVICE, SHOW_AS_SWITCH) for other in others
+    }
+    plugs = [
+        {
+            "entity_id": plug,
+            "shared_with": [
+                {"id": other.switch_id, "name": other.name, "in_service_entity_id": in_service_entity_of[other.switch_id]}
+                for other in switches_sharing_plugs([plug], others)
+            ],
+        }
+        for plug in described["plugs"]
+    ]
+    schedule = entities[AUTOMATIC_SCHEDULE]
+    return {
+        **described,
+        "entities": entities,
+        "settings": {
+            key: settings.get(key)
+            for key in (SHOWS_ON_WHEN, POWER_SENSOR, RUNNING_ABOVE_WATTS, RUNNING_FOR_SECONDS, SCHEDULE_SWITCH, AREA)
+        },
+        "plugs": plugs,
+        "used_by": automations_and_scripts_using(hass, described["entity_id"]) if described["entity_id"] else [],
+        "schedule_checked_by": automations_and_scripts_using(hass, schedule) if schedule else [],
+        "node_red": node_red_is_set_up(hass),
+    }
 
 
 # ── The guided Add ────────────────────────────────────────────────────────

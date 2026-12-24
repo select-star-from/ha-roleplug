@@ -3,8 +3,9 @@
  *
  * WHAT THIS DOES
  *     Holds the page together: the title bar, and which view is showing.
- *         /roleplug       the list of virtual switches   (switch-list.js)
- *         /roleplug/add   the guided Add                  (add-switch.js)
+ *         /roleplug              the list of virtual switches   (switch-list.js)
+ *         /roleplug/add          the guided Add                  (add-switch.js)
+ *         /roleplug/switch/<id>  one switch's own page           (switch-page.js)
  *     Each view is its own web address, so the browser's Back button works.
  * READS
  *     What Home Assistant hands every sidebar page: hass (states and the
@@ -18,9 +19,11 @@
 import { STYLE, goTo, make } from "./page-parts.js";
 import { SwitchList } from "./switch-list.js";
 import { GuidedAdd } from "./add-switch.js";
+import { SwitchPage } from "./switch-page.js";
 
 const PAGE_ADDRESS = "/roleplug";
 const ADD_ADDRESS = "/add";
+const SWITCH_ADDRESS = "/switch/";
 const LIST = "list";
 const ADD = "add";
 
@@ -69,12 +72,14 @@ class RolePlugPanel extends HTMLElement {
 
   show() {
     if (!this._hass || !this.main) return;
-    const wanted = this._route && this._route.path === ADD_ADDRESS ? ADD : LIST;
+    const path = (this._route && this._route.path) || "";
+    // "list", "add", or the switch's own page: "switch/<id>", so another switch counts as a change.
+    const wanted = path === ADD_ADDRESS ? ADD : path.startsWith(SWITCH_ADDRESS) ? path : LIST;
     if (wanted === this.showing) return;
     this.showing = wanted;
-    this.view = wanted === ADD
-      ? new GuidedAdd(this._hass, { onDone: () => goTo(PAGE_ADDRESS) })
-      : new SwitchList(this._hass, { onAdd: () => goTo(PAGE_ADDRESS + ADD_ADDRESS) });
+    if (wanted === ADD) this.view = new GuidedAdd(this._hass, { onDone: () => goTo(PAGE_ADDRESS) });
+    else if (wanted === LIST) this.view = new SwitchList(this._hass, { onAdd: () => goTo(PAGE_ADDRESS + ADD_ADDRESS) });
+    else this.view = new SwitchPage(this._hass, decodeURIComponent(path.slice(SWITCH_ADDRESS.length)));
     this.main.replaceChildren(this.view.element);
   }
 }

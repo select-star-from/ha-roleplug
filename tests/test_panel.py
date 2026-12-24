@@ -18,6 +18,7 @@ from custom_components.roleplug.panel_api import (
     ADD_SWITCH,
     LIST_SWITCHES,
     PLUG_POWER_SENSORS,
+    SWITCH_DETAILS,
 )
 from custom_components.roleplug.settings_keys import (
     AREA,
@@ -243,3 +244,53 @@ async def test_only_admins_can_add_from_the_page(
     reply = await client.receive_json()
     assert not reply["success"]
     assert len(roleplug_entry(hass).subentries) == NO_SWITCHES
+
+
+# ── One switch's own page ─────────────────────────────────────────────────
+CHRISTMAS = "Christmas Lights"
+VALENTINES = "Valentine's Lights"
+UNKNOWN_SWITCH = "no_such_switch"
+
+
+async def test_switch_page_gets_its_entities_settings_and_plugs(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A, PLUG_B)
+    porch_id = await create_switch(
+        hass, PORCH, [PLUG_A], **{SCHEDULE_SWITCH: True, TRACK_ENERGY: True, POWER_SENSOR: FAKE_POWER_SENSOR}
+    )
+    reply = await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=porch_id)
+    details = reply["result"]
+    assert details["name"] == PORCH
+    assert details["entities"] == {
+        "automatic_schedule": "switch.porch_lights_automatic_schedule",
+        "running": None,
+        "power": "sensor.porch_lights_power",
+        "energy": "sensor.porch_lights_energy",
+    }
+    assert details["settings"][POWER_SENSOR] == FAKE_POWER_SENSOR
+    assert details["plugs"] == [{"entity_id": PLUG_A, "shared_with": []}]
+    assert details["used_by"] == []
+    assert details["schedule_checked_by"] == []
+    assert details["node_red"] is False
+
+
+async def test_switch_page_shows_who_shares_each_plug(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    christmas_id = await create_switch(hass, CHRISTMAS, [PLUG_A])
+    valentines_id = await create_switch(hass, VALENTINES, [PLUG_A])
+    reply = await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=christmas_id)
+    (plug,) = reply["result"]["plugs"]
+    assert plug["shared_with"] == [{
+        "id": valentines_id,
+        "name": VALENTINES,
+        "in_service_entity_id": "switch.valentine_s_lights_in_service",
+    }]
+
+
+async def test_switch_page_for_a_switch_that_no_longer_exists(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await install_roleplug(hass)
+    reply = await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=UNKNOWN_SWITCH)
+    assert not reply["success"]
+    assert reply["error"]["code"] == "not_found"

@@ -3,7 +3,7 @@
  *
  * WHAT THIS DOES
  *     Shows each switch's name, entity id, area, plugs, and whether it's on, off,
- *     unavailable or out of service. Clicking one opens its device page.
+ *     unavailable or out of service. Clicking one opens its own page (switch-page.js).
  *     "Add virtual switch" opens the guided Add.
  * READS
  *     "roleplug/switches" (panel_api.py) for the list, when the view opens.
@@ -15,7 +15,7 @@
 import { goTo, make } from "./page-parts.js";
 
 const LIST_SWITCHES = "roleplug/switches";
-const DEVICE_PAGE = "/config/devices/device/";
+const SWITCH_PAGE = "/roleplug/switch/";
 const LIGHT_ICON = "mdi:lightbulb";
 const SWITCH_ICON = "mdi:toggle-switch-variant";
 const SHOW_AS_LIGHT = "light";
@@ -99,7 +99,7 @@ export class SwitchList {
       {
         className: "row",
         attributes: { type: "button", role: "listitem" },
-        on: virtualSwitch.device_id ? { click: () => goTo(DEVICE_PAGE + virtualSwitch.device_id) } : {},
+        on: { click: () => goTo(SWITCH_PAGE + virtualSwitch.id) },
       },
       [
         icon,

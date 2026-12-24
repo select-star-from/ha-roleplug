@@ -2,8 +2,10 @@
   "domain": "roleplug",
   "name": "RolePlug",
   "after_dependencies": [
+    "automation",
     "frontend",
-    "panel_custom"
+    "panel_custom",
+    "script"
   ],
   "codeowners": [
     "@select-star-from"

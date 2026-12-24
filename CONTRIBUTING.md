@@ -73,12 +73,15 @@ custom_components/roleplug/
 
   SIDEBAR PAGE
   panel.py                   adds the RolePlug page to the sidebar (admins) and serves its files
-  panel_api.py               what the page asks for: the switch list, the Add choices; adds a switch
+  panel_api.py               what the page asks for: the list, one switch, the Add choices; adds a switch
   plug_power_sensors.py      finds the power sensor on a plug's own device
+  switch_usage.py            the automations and scripts that use an entity
+  node_red.py                whether Node-RED is set up (its flows can't be seen)
   panel/                     the page itself: plain JavaScript, no build step
     roleplug-panel.js          title bar, and which view shows (/roleplug or /roleplug/add)
     switch-list.js             the list of switches with live status
     add-switch.js              the guided Add: one question at a time, then a summary
+    switch-page.js             one switch: controls, plugs, power, where it's used, setup
     running-demo.js            the moving picture of "switched on" versus "running"
     page-parts.js              building blocks and the look
     roleplug-icons.js          the one-colour RolePlug icon for the sidebar, loaded on every page
@@ -110,6 +113,7 @@ tests/
   test_shared_plugs.py       end to end: one in service at a time, by every route
   test_panel.py              the sidebar page: added, removed, served, its list and the guided Add's commands
   test_plug_power_sensors.py finding a plug's own power sensor
+  test_switch_usage.py       automations and scripts that use a switch; noticing Node-RED
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
   roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
