@@ -3,11 +3,9 @@
 from custom_components.roleplug.setup_checks import (
     NAME_IS_EMPTY,
     NAME_IS_TAKEN,
-    NO_PLUGS_CHOSEN,
     NO_POWER_SENSOR_CHOSEN,
     PLUG_IS_IN_SERVICE_ELSEWHERE,
     check_basics,
-    check_plugs,
     check_power,
     check_shared_plugs,
 )
@@ -35,14 +33,6 @@ IN_SERVICE = True
 OUT_OF_SERVICE = False
 PORCH_IN_SERVICE = OtherSwitch(switch_id="porch", name=PORCH, plugs=[PLUG_A], in_service=IN_SERVICE)
 PORCH_OUT_OF_SERVICE = OtherSwitch(switch_id="porch", name=PORCH, plugs=[PLUG_A], in_service=OUT_OF_SERVICE)
-
-
-def test_at_least_one_plug_is_required():
-    assert check_plugs([]) == {"plugs": NO_PLUGS_CHOSEN}
-
-
-def test_a_plug_may_be_shared_with_another_switch():
-    assert check_plugs([PLUG_A]) == {}
 
 
 def test_in_service_switch_cannot_take_a_plug_another_in_service_switch_uses():

@@ -132,3 +132,16 @@ async def test_extras_step_names_the_schedule_toggle_to_check(hass: HomeAssistan
     result = await answer(hass, result, {NAME: PORCH, SHOW_AS: SHOW_AS_LIGHT})
     result = await answer(hass, result, {PLUGS: [PLUG_A, PLUG_B], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON})
     assert result["description_placeholders"]["schedule_entity"] == PORCH_SCHEDULE
+
+
+async def test_a_switch_can_be_added_before_its_plugs(hass: HomeAssistant):
+    """The role can exist before its plug does: it shows Unavailable until a plug is added."""
+    result = await start_adding(hass)
+    result = await answer(hass, result, {NAME: PORCH, SHOW_AS: SHOW_AS_LIGHT})
+    result = await answer(hass, result, {SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON})
+    result = await answer(hass, result, NO_EXTRAS)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    (saved,) = roleplug_entry(hass).subentries.values()
+    assert saved.data[PLUGS] == []
+    assert hass.states.get("light.porch_lights").state == "unavailable"

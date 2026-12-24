@@ -9,11 +9,16 @@ WHAT THIS DOES
     "roleplug/add_choices": what the guided Add can offer: plugs, areas, names taken.
     "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs.
     "roleplug/add_switch": save a new virtual switch, after the same checks the forms use.
+    "roleplug/texts": the explanations, word for word as Home Assistant's own forms show
+        them (strings.json), so the page never repeats them in its own words.
+    "roleplug/update_switch": save changes made on a switch's page, after the same checks.
+        Show as can't change: it decides the entity id.
     Admins only, like the page itself.
 READS
     The saved switches, the entity, device and area registries, the plugs' states.
 WRITES
-    A new virtual switch (a sub-entry of RolePlug); __init__.py then starts it.
+    A new or changed virtual switch (a sub-entry of RolePlug); __init__.py then
+    starts or restarts it.
 """
 
 from types import MappingProxyType
@@ -25,6 +30,7 @@ from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.translation import async_get_translations
 
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
@@ -38,13 +44,14 @@ from .device_contents import (
     unique_id_for,
 )
 from .node_red import node_red_is_set_up
-from .plug_sharing import switches_sharing_plugs
+from .plug_sharing import switches_sharing_plugs, switches_to_take_out_of_service
 from .switch_usage import automations_and_scripts_using
 from .other_virtual_switches import (
     entities_made_by_virtual_switches,
     name_of,
     names_of_other_switches,
     roleplug_entries,
+    running_switch_of,
     saved_switches,
     summaries_of_other_switches,
 )
@@ -74,13 +81,19 @@ from .settings_keys import (
     TRACK_RUNNING,
     VIRTUAL_SWITCH,
 )
-from .setup_checks import check_basics, check_plugs, check_power
+from .setup_checks import check_basics, check_power, check_shared_plugs
 
 LIST_SWITCHES = f"{DOMAIN}/switches"
 SWITCH_DETAILS = f"{DOMAIN}/switch"
 ADD_CHOICES = f"{DOMAIN}/add_choices"
 PLUG_POWER_SENSORS = f"{DOMAIN}/plug_power_sensors"
 ADD_SWITCH = f"{DOMAIN}/add_switch"
+UPDATE_SWITCH = f"{DOMAIN}/update_switch"
+TEXTS = f"{DOMAIN}/texts"
+TEXTS_CATEGORY = "config_subentries"
+TEXTS_PREFIX = f"component.{DOMAIN}.{TEXTS_CATEGORY}.{VIRTUAL_SWITCH}."
+"""Translations come keyed like component.roleplug.config_subentries.virtual_switch.step.power.description;
+the page gets them without this prefix: step.power.description."""
 
 ADDING_A_NEW_SWITCH = None
 """While adding there is no "this switch" yet, so every saved switch counts as "other"."""
@@ -92,7 +105,7 @@ NEW_SWITCH_SETTINGS = vol.Schema(
         vol.Required(SHOW_AS): vol.In(SHOW_AS_CHOICES),
         vol.Optional(AREA): cv.string,
         vol.Optional(ICON): cv.icon,
-        vol.Required(PLUGS): [cv.entity_id],
+        vol.Optional(PLUGS, default=list): [cv.entity_id],
         vol.Required(SHOWS_ON_WHEN): vol.In(SHOWS_ON_WHEN_CHOICES),
         vol.Optional(POWER_SENSOR): cv.entity_id,
         vol.Required(TRACK_RUNNING): cv.boolean,
@@ -108,10 +121,28 @@ NEW_SWITCH_SETTINGS = vol.Schema(
 )
 """Everything the guided Add sends: the same settings the Add form saves."""
 
+CLEARABLE = (AREA, ICON, POWER_SENSOR)
+"""Optional settings a change can remove, by sending None."""
+
+
+def changeable(key: str, check: Any) -> tuple[vol.Optional, Any]:
+    """One setting a change may send: always optional, and None clears the clearable ones."""
+    return vol.Optional(key), vol.Any(None, check) if key in CLEARABLE else check
+
+
+CHANGED_SETTINGS = vol.Schema(
+    dict(
+        changeable(field.schema, check)
+        for field, check in NEW_SWITCH_SETTINGS.schema.items()
+        if field.schema != SHOW_AS
+    )
+)
+"""What a switch's page may send: any of the Add's settings except Show as."""
+
 
 def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
-    for command in (list_switches, switch_details, add_choices, plug_power_sensors, add_switch):
+    for command in (list_switches, switch_details, add_choices, plug_power_sensors, add_switch, update_switch, texts):
         websocket_api.async_register_command(hass, command)
 
 
@@ -269,7 +300,6 @@ def add_switch(
     settings[NAME] = settings[NAME].strip()
     problems = {
         **check_basics(settings[NAME], names_of_other_switches(hass, ADDING_A_NEW_SWITCH)),
-        **check_plugs(settings[PLUGS]),
         **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSOR)),
     }
     if problems:
@@ -284,3 +314,60 @@ def add_switch(
     (roleplug,) = roleplug_entries(hass)
     hass.config_entries.async_add_subentry(roleplug, new_switch)
     connection.send_result(message["id"], {"switch_id": new_switch.subentry_id})
+
+
+# ── Changing a switch from its page ───────────────────────────────────────
+@websocket_api.websocket_command(
+    {vol.Required("type"): UPDATE_SWITCH, vol.Required("switch_id"): str, vol.Required("settings"): CHANGED_SETTINGS}
+)
+@websocket_api.require_admin
+@callback
+def update_switch(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    """Keep every other setting; replace the ones sent. Problems go back by field, as for the Add.
+    A plug another in-service switch is using comes back with who's in the way, so the page can
+    offer to take them out of service first."""
+    switch_id = message["switch_id"]
+    saved = next((s for s in saved_switches(hass) if s.subentry_id == switch_id), None)
+    if saved is None:
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
+    settings = {**DEFAULT_SETTINGS, **saved.data, **message["settings"]}
+    for key in CLEARABLE:
+        if settings.get(key) is None:
+            settings.pop(key, None)
+    settings[NAME] = settings[NAME].strip()
+    others = summaries_of_other_switches(hass, switch_id)
+    me = running_switch_of(hass, switch_id)
+    problems = {
+        **check_basics(settings[NAME], names_of_other_switches(hass, switch_id)),
+        **check_shared_plugs(settings[PLUGS], bool(me and me.in_service), others),
+        **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSOR)),
+    }
+    if problems:
+        in_the_way = [
+            {"id": other.switch_id, "name": other.name,
+             "in_service_entity_id": entity_id_of(hass, other.switch_id, IN_SERVICE, SHOW_AS_SWITCH)}
+            for other in switches_to_take_out_of_service(settings[PLUGS], others)
+        ] if PLUGS in problems else []
+        connection.send_result(message["id"], {"problems": problems, **({"in_the_way": in_the_way} if in_the_way else {})})
+        return
+    (roleplug,) = roleplug_entries(hass)
+    hass.config_entries.async_update_subentry(roleplug, saved, title=settings[NAME], data=settings)
+    connection.send_result(message["id"], {"saved": True})
+
+
+# ── Texts shared with the forms ───────────────────────────────────────────
+@websocket_api.websocket_command({vol.Required("type"): TEXTS, vol.Optional("language"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def texts(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    language = message.get("language") or hass.config.language
+    found = await async_get_translations(hass, language, TEXTS_CATEGORY, [DOMAIN])
+    connection.send_result(
+        message["id"],
+        {"texts": {key.removeprefix(TEXTS_PREFIX): text for key, text in found.items() if key.startswith(TEXTS_PREFIX)}},
+    )

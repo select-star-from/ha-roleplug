@@ -30,10 +30,10 @@
             "icon": "Icon"
           },
           "data_description": {
-            "name": "What you'll see in dashboards and say to voice assistants. You can rename it later; its entity ID stays the same.",
-            "show_as": "Light suits lamps and decorations. The entity ID (switch.… or light.…) comes from this and the name, and is fixed from then on.",
-            "area": "Where it appears in Home Assistant.",
-            "icon": "Optional. Leave it empty for Home Assistant's standard switch or light icon."
+            "name": "What you'll see in dashboards and say to voice assistants. Renaming keeps the entity ID.",
+            "show_as": "Light suits lamps and decorations. Together with the name, this sets the entity ID (switch.… or light.…), which is fixed once the virtual switch is created.",
+            "area": "Where this virtual switch appears in Home Assistant.",
+            "icon": "Optional. Leave empty for Home Assistant's standard switch or light icon."
           }
         },
         "add_plugs": {
@@ -44,13 +44,13 @@
             "shows_on_when": "Show as on when"
           },
           "data_description": {
-            "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can be shared with other virtual switches (e.g. LEDs used by Christmas Lights and Valentine's Lights), but only one of them can be in service at a time.",
-            "shows_on_when": "Any: on if even one plug is on, as for a string of decorations. All: on only when every plug is on. Offline plugs are left out either way."
+            "plugs": "The real switches behind this virtual switch, all switched together. Can be left empty for now: this virtual switch shows as Unavailable until a plug is added. A plug can be shared with other virtual switches, but only one of them can be in service at a time.",
+            "shows_on_when": "Any: on when at least one plug is on. All: on only when every plug is on. Offline plugs are left out either way."
           }
         },
         "add_extras": {
           "title": "Add a virtual switch · step 3 of 3",
-          "description": "Extras (optional). You can change these later with Reconfigure.\n\n**Running and energy use:** Both read the plug's power sensor. Turn on either, both or neither. Also adds Power, the watts it's drawing right now.\n\n**Automatic schedule** lets you pause a schedule, while you're away for example, without editing or turning off any automations. It does nothing on its own. Each scheduled automation checks it first and only goes ahead while it's on:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only lets the message through when it's on.\n\nWhile it's paused, the switch still works by hand, from dashboards and by voice.\n\nEvery virtual switch also gets an **In service** switch. Turn it off to put the switch away when it's not needed, such as Christmas lights in February. It then shows unavailable and ignores commands, so automations and voice commands that use it do nothing. Nothing is deleted, and the plugs' own buttons still work.",
+          "description": "Extras (optional). These can be changed later.\n\n**Running and energy use:** Both read the plug's power sensor, and either one also adds Power: the watts being drawn right now.\n\nThe **Automatic schedule** switch is a condition for automations to check. Turning it off pauses every automation that checks it, while you're away for example, without editing them. Automations that don't check it carry on as normal.\n\nTo make an automation check it:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only passes the message on while it's on.\n\nWhile the schedule is paused, {name} still works by hand, from dashboards and by voice.\n\n**In service:** every virtual switch also gets an In service switch. When In service is off, this virtual switch shows as Unavailable and ignores all commands, so automations and voice commands that use it do nothing. Its setup is kept, and turning In service back on restores everything. Useful for seasonal decorations, and for plugs shared between virtual switches: only one of them can be in service at a time.",
           "data": {
             "power_sensor": "Power sensor",
             "track_running": "Show when it's running",
@@ -60,12 +60,12 @@
             "schedule_switch": "Add an automatic schedule switch"
           },
           "data_description": {
-            "power_sensor": "The plug's own power reading, in watts. Filled in for you when the plug has one. Needed for either option below.",
-            "track_running": "Switched on only means the plug is giving it power. Many appliances then decide for themselves when to work: a dehumidifier runs until the air is dry, then sits idle, still switched on. This adds a Running sensor that is on only while it's actually working, judged from the power it draws. Use it for \"tell me when the washing machine has finished\", \"how long did the dehumidifier run today\" or \"warn me if the sump pump hasn't run for two days\". Not needed for lights.",
-            "running_above_watts": "Pick a number between what it draws when idle and when working. Watch the power sensor once in each state if you're not sure.",
+            "power_sensor": "The plug's own power reading, in watts. Filled in when the plug has one. Needed for Running and for Energy.",
+            "track_running": "Switched on only means the plug is supplying power. Many appliances then decide for themselves when to work: a dehumidifier runs until the air is dry, then sits idle, still switched on. Running is on only while the appliance is actually working, judged from the power it draws. Useful for \"tell me when the washing machine has finished\", \"how long did the dehumidifier run today\" or \"warn me if the sump pump hasn't run for two days\". Not needed for lights.",
+            "running_above_watts": "Pick a number between what the appliance draws when idle and when working. Watch the power reading once in each state if unsure.",
             "running_for_seconds": "Stops a brief start-up spike counting as running.",
-            "track_energy": "Adds Energy, a running total in kWh you can add to the Energy dashboard. Unlike the plug's own count, it carries on when you swap the plug.",
-            "schedule_switch": "Adds an **Automatic schedule** switch for pausing a schedule without editing your automations. It does nothing on its own: each scheduled automation must check it first (see above)."
+            "track_energy": "Adds Energy: a running total in kWh, for the Energy dashboard. The plug's own count starts again when the plug is swapped; this total carries on.",
+            "schedule_switch": "Adds the **Automatic schedule** switch: a condition automations can check (see above)."
           }
         },
         "reconfigure": {
@@ -88,10 +88,10 @@
             "icon": "Icon"
           },
           "data_description": {
-            "name": "What you'll see in dashboards and say to voice assistants. You can rename it later; its entity ID stays the same.",
-            "show_as": "Light suits lamps and decorations. The entity ID (switch.… or light.…) comes from this and the name, and is fixed from then on.",
-            "area": "Where it appears in Home Assistant.",
-            "icon": "Optional. Leave it empty for Home Assistant's standard switch or light icon."
+            "name": "What you'll see in dashboards and say to voice assistants. Renaming keeps the entity ID.",
+            "show_as": "Light suits lamps and decorations. Together with the name, this sets the entity ID (switch.… or light.…), which is fixed once the virtual switch is created.",
+            "area": "Where this virtual switch appears in Home Assistant.",
+            "icon": "Optional. Leave empty for Home Assistant's standard switch or light icon."
           }
         },
         "plugs": {
@@ -102,14 +102,14 @@
             "how_to_fix_it": "How to fix it"
           },
           "data_description": {
-            "plugs": "The real switches behind this one. Turning it on or off switches all of them. A plug can be shared with other virtual switches (e.g. LEDs used by Christmas Lights and Valentine's Lights), but only one of them can be in service at a time.",
-            "shows_on_when": "Any: on if even one plug is on, as for a string of decorations. All: on only when every plug is on. Offline plugs are left out either way.",
+            "plugs": "The real switches behind this virtual switch, all switched together. Can be left empty for now: this virtual switch shows as Unavailable until a plug is added. A plug can be shared with other virtual switches, but only one of them can be in service at a time.",
+            "shows_on_when": "Any: on when at least one plug is on. All: on only when every plug is on. Offline plugs are left out either way.",
             "how_to_fix_it": "Pick one and save. Your plug choices are kept."
           }
         },
         "power": {
           "title": "Running and energy use",
-          "description": "Both read the plug's power sensor. Turn on either, both or neither. Also adds Power, the watts it's drawing right now.",
+          "description": "Both read the plug's power sensor, and either one also adds Power: the watts being drawn right now.",
           "data": {
             "power_sensor": "Power sensor",
             "track_running": "Show when it's running",
@@ -118,11 +118,11 @@
             "track_energy": "Track energy use"
           },
           "data_description": {
-            "power_sensor": "The plug's own power reading, in watts. Filled in for you when the plug has one. Needed for either option below.",
-            "track_running": "Switched on only means the plug is giving it power. Many appliances then decide for themselves when to work: a dehumidifier runs until the air is dry, then sits idle, still switched on. This adds a Running sensor that is on only while it's actually working, judged from the power it draws. Use it for \"tell me when the washing machine has finished\", \"how long did the dehumidifier run today\" or \"warn me if the sump pump hasn't run for two days\". Not needed for lights.",
-            "running_above_watts": "Pick a number between what it draws when idle and when working. Watch the power sensor once in each state if you're not sure.",
+            "power_sensor": "The plug's own power reading, in watts. Filled in when the plug has one. Needed for Running and for Energy.",
+            "track_running": "Switched on only means the plug is supplying power. Many appliances then decide for themselves when to work: a dehumidifier runs until the air is dry, then sits idle, still switched on. Running is on only while the appliance is actually working, judged from the power it draws. Useful for \"tell me when the washing machine has finished\", \"how long did the dehumidifier run today\" or \"warn me if the sump pump hasn't run for two days\". Not needed for lights.",
+            "running_above_watts": "Pick a number between what the appliance draws when idle and when working. Watch the power reading once in each state if unsure.",
             "running_for_seconds": "Stops a brief start-up spike counting as running.",
-            "track_energy": "Adds Energy, a running total in kWh you can add to the Energy dashboard. Unlike the plug's own count, it carries on when you swap the plug."
+            "track_energy": "Adds Energy: a running total in kWh, for the Energy dashboard. The plug's own count starts again when the plug is swapped; this total carries on."
           }
         },
         "schedule_switch": {
@@ -131,22 +131,24 @@
             "schedule_switch": "Add an automatic schedule switch"
           },
           "data_description": {
-            "schedule_switch": "Adds the Automatic schedule switch. Turning this off removes it; automations that check it will then always stop at that condition, so remove the condition too."
+            "schedule_switch": "Adds the Automatic schedule switch. Removing it later makes automations that check it stop at that check, so remove those conditions too."
           },
-          "description": "**Automatic schedule** lets you pause a schedule, while you're away for example, without editing or turning off any automations. It does nothing on its own. Each scheduled automation checks it first and only goes ahead while it's on:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only lets the message through when it's on.\n\nWhile it's paused, the switch still works by hand, from dashboards and by voice."
+          "description": "The **Automatic schedule** switch is a condition for automations to check. Turning it off pauses every automation that checks it, while you're away for example, without editing them. Automations that don't check it carry on as normal.\n\nTo make an automation check it:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only passes the message on while it's on.\n\nWhile the schedule is paused, {name} still works by hand, from dashboards and by voice."
         },
         "shared_plugs": {
           "title": "Shared plugs",
           "description": "These switches share plugs: {switches}.\n\nOnly one can be in service at a time. Pick it here and the others are taken out of service in the same step.",
           "data": {
             "in_service": "In service"
+          },
+          "data_description": {
+            "in_service": "When In service is off, this virtual switch shows as Unavailable and ignores all commands, so automations and voice commands that use it do nothing. Its setup is kept, and turning In service back on restores everything. Useful for seasonal decorations, and for plugs shared between virtual switches: only one of them can be in service at a time."
           }
         }
       },
       "error": {
         "name_is_empty": "Give it a name.",
         "name_is_taken": "Another virtual switch already has this name.",
-        "no_plugs_chosen": "Choose at least one plug.",
         "no_power_sensor_chosen": "Choose the power sensor, or turn off both Show when it's running and Track energy use.",
         "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}. Or pick a fix under \"How to fix it\" and save: your plug choices are kept."
       }

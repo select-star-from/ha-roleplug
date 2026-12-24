@@ -66,22 +66,28 @@ custom_components/roleplug/
   form_sections.py           the fields of each section, shared by Add and Edit
   setup_checks.py            guardrails: name taken, plug used elsewhere, no power sensor   (pure)
   other_virtual_switches.py  the other switches' names, plugs and in-service state, for the guardrails
-  strings.json*              every label, hint and error message the forms show
-  translations/en.json*      copy of strings.json HA reads at runtime
+  strings.json*              every label, hint and error message, each written once; the page
+                             reads the same explanations. A text used twice refers to the first:
+                             [%key:component::roleplug::...%]
+  translations/en.json*      strings.json with those references filled in, which HA reads.
+                             Don't edit: run  python scripts/make_translations.py
   icons.json*                icons for In service, Automatic schedule, Running and the action
   services.yaml*             the "Put in service" action's fields
 
   SIDEBAR PAGE
   panel.py                   adds the RolePlug page to the sidebar (admins) and serves its files
-  panel_api.py               what the page asks for: the list, one switch, the Add choices; adds a switch
+  panel_api.py               what the page asks for: the list, one switch, the Add choices, the texts;
+                             adds or changes a switch
   plug_power_sensors.py      finds the power sensor on a plug's own device
   switch_usage.py            the automations and scripts that use an entity
   node_red.py                whether Node-RED is set up (its flows can't be seen)
   panel/                     the page itself: plain JavaScript, no build step
     roleplug-panel.js          title bar, and which view shows (/roleplug or /roleplug/add)
     switch-list.js             the list of switches with live status
-    add-switch.js              the guided Add: one question at a time, then a summary
+    add-switch.js              the guided questions: adding a switch, or changing one setting
+    setup-summary.js           the setup summary, shared by the Add and a switch's page
     switch-page.js             one switch: controls, plugs, power, where it's used, setup
+    texts.js                   the explanations from strings.json, and their bold / list formatting
     running-demo.js            the moving picture of "switched on" versus "running"
     page-parts.js              building blocks and the look
     roleplug-icons.js          the one-colour RolePlug icon for the sidebar, loaded on every page
@@ -104,11 +110,15 @@ custom_components/roleplug/
   sensor.py*                 Power, Energy
   diagnostics.py*            "Download diagnostics": settings and plug states, for debugging
 
+scripts/
+  make_translations.py       fills the shared texts into translations/en.json
+
 tests/
   fake_plugs.py              offline fake plugs and power sensors the Home Assistant tests use
   test_switch_state.py  test_power_monitoring.py  test_setup_checks.py
   test_plug_commands.py  test_device_contents.py  test_plug_sharing.py   logic, no Home Assistant needed
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
+  test_translations.py       en.json is strings.json with the shared texts filled in
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
   test_shared_plugs.py       end to end: one in service at a time, by every route
   test_panel.py              the sidebar page: added, removed, served, its list and the guided Add's commands

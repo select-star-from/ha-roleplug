@@ -29,7 +29,7 @@ from .settings_keys import (
     TRACK_RUNNING,
 )
 from .plug_power_sensors import suggested_power_sensor
-from .setup_checks import check_basics, check_plugs, check_power
+from .setup_checks import check_basics, check_power
 
 SCHEDULE_PLATFORM = ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE]
 
@@ -66,19 +66,15 @@ class AddSwitchSteps:
 
     # Step 2 of 3
     async def async_step_add_plugs(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """Plugs: which real switches, and when it shows as on."""
-        problems: dict[str, str] = {}
+        """Plugs: which real switches, and when it shows as on. None yet is fine."""
         if user_input is not None:
-            problems = check_plugs(user_input[PLUGS])
-            self.answers.update(user_input)
-            if not problems:
-                return await self.async_step_add_extras()
+            self.answers.update({PLUGS: [], **user_input})
+            return await self.async_step_add_extras()
         return self.async_show_form(
             step_id="add_plugs",
             data_schema=self.add_suggested_values_to_schema(
                 plugs_section(entities_made_by_virtual_switches(self.hass)), self.answers
             ),
-            errors=problems,
         )
 
     # Step 3 of 3

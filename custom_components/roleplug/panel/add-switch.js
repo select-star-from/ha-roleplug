@@ -1,61 +1,98 @@
 /*
- * The guided "Add virtual switch": one question at a time, in plain words.
+ * The guided questions: adding a virtual switch, or changing one's setup.
  *
  * WHAT THIS DOES
- *     Asks what it controls, what to call it, which plugs power it, and then only
- *     the questions that apply:
- *         two or more plugs   -> when should it count as on?
+ *     Adding: asks what it controls, what to call it, which plugs power it (none
+ *     yet is fine), and then only the questions that apply:
+ *         two or more plugs         -> when should it count as on?
  *         a plug that reports power -> show when it's running? track energy use?
  *     Ends on a summary where any answer can be changed, then creates the switch.
  *     Back and Cancel work on every question. Nothing is saved until Create.
+ *     Changing (Change on a switch's page): asks just that one question, plus any
+ *     new question the answer brings up, then saves.
+ *     The explanations are the forms' own (texts.js), word for word.
  * READS
  *     "roleplug/add_choices"        the plugs, areas and names already taken
  *     "roleplug/plug_power_sensors" the chosen plugs' own power sensors
  *     Live power readings straight from Home Assistant.
  * WRITES
- *     "roleplug/add_switch": the new switch, checked again by Home Assistant
- *     with the same rules as the Add form (setup_checks.py).
+ *     "roleplug/add_switch" or "roleplug/update_switch", checked again by Home
+ *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
 import { make } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
+import { LIGHTS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, summaryRows } from "./setup-summary.js";
+import { loadTexts, showText } from "./texts.js";
 
 const ADD_CHOICES = "roleplug/add_choices";
 const PLUG_POWER_SENSORS = "roleplug/plug_power_sensors";
 const ADD_SWITCH = "roleplug/add_switch";
+const UPDATE_SWITCH = "roleplug/update_switch";
 
 // The same defaults as settings_keys.py.
 const DEFAULT_RUNNING_ABOVE_WATTS = 20;
 const DEFAULT_RUNNING_FOR_SECONDS = 5;
-const SHOWS_ON_WHEN_ANY = "any";
-const SHOWS_ON_WHEN_ALL = "all";
 const ONE_PLUG = 1;
-const LIGHTS = "lights";
 const APPLIANCE = "appliance";
+const OTHER = "other";
 const POWER_DEVICE_CLASS = "power";
 const TYPING_QUESTIONS = ["name", "plugs", "pickSensor"];
 
 const KINDS = {
   [LIGHTS]: { title: "Lights or decorations", detail: "Shows as a light: lamps, string lights, a Christmas tree", showAs: "light", example: "Christmas Tree Lights" },
   [APPLIANCE]: { title: "An appliance", detail: "A dehumidifier, pump, heater, fan or washing machine", showAs: "switch", example: "Dehumidifier" },
-  other: { title: "Something else", detail: "Shows as a plain on/off switch", showAs: "switch", example: "Garden Fountain" },
+  [OTHER]: { title: "Something else", detail: "Shows as a plain on/off switch", showAs: "switch", example: "Garden Fountain" },
 };
 
 // What Home Assistant's checks call each problem (setup_checks.py), and where to fix it.
 const PROBLEMS = {
   name_is_empty: { message: "Give it a name.", step: "name" },
   name_is_taken: { message: "Another virtual switch already has this name. Try another.", step: "name" },
-  no_plugs_chosen: { message: "Choose at least one plug.", step: "plugs" },
   no_power_sensor_chosen: { message: "Choose the power sensor, or answer No to running and energy use.", step: "pickSensor" },
+  plug_is_in_service_elsewhere: { message: "{names} is in service on one of these plugs, and only one virtual switch can be in service on a plug.", step: "plugs" },
 };
 
+// Shared texts (strings.json), by what they explain.
+const TEXT = {
+  name: "step.basics.data_description.name",
+  plugs: "step.plugs.data_description.plugs",
+  running: "step.power.data_description.track_running",
+  runningAbove: "step.power.data_description.running_above_watts",
+  runningFor: "step.power.data_description.running_for_seconds",
+  energy: "step.power.data_description.track_energy",
+  schedule: "step.schedule_switch.description",
+  inService: "step.shared_plugs.data_description.in_service",
+};
+
+// A saved switch ("roleplug/switch", panel_api.py) as answers to the questions.
+export function answersFrom(details) {
+  const s = details.settings;
+  return {
+    kind: details.show_as === SHOW_AS_LIGHT ? LIGHTS : details.track_running ? APPLIANCE : OTHER,
+    name: details.name, area: s.area || "", plugs: details.plugs.map((plug) => plug.entity_id),
+    showsOnWhen: s.shows_on_when || SHOWS_ON_WHEN_ANY,
+    powerSensor: s.power_sensor || null, sensorChosenByHand: Boolean(s.power_sensor), wantsAnotherSensor: false,
+    trackRunning: details.track_running, trackEnergy: details.track_energy,
+    aboveWatts: s.running_above_watts ?? DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: s.running_for_seconds ?? DEFAULT_RUNNING_FOR_SECONDS,
+    schedule: Boolean(s.schedule_switch),
+  };
+}
+
 export class GuidedAdd {
-  constructor(hass, { onDone }) {
+  /*
+   * onDone    called after Cancel, Create or Save
+   * editing   to change a saved switch instead: { details, step, extra }
+   *           details from "roleplug/switch"; step is the question to open
+   */
+  constructor(hass, { onDone, editing = null }) {
     this.hass = hass;
     this.onDone = onDone;
+    this.editing = editing;
     this.choices = null;
+    this.texts = {};
     this.foundSensors = [];
-    this.answers = {
+    this.answers = editing ? answersFrom(editing.details) : {
       kind: null, name: "", area: "", plugs: [], showsOnWhen: SHOWS_ON_WHEN_ANY,
       powerSensor: null, sensorChosenByHand: false, wantsAnotherSensor: false,
       trackRunning: null, trackEnergy: null,
@@ -66,19 +103,39 @@ export class GuidedAdd {
     this.seen = new Set();
     this.backToSummary = false;
     this.problem = "";
+    this.inTheWay = [];
     this.created = null;
+    if (editing) {
+      Object.assign(this.answers, editing.extra || {});
+      if (editing.step === "pickSensor") this.answers.wantsAnotherSensor = true;
+      this.seen = new Set(this.steps());
+      this.at = editing.step;
+      this.backToSummary = true;
+    }
     this.element = make("div", { className: "card question" }, [make("p", { className: "hint", text: "Loading…" })]);
     this.load();
   }
 
   async load() {
     try {
-      this.choices = await this.hass.callWS({ type: ADD_CHOICES });
+      [this.choices, this.texts] = await Promise.all([
+        this.hass.callWS({ type: ADD_CHOICES }),
+        loadTexts(this.hass).catch(() => ({})), // without the explanations, the questions still work
+      ]);
     } catch (error) {
       this.element.replaceChildren(make("p", { className: "problem", text: `Couldn't load your plugs: ${error.message || error}` }));
       return;
     }
+    if (this.editing) {
+      // Its own name isn't taken; the plug list leaves out RolePlug's own switches, not this one's plugs.
+      const own = this.editing.details.name.trim().toLowerCase();
+      this.choices.names_taken = this.choices.names_taken.filter((taken) => taken.trim().toLowerCase() !== own);
+    }
     this.draw();
+  }
+
+  explain(key, values) {
+    return this.texts[TEXT[key]] ? showText(this.texts[TEXT[key]], values) : [];
   }
 
   // Home Assistant's state changed: only the live power reading moves; inputs are left alone.
@@ -94,7 +151,7 @@ export class GuidedAdd {
     if (a.plugs.length > ONE_PLUG) steps.push("onWhen");
     if (a.wantsAnotherSensor) steps.push("pickSensor");
     if (a.powerSensor) {
-      if (a.kind !== LIGHTS) steps.push("running");
+      if (a.kind !== LIGHTS || this.editing) steps.push("running");
       steps.push("energy");
     }
     steps.push("schedule", "summary");
@@ -109,7 +166,6 @@ export class GuidedAdd {
       if (!name) return PROBLEMS.name_is_empty.message;
       if (this.choices.names_taken.some((taken) => taken.trim().toLowerCase() === name.toLowerCase())) return PROBLEMS.name_is_taken.message;
     }
-    if (step === "plugs" && a.plugs.length === 0) return PROBLEMS.no_plugs_chosen.message;
     if (step === "pickSensor" && !a.powerSensor) return "Choose a sensor, or go back.";
     if (step === "running" && a.trackRunning === null) return "Pick Yes or No.";
     if (step === "energy" && a.trackEnergy === null) return "Pick Yes or No.";
@@ -125,9 +181,18 @@ export class GuidedAdd {
     const steps = this.steps();
     const later = steps.slice(steps.indexOf(this.at) + 1);
     // After "Change" on the summary, skip what's already answered and come straight back.
-    this.at = this.backToSummary ? later.find((step) => !this.seen.has(step)) || "summary" : later[0];
+    const coming = this.backToSummary ? later.find((step) => !this.seen.has(step)) || "summary" : later[0];
+    if (coming === "summary" && this.editing) return this.save();
+    this.at = coming;
     if (this.at === "summary") this.backToSummary = false;
     this.draw();
+  }
+
+  // What Next leads to: decides whether the button says Next, Save or Skip for now.
+  comingAfter() {
+    const steps = this.steps();
+    const later = steps.slice(steps.indexOf(this.at) + 1);
+    return this.backToSummary ? later.find((step) => !this.seen.has(step)) || "summary" : later[0];
   }
 
   back() {
@@ -138,7 +203,9 @@ export class GuidedAdd {
     this.draw();
   }
 
-  change(step) {
+  change(step, extra = {}) {
+    Object.assign(this.answers, extra);
+    if (step === "pickSensor") this.answers.wantsAnotherSensor = true;
     this.at = step;
     this.backToSummary = true;
     this.problem = "";
@@ -164,21 +231,27 @@ export class GuidedAdd {
     const number = steps.indexOf(this.at);
     const question = this[`ask_${this.at}`]();
     const isSummary = this.at === "summary";
+    const label = isSummary ? `Create ${this.answers.name.trim()}` : this.mainButtonLabel();
+    const where = this.editing
+      ? `${this.editing.details.name} · change setup`
+      : isSummary ? "Add a virtual switch · check and create" : `Add a virtual switch · question ${number + 1}`;
     const parts = [
-      make("div", { className: "progress", attributes: { "aria-hidden": "true" } },
+      this.editing ? null : make("div", { className: "progress", attributes: { "aria-hidden": "true" } },
         steps.map((_, index) => make("i", { className: index <= number ? "done" : "" }))),
-      make("p", { className: "step", text: isSummary ? "Add a virtual switch · check and create" : `Add a virtual switch · question ${number + 1}` }),
+      make("p", { className: "step", text: where }),
       make("h2", { text: question.title }),
       question.hint ? make("p", { className: "hint", text: question.hint }) : null,
       ...question.parts,
       this.problem ? make("p", { className: "problem", text: this.problem, attributes: { role: "alert" } }) : null,
+      this.inTheWay.length ? make("button", { className: "plain", text: `Take ${this.inTheWayNames()} out of service and save`,
+        attributes: { type: "button" }, on: { click: () => this.takeOutOfServiceAndSave() } }) : null,
       make("div", { className: "buttons" }, [
         make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => this.onDone() } }),
         make("span", { className: "space" }),
-        number > 0 ? make("button", { className: "plain", text: "Back", attributes: { type: "button" }, on: { click: () => this.back() } }) : null,
+        number > 0 && !this.editing ? make("button", { className: "plain", text: "Back", attributes: { type: "button" }, on: { click: () => this.back() } }) : null,
         make("button", {
           className: "main",
-          text: isSummary ? `Create ${this.answers.name.trim()}` : "Next",
+          text: label,
           attributes: { type: "button" },
           on: { click: () => (isSummary ? this.create() : this.next()) },
         }),
@@ -242,8 +315,8 @@ export class GuidedAdd {
       parts: [
         make("label", { className: "field", text: "Name", attributes: { for: "name" } }),
         nameField,
-        make("p", { className: "preview" }, [document.createTextNode("Entity ID: "), preview,
-          document.createTextNode(". It's set now and stays the same if you rename the switch later.")]),
+        make("p", { className: "preview" }, [document.createTextNode("Entity ID: "), preview]),
+        make("div", { className: "hint small" }, this.explain("name")),
         make("label", { className: "field", text: "Area (optional)", attributes: { for: "area" } }),
         areaField,
       ],
@@ -264,6 +337,7 @@ export class GuidedAdd {
           on: { change: (event) => {
             a.plugs = event.target.checked ? [...a.plugs, plug.entity_id] : a.plugs.filter((chosen) => chosen !== plug.entity_id);
             this.clearProblem();
+            this.relabelMainButton();
           } },
         }),
         document.createTextNode(plug.name),
@@ -273,8 +347,8 @@ export class GuidedAdd {
     drawPlugs("");
     return {
       title: `Which plugs power ${this.name}?`,
-      hint: `Turning ${this.name} on or off will switch every plug you tick. You can swap them later without breaking anything.`,
       parts: [
+        make("div", { className: "hint" }, this.explain("plugs")),
         make("label", { className: "field", text: "Find a plug", attributes: { for: "find" } }),
         make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Plug 04", autocomplete: "off" },
           on: { input: (event) => drawPlugs(event.target.value) } }),
@@ -324,12 +398,6 @@ export class GuidedAdd {
     const a = this.answers;
     const parts = [
       makeRunningDemo(this.name),
-      make("p", { className: "hint", text: "Handy for:" }),
-      make("ul", { className: "uses hint" }, [
-        make("li", { text: "Telling you when the washing machine has finished" }),
-        make("li", { text: "Showing how long the dehumidifier ran today" }),
-        make("li", { text: "Warning you if the sump pump hasn't run for two days" }),
-      ]),
       this.powerSource(),
       this.yesOrNo(a.trackRunning, (value) => { a.trackRunning = value; },
         { title: "Yes, show when it's running", detail: "Adds a Running sensor that's on only while it's working", tag: a.kind === APPLIANCE ? "suggested for appliances" : "" },
@@ -344,14 +412,12 @@ export class GuidedAdd {
           this.numberField("seconds", a.forSeconds, (value) => { a.forSeconds = value; }),
           make("label", { text: "seconds", attributes: { for: "seconds" } }),
         ]),
-        make("p", { className: "hint", text: "Pick a number between what it draws when idle and when working. The wait stops a brief start-up spike counting." })
+        make("div", { className: "hint" }, [...this.explain("runningAbove"), ...this.explain("runningFor")])
       );
     }
     return {
       title: `Do you want to know when ${this.name} is actually working?`,
-      hint: "Switched on only means the plug is giving it power. Many appliances then decide for themselves when to work: " +
-        "a dehumidifier runs until the air is dry, then sits idle, still switched on. RolePlug can tell the difference from the power it draws.",
-      parts,
+      parts: [make("div", { className: "hint" }, this.explain("running")), ...parts],
     };
   }
 
@@ -359,9 +425,8 @@ export class GuidedAdd {
     const a = this.answers;
     return {
       title: `Keep a running total of the energy ${this.name} uses?`,
-      hint: "Adds Energy: the kilowatt-hours used so far. Add it to Home Assistant's Energy dashboard to see what it costs to run.",
       parts: [
-        make("p", { className: "hint", text: `Your plug may count energy too, but that count belongs to the plug: swap the plug and it starts again from zero. RolePlug's total belongs to ${this.name} and carries on.` }),
+        make("div", { className: "hint" }, this.explain("energy")),
         this.powerSource(),
         this.yesOrNo(a.trackEnergy, (value) => { a.trackEnergy = value; },
           { title: "Yes, track energy use", detail: "Adds Energy, in kWh" },
@@ -373,22 +438,10 @@ export class GuidedAdd {
   ask_schedule() {
     const a = this.answers;
     const toggle = this.scheduleEntityId();
-    const code = (text) => make("code", { text });
     return {
       title: `Will automations turn ${this.name} on and off on a schedule?`,
-      hint: "If so, RolePlug can add an Automatic schedule switch: a way to pause that schedule, while you're away for example, " +
-        "without editing or turning off any automations.",
       parts: [
-        make("div", { className: "explain" }, [
-          make("p", { text: "It does nothing on its own. Each scheduled automation checks it first, and only goes ahead while it's on:" }),
-          make("ul", {}, [
-            make("li", {}, [document.createTextNode("Home Assistant automation: under And if, add a State condition: "),
-              make("b", { text: `${this.name} Automatic schedule` }), document.createTextNode(" is On.")]),
-            make("li", {}, [document.createTextNode("Node-RED: before the action, add a current state node for "),
-              code(toggle), document.createTextNode(" that only lets the message through when it's on.")]),
-          ]),
-          make("p", { text: `While it's paused, ${this.name} still works by hand, from dashboards and by voice.` }),
-        ]),
+        make("div", { className: "explain" }, this.explain("schedule", { name: this.name, schedule_entity: toggle })),
         this.yesOrNo(a.schedule, (value) => { a.schedule = value; },
           { title: "Yes, add an Automatic schedule switch", detail: `Adds ${toggle}` },
           { title: "No, not needed", detail: "You can add it later in Setup" }),
@@ -397,43 +450,15 @@ export class GuidedAdd {
   }
 
   ask_summary() {
-    const a = this.answers;
-    const row = (label, value, step) => make("div", {}, [
-      make("span", { className: "label", text: label }),
-      make("span", { className: "value", text: value }),
-      step ? make("button", { className: "plain", text: "Change", attributes: { type: "button", "aria-label": `Change ${label}` }, on: { click: () => this.change(step) } }) : null,
-    ]);
-    const plugNames = a.plugs.map((plug) => this.friendlyName(plug)).join(", ");
-    const rows = [
-      row("Name", a.name.trim(), "name"),
-      row("Shows as", `${KINDS[a.kind].showAs === "light" ? "A light" : "A switch"}: ${this.entityId()}`, "kind"),
-      row("Area", this.areaName() || "No area", "name"),
-      row("Plugs", plugNames, "plugs"),
-    ];
-    if (a.plugs.length > ONE_PLUG) rows.push(row("Counts as on", a.showsOnWhen === SHOWS_ON_WHEN_ALL ? "When every plug is on" : "When any plug is on", "onWhen"));
-    if (a.powerSensor) {
-      if (a.kind !== LIGHTS) rows.push(row("Running", a.trackRunning ? `Shown: above ${a.aboveWatts} W for ${a.forSeconds} s` : "Not shown", "running"));
-      rows.push(row("Energy use", a.trackEnergy ? "Tracked" : "Not tracked", "energy"));
-      rows.push(row("Power readings", this.friendlyName(a.powerSensor), null));
-    } else {
-      rows.push(make("div", {}, [
-        make("span", { className: "label", text: "Running and energy" }),
-        make("span", { className: "value", text: "Not available: these plugs don't report power" }),
-        make("button", { className: "plain", text: "Use another sensor", attributes: { type: "button" },
-          on: { click: () => { a.wantsAnotherSensor = true; this.change("pickSensor"); } } }),
-      ]));
-    }
-    rows.push(row("Automatic schedule", a.schedule ? "Added" : "Not added", "schedule"));
+    const look = { showAs: KINDS[this.answers.kind].showAs, entityId: this.entityId(), areaName: this.areaName(), friendlyName: (id) => this.friendlyName(id) };
     return {
       title: "Ready to create it?",
       hint: "Check your answers. Change any of them and you'll come straight back here.",
       parts: [
-        make("div", { className: "summary" }, rows),
+        summaryRows(this.answers, look, (step, extra) => this.change(step, extra)),
         make("div", { className: "explain" }, [
-          make("p", {}, [make("b", { text: "It also gets an In service switch." }),
-            document.createTextNode(` Turn it off to put ${this.name} away when it's not needed, such as Christmas lights in February. ` +
-              `${this.name} then shows Unavailable and ignores commands, so automations and voice commands that use it do nothing. ` +
-              "Nothing is deleted, and the plugs' own buttons still work. Turn it back on and everything is as it was.")]),
+          make("p", {}, [make("b", { text: "In service:" }), document.createTextNode(" every virtual switch also gets an In service switch.")]),
+          ...this.explain("inService"),
         ]),
       ],
     };
@@ -472,6 +497,67 @@ export class GuidedAdd {
     }
   }
 
+  // Changing a saved switch: send every answer the questions cover. Show as never changes.
+  async save() {
+    const a = this.answers;
+    const usesPower = Boolean(a.powerSensor && (a.trackRunning || a.trackEnergy));
+    const settings = {
+      name: a.name.trim(),
+      area: a.area || null,
+      plugs: a.plugs,
+      shows_on_when: a.showsOnWhen,
+      power_sensor: usesPower ? a.powerSensor : null,
+      track_running: Boolean(usesPower && a.trackRunning),
+      track_energy: Boolean(usesPower && a.trackEnergy),
+      running_above_watts: a.aboveWatts,
+      running_for_seconds: a.forSeconds,
+      schedule_switch: Boolean(a.schedule),
+    };
+    this.inTheWay = [];
+    try {
+      const reply = await this.hass.callWS({ type: UPDATE_SWITCH, switch_id: this.editing.details.id, settings });
+      if (reply.problems) {
+        const [first] = Object.values(reply.problems);
+        const known = PROBLEMS[first];
+        this.inTheWay = reply.in_the_way || [];
+        this.problem = known ? known.message.replace("{names}", this.inTheWayNames()) : first;
+        if (known) this.at = known.step;
+        return this.draw();
+      }
+      this.onDone();
+    } catch (error) {
+      this.problem = `Couldn't save: ${error.message || error}`;
+      this.draw();
+    }
+  }
+
+  inTheWayNames() {
+    return this.inTheWay.map((other) => other.name).join(" and ");
+  }
+
+  async takeOutOfServiceAndSave() {
+    try {
+      for (const other of this.inTheWay) await this.hass.callService("switch", "turn_off", { entity_id: other.in_service_entity_id });
+    } catch (error) {
+      this.problem = `Couldn't take ${this.inTheWayNames()} out of service: ${error.message || error}`;
+      return this.draw();
+    }
+    this.problem = "";
+    await this.save();
+  }
+
+  // Save when this is the last question of a change; Skip for now when no plug is ticked yet.
+  mainButtonLabel() {
+    if (this.editing && this.comingAfter() === "summary") return "Save";
+    if (this.at === "plugs" && this.answers.plugs.length === 0) return "Skip for now";
+    return "Next";
+  }
+
+  relabelMainButton() {
+    const button = this.element.querySelector("button.main");
+    if (button) button.textContent = this.mainButtonLabel();
+  }
+
   drawFinished() {
     this.element.replaceChildren(make("div", { className: "finished" }, [
       make("h2", { text: `${this.created.name} is ready` }),
@@ -493,7 +579,9 @@ export class GuidedAdd {
   }
 
   // What Home Assistant will most likely name it: "Porch Lights" -> light.porch_lights.
+  // A saved switch keeps the entity ID it was given, whatever its name now.
   entityId() {
+    if (this.editing && this.editing.details.entity_id) return this.editing.details.entity_id;
     const kind = KINDS[this.answers.kind];
     const slug = this.answers.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
     return `${kind ? kind.showAs : "switch"}.${slug || "…"}`;
@@ -501,6 +589,7 @@ export class GuidedAdd {
 
   // The Automatic schedule switch's entity id: "Porch Lights" -> switch.porch_lights_automatic_schedule.
   scheduleEntityId() {
+    if (this.editing && this.editing.details.entities.automatic_schedule) return this.editing.details.entities.automatic_schedule;
     const [, objectId] = this.entityId().split(".");
     return `switch.${objectId}_automatic_schedule`;
   }

@@ -5,7 +5,9 @@ what Home Assistant's side provides: the sidebar entry, the page's file, and the
 "roleplug/switches" command the page asks for its list of virtual switches.
 """
 
+import json
 from http import HTTPStatus
+from pathlib import Path
 
 from homeassistant.components import frontend
 from homeassistant.core import HomeAssistant
@@ -26,6 +28,8 @@ from custom_components.roleplug.panel_api import (
     LIST_SWITCHES,
     PLUG_POWER_SENSORS,
     SWITCH_DETAILS,
+    TEXTS,
+    UPDATE_SWITCH,
 )
 from custom_components.roleplug.settings_keys import (
     AREA,
@@ -319,3 +323,99 @@ async def test_switch_page_for_a_switch_that_no_longer_exists(hass: HomeAssistan
     reply = await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=UNKNOWN_SWITCH)
     assert not reply["success"]
     assert reply["error"]["code"] == "not_found"
+
+
+
+async def test_page_adds_a_switch_with_no_plugs_yet(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await install_roleplug(hass)
+    reply = await ask(hass, hass_ws_client, ADD_SWITCH, settings={**NEW_FOUNTAIN, PLUGS: []})
+    await hass.async_block_till_done()
+    assert "switch_id" in reply["result"]
+    assert hass.states.get(FOUNTAIN_SWITCH).state == "unavailable"
+
+
+# ── Changing a switch's setup from its page ───────────────────────────────
+NEW_NAME = "Fountain Pump"
+TAKEN_NAME = PORCH
+
+
+async def test_page_changes_the_name_and_area_but_not_the_entity_id(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_A])
+    area = area_registry.async_get(hass).async_create(BACKYARD)
+    reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={NAME: NEW_NAME, AREA: area.id})
+    await hass.async_block_till_done()
+    assert reply["result"] == {"saved": True}
+    assert settings_of(hass, switch_id)[NAME] == NEW_NAME
+    assert settings_of(hass, switch_id)[AREA] == area.id
+    assert hass.states.get(FOUNTAIN_SWITCH).attributes["friendly_name"] == NEW_NAME
+
+
+async def test_page_removes_every_plug(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_A])
+    await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={PLUGS: []})
+    await hass.async_block_till_done()
+    assert settings_of(hass, switch_id)[PLUGS] == []
+    assert hass.states.get(FOUNTAIN_SWITCH).state == "unavailable"
+
+
+async def test_page_clears_the_power_sensor(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_A], **{POWER_SENSOR: FAKE_POWER_SENSOR})
+    await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={POWER_SENSOR: None})
+    await hass.async_block_till_done()
+    assert POWER_SENSOR not in settings_of(hass, switch_id)
+
+
+async def test_page_change_is_checked_like_the_add(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    await create_switch(hass, TAKEN_NAME, [PLUG_A])
+    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_A])
+    reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={NAME: TAKEN_NAME})
+    assert reply["result"]["problems"] == {NAME: "name_is_taken"}
+    reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={TRACK_ENERGY: True})
+    assert reply["result"]["problems"] == {POWER_SENSOR: "no_power_sensor_chosen"}
+    assert settings_of(hass, switch_id)[NAME] == FOUNTAIN
+
+
+async def test_page_says_who_is_in_the_way_of_a_plug(hass: HomeAssistant, hass_ws_client):
+    """In service, this switch can't take a plug another in-service switch is using.
+    The answer names that switch, so the page can offer to take it out of service."""
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A, PLUG_B)
+    porch_id = await create_switch(hass, PORCH, [PLUG_A])
+    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_B])
+    reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={PLUGS: [PLUG_B, PLUG_A]})
+    assert reply["result"]["problems"] == {PLUGS: "plug_is_in_service_elsewhere"}
+    assert reply["result"]["in_the_way"] == [
+        {"id": porch_id, "name": PORCH, "in_service_entity_id": "switch.porch_lights_in_service"}
+    ]
+
+
+async def test_page_cannot_change_show_as(hass: HomeAssistant, hass_ws_client):
+    """Show as decides the entity id, which must never change."""
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_A])
+    reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={SHOW_AS: SHOW_AS_LIGHT})
+    assert not reply["success"]
+
+
+
+# ── The texts the page shares with Home Assistant's own forms ─────────────
+ENGLISH = Path(__file__).resolve().parent.parent / "custom_components" / "roleplug" / "translations" / "en.json"
+RUNNING_EXPLAINED = "step.power.data_description.track_running"
+
+
+async def test_page_gets_the_same_explanations_as_the_forms(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await install_roleplug(hass)
+    reply = await ask(hass, hass_ws_client, TEXTS, language="en")
+    forms = json.loads(ENGLISH.read_text(encoding="utf-8"))["config_subentries"]["virtual_switch"]
+    assert reply["result"]["texts"][RUNNING_EXPLAINED] == forms["step"]["power"]["data_description"]["track_running"]

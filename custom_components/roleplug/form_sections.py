@@ -88,7 +88,7 @@ def plugs_section(hide_these_entities: list[str]) -> vol.Schema:
     """The real switches behind this one, and when it shows as on."""
     return vol.Schema(
         {
-            vol.Required(PLUGS): EntitySelector(
+            vol.Optional(PLUGS, default=[]): EntitySelector(  # none yet is fine: it shows Unavailable
                 EntitySelectorConfig(
                     domain=SWITCHABLE_PLUG_DOMAINS,
                     multiple=True,

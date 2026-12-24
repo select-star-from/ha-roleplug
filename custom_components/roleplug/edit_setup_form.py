@@ -54,7 +54,7 @@ from .settings_keys import (
     TRACK_RUNNING,
 )
 from .plug_power_sensors import suggested_power_sensor
-from .setup_checks import check_basics, check_plugs, check_power, check_shared_plugs
+from .setup_checks import check_basics, check_power, check_shared_plugs
 
 ONE_PLUG = 1
 """With a single plug, "any" and "all" mean the same thing, so the summary leaves it out."""
@@ -220,9 +220,8 @@ class EditSetupSteps:
         fix_choices: dict[str, str] = {}
         if user_input is not None:
             chosen_fix = user_input.pop(HOW_TO_FIX_IT, None)
-            problems = check_plugs(user_input[PLUGS]) or check_shared_plugs(
-                user_input[PLUGS], bool(me and me.in_service), others
-            )
+            user_input = {PLUGS: [], **user_input}
+            problems = check_shared_plugs(user_input[PLUGS], bool(me and me.in_service), others)
             standing_in_the_way = switches_to_take_out_of_service(user_input[PLUGS], others)
             if problems and chosen_fix and me:
                 # The user picked how to fix the clash: apply it, then save the plugs as chosen.

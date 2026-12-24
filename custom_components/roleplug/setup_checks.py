@@ -16,7 +16,6 @@ from .settings_keys import NAME, PLUGS, POWER_SENSOR
 # Problem names. Each one has a message in strings.json under "error".
 NAME_IS_EMPTY = "name_is_empty"
 NAME_IS_TAKEN = "name_is_taken"
-NO_PLUGS_CHOSEN = "no_plugs_chosen"
 PLUG_IS_IN_SERVICE_ELSEWHERE = "plug_is_in_service_elsewhere"
 NO_POWER_SENSOR_CHOSEN = "no_power_sensor_chosen"
 
@@ -28,13 +27,6 @@ def check_basics(name: str, other_names: list[str]) -> dict[str, str]:
         return {NAME: NAME_IS_EMPTY}
     if cleaned_name.casefold() in {other.strip().casefold() for other in other_names}:
         return {NAME: NAME_IS_TAKEN}
-    return {}
-
-
-def check_plugs(plugs: list[str]) -> dict[str, str]:
-    """At least one plug. A plug may be shared with other virtual switches (see plug_sharing.py)."""
-    if not plugs:
-        return {PLUGS: NO_PLUGS_CHOSEN}
     return {}
 
 
