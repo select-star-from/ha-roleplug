@@ -25,6 +25,7 @@ from custom_components.roleplug.panel import (
 from custom_components.roleplug.panel_api import (
     ADD_CHOICES,
     ADD_SWITCH,
+    DELETE_SWITCH,
     LIST_SWITCHES,
     PLUG_POWER_SENSORS,
     SWITCH_DETAILS,
@@ -419,3 +420,28 @@ async def test_page_gets_the_same_explanations_as_the_forms(hass: HomeAssistant,
     reply = await ask(hass, hass_ws_client, TEXTS, language="en")
     forms = json.loads(ENGLISH.read_text(encoding="utf-8"))["config_subentries"]["virtual_switch"]
     assert reply["result"]["texts"][RUNNING_EXPLAINED] == forms["step"]["power"]["data_description"]["track_running"]
+
+
+
+# ── Deleting a switch from its page ───────────────────────────────────────
+async def test_page_deletes_a_switch(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_A])
+    reply = await ask(hass, hass_ws_client, DELETE_SWITCH, switch_id=switch_id)
+    await hass.async_block_till_done()
+    assert reply["result"] == {"deleted": True}
+    assert switch_id not in roleplug_entry(hass).subentries
+    assert hass.states.get(FOUNTAIN_SWITCH) is None
+
+
+async def test_page_change_saves_the_icon(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_A])
+    await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={ICON: STRING_LIGHTS_ICON})
+    await hass.async_block_till_done()
+    assert settings_of(hass, switch_id)[ICON] == STRING_LIGHTS_ICON
+    await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={ICON: None})
+    await hass.async_block_till_done()
+    assert ICON not in settings_of(hass, switch_id)

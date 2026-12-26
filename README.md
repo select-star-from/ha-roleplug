@@ -94,8 +94,8 @@ checks a switch that no longer exists will never go ahead.
 3. Open **RolePlug** in the sidebar and choose **Add virtual switch**. It asks what the switch
    controls, what to call it and which plugs power it (you can skip the plugs for now), then
    only the questions that apply. To change a switch later, open it in the RolePlug list: each
-   setting has its own **Change**, and plugs can be added or removed right there. To delete a
-   switch, open RolePlug in Devices & services and use the menu beside it.
+   setting has its own **Change**, plugs can be added or removed right there, and **Delete**
+   is at the bottom of Setup.
 
 Requires Home Assistant 2026.12 or newer.
 

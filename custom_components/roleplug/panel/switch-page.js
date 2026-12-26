@@ -3,21 +3,24 @@
  *
  * WHAT THIS DOES
  *     Heading     name, entity ID, state, and the way to its device page
- *     Note        only when something's wrong: no plugs, or plugs offline
+ *     Note        only when there are no plugs (offline plugs show in Assigned plugs)
  *     Controls    the switch itself; In service; Automatic schedule (if it has one),
  *                 with which automations check it. ⓘ opens the full explanation,
  *                 the same words as everywhere else (texts.js).
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
  *     Power       watts now, Running, energy total (whichever it tracks)
  *     Used by     Home Assistant automations and scripts that use the switch
- *     Setup       the same summary as the guided Add; Change opens that question
+ *     Setup       the same summary as the guided Add; Change opens that question.
+ *                 Delete, after asking.
+ *     Two columns: Controls and Used by on the left; plugs, Power and Setup on the right.
  *     Putting it in service while another switch has a shared plug in service asks
  *     first, then swaps them in one step (the roleplug.put_in_service action).
  * READS
  *     "roleplug/switch" (panel_api.py) when the page opens; live states from Home Assistant.
  * WRITES
  *     Home Assistant's own actions (turn on/off, Put in service), and
- *     "roleplug/update_switch" to remove a plug. Other changes go through add-switch.js.
+ *     "roleplug/update_switch" to remove a plug, "roleplug/delete_switch" to delete it.
+ *     Other changes go through add-switch.js.
  */
 
 import { GuidedAdd, answersFrom } from "./add-switch.js";
@@ -27,6 +30,7 @@ import { loadTexts, showText } from "./texts.js";
 
 const SWITCH_DETAILS = "roleplug/switch";
 const UPDATE_SWITCH = "roleplug/update_switch";
+const DELETE_SWITCH = "roleplug/delete_switch";
 const LIST_PAGE = "/roleplug";
 const DEVICE_PAGE = "/config/devices/device/";
 const STATE_ON = "on";
@@ -49,6 +53,7 @@ export class SwitchPage {
     this.texts = {};
     this.problem = "";
     this.confirmingSwap = false;
+    this.confirmingDelete = false;
     this.helpOpen = null;
     this.editor = null;
     this.watched = [];
@@ -101,13 +106,10 @@ export class SwitchPage {
       this.heading(),
       this.note(),
       this.problem ? make("p", { className: "problem", text: this.problem, attributes: { role: "alert" } }) : null,
-      make("div", { className: "page-grid" }, [
-        this.controls(),
-        this.assignedPlugs(),
-        d.entities.power ? this.power() : null,
-        this.usedBy(),
-        this.setup(),
-      ].filter(Boolean)),
+      make("div", { className: "page-columns" }, [
+        make("div", { className: "column" }, [this.controls(), this.usedBy()]),
+        make("div", { className: "column" }, [this.assignedPlugs(), d.entities.power ? this.power() : null, this.setup()]),
+      ]),
     ].filter(Boolean));
   }
 
@@ -131,26 +133,27 @@ export class SwitchPage {
     ]);
   }
 
-  // Only when something's wrong with the plugs.
+  // Only when there are no plugs: an offline plug already shows in Assigned plugs.
   note() {
-    const plugs = this.details.plugs;
-    if (plugs.length === 0) {
-      return make("div", { className: "note" }, [
-        make("span", { text: "No plugs assigned yet." }),
-        make("button", { className: "plain", text: "Add plug", attributes: { type: "button" }, on: { click: () => this.edit("plugs") } }),
-      ]);
-    }
-    const offline = plugs.filter((plug) => ![STATE_ON, STATE_OFF].includes(this.state(plug.entity_id)));
-    if (offline.length === 0) return null;
-    const names = offline.map((plug) => this.name(plug.entity_id)).join(", ");
-    const text = plugs.length === ONE_PLUG ? `${names} is offline.`
-      : offline.length === plugs.length ? `All ${plugs.length} plugs are offline.`
-      : `${offline.length} of ${plugs.length} plugs offline: ${names}.`;
-    return make("div", { className: "note" }, [make("span", { text })]);
+    if (this.details.plugs.length) return null;
+    return make("div", { className: "note" }, [
+      make("span", { text: "No plugs assigned yet." }),
+      make("button", { className: "plain", text: "Add plug", attributes: { type: "button" }, on: { click: () => this.edit("plugs") } }),
+    ]);
   }
 
-  section(title, children, { wide = false } = {}) {
-    return make("section", { className: `card section ${wide ? "wide" : ""}` }, [make("h3", { text: title }), ...children]);
+  // Why the switch can't be turned on or off right now, or null when it can.
+  whyNotSwitchable() {
+    const plugs = this.details.plugs;
+    if (!this.inService()) return "Out of service";
+    if (plugs.length === 0) return "No plugs assigned";
+    const online = plugs.filter((plug) => [STATE_ON, STATE_OFF].includes(this.state(plug.entity_id)));
+    if (online.length) return null;
+    return plugs.length === ONE_PLUG ? "Plug offline" : "All plugs offline";
+  }
+
+  section(title, children) {
+    return make("section", { className: "card section" }, [make("h3", { text: title }), ...children]);
   }
 
   // One control: label (and ⓘ), a line saying what it does, and the toggle.
@@ -196,9 +199,9 @@ export class SwitchPage {
     const d = this.details;
     const inService = this.inService();
     const now = this.state(d.entity_id);
-    const canSwitch = inService && [STATE_ON, STATE_OFF].includes(now);
+    const why = this.whyNotSwitchable();
     const lines = [
-      this.line(d.name, null, this.slider(now === STATE_ON, d.name, () => this.turn(d.entity_id, now !== STATE_ON), { disabled: !canSwitch })),
+      this.line("On / off", why, this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON), { disabled: Boolean(why) })),
       this.line("In service", `When off, ${d.name} shows as Unavailable and ignores all commands.`,
         this.slider(inService, "In service", () => (inService ? this.turn(d.in_service_entity_id, false) : this.askToPutInService())),
         { help: IN_SERVICE_HELP }),
@@ -348,7 +351,37 @@ export class SwitchPage {
     const look = { showAs: d.show_as, entityId: d.entity_id, areaName: d.area, friendlyName: (id) => this.name(id) };
     return this.section("Setup", [
       summaryRows(answersFrom(d), look, (step, extra) => this.edit(step, extra), { created: true, withoutPlugs: true }),
-    ], { wide: true });
+      this.confirmingDelete ? this.deleteQuestion() : make("div", { className: "buttons tight" }, [
+        make("button", { className: "plain danger", text: `Delete ${d.name}`, attributes: { type: "button" },
+          on: { click: () => { this.confirmingDelete = true; this.draw(); } } }),
+      ]),
+    ]);
+  }
+
+  deleteQuestion() {
+    const d = this.details;
+    const uses = d.used_by.length + d.schedule_checked_by.length;
+    return make("div", { className: "explain danger" }, [
+      make("p", {}, [make("b", { text: `Delete ${d.name}?` }), document.createTextNode(
+        ` ${d.entity_id} and everything it added go, and anything that uses them stops working` +
+        `${uses ? ` (see Used by)` : ""}. The plugs aren't touched. This can't be undone.`)]),
+      make("div", { className: "buttons tight" }, [
+        make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(); } } }),
+        make("span", { className: "space" }),
+        make("button", { className: "main danger", text: `Delete ${d.name}`, attributes: { type: "button" }, on: { click: () => this.deleteSwitch() } }),
+      ]),
+    ]);
+  }
+
+  async deleteSwitch() {
+    try {
+      await this.hass.callWS({ type: DELETE_SWITCH, switch_id: this.switchId });
+    } catch (error) {
+      this.problem = `Couldn't delete it: ${error.message || error}`;
+      this.confirmingDelete = false;
+      return this.draw();
+    }
+    goTo(LIST_PAGE);
   }
 
   // One question from the guided Add, then back here.

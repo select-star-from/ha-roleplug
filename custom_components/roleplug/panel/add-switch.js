@@ -36,6 +36,7 @@ const DEFAULT_RUNNING_FOR_SECONDS = 5;
 const ONE_PLUG = 1;
 const APPLIANCE = "appliance";
 const OTHER = "other";
+const ICON_PICKER = "ha-icon-picker";
 const POWER_DEVICE_CLASS = "power";
 const TYPING_QUESTIONS = ["name", "plugs", "pickSensor"];
 
@@ -56,6 +57,7 @@ const PROBLEMS = {
 // Shared texts (strings.json), by what they explain.
 const TEXT = {
   name: "step.basics.data_description.name",
+  icon: "step.basics.data_description.icon",
   plugs: "step.plugs.data_description.plugs",
   running: "step.power.data_description.track_running",
   runningAbove: "step.power.data_description.running_above_watts",
@@ -70,7 +72,7 @@ export function answersFrom(details) {
   const s = details.settings;
   return {
     kind: details.show_as === SHOW_AS_LIGHT ? LIGHTS : details.track_running ? APPLIANCE : OTHER,
-    name: details.name, area: s.area || "", plugs: details.plugs.map((plug) => plug.entity_id),
+    name: details.name, area: s.area || "", icon: details.icon || "", plugs: details.plugs.map((plug) => plug.entity_id),
     showsOnWhen: s.shows_on_when || SHOWS_ON_WHEN_ANY,
     powerSensor: s.power_sensor || null, sensorChosenByHand: Boolean(s.power_sensor), wantsAnotherSensor: false,
     trackRunning: details.track_running, trackEnergy: details.track_energy,
@@ -93,7 +95,7 @@ export class GuidedAdd {
     this.texts = {};
     this.foundSensors = [];
     this.answers = editing ? answersFrom(editing.details) : {
-      kind: null, name: "", area: "", plugs: [], showsOnWhen: SHOWS_ON_WHEN_ANY,
+      kind: null, name: "", area: "", icon: "", plugs: [], showsOnWhen: SHOWS_ON_WHEN_ANY,
       powerSensor: null, sensorChosenByHand: false, wantsAnotherSensor: false,
       trackRunning: null, trackEnergy: null,
       aboveWatts: DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: DEFAULT_RUNNING_FOR_SECONDS,
@@ -152,7 +154,7 @@ export class GuidedAdd {
     if (a.plugs.length > ONE_PLUG) steps.push("onWhen");
     if (a.wantsAnotherSensor) steps.push("pickSensor");
     if (a.powerSensor) {
-      if (a.kind !== LIGHTS || this.editing) steps.push("running");
+      if (a.kind !== LIGHTS || (this.editing && a.trackRunning)) steps.push("running");
       steps.push("energy");
     }
     steps.push("schedule", "summary");
@@ -320,6 +322,9 @@ export class GuidedAdd {
         make("div", { className: "hint small" }, this.explain("name")),
         make("label", { className: "field", text: "Area (optional)", attributes: { for: "area" } }),
         areaField,
+        make("label", { className: "field", text: "Icon (optional)", attributes: { for: "icon" } }),
+        this.iconField(),
+        make("div", { className: "hint small" }, this.explain("icon")),
       ],
     };
   }
@@ -481,6 +486,7 @@ export class GuidedAdd {
       schedule_switch: Boolean(a.schedule),
     };
     if (a.area) settings.area = a.area;
+    if (a.icon) settings.icon = a.icon;
     if (usesPower) settings.power_sensor = a.powerSensor;
     try {
       const reply = await this.hass.callWS({ type: ADD_SWITCH, settings });
@@ -505,6 +511,7 @@ export class GuidedAdd {
     const settings = {
       name: a.name.trim(),
       area: a.area || null,
+      icon: a.icon || null,
       plugs: a.plugs,
       shows_on_when: a.showsOnWhen,
       power_sensor: usesPower ? a.powerSensor : null,
@@ -624,6 +631,19 @@ export class GuidedAdd {
       this.liveWatts,
       document.createTextNode("."),
     ]);
+  }
+
+  // Home Assistant's own icon picker, with search; a plain text box where it isn't loaded.
+  iconField() {
+    const a = this.answers;
+    if (customElements.get(ICON_PICKER)) {
+      const picker = make(ICON_PICKER, { attributes: { id: "icon" } });
+      Object.assign(picker, { hass: this.hass, value: a.icon });
+      picker.addEventListener("value-changed", (event) => { a.icon = event.detail.value || ""; });
+      return picker;
+    }
+    return make("input", { className: "text", attributes: { id: "icon", value: a.icon, placeholder: "mdi:string-lights", autocomplete: "off" },
+      on: { input: (event) => { a.icon = event.target.value.trim(); } } });
   }
 
   numberField(id, value, save) {

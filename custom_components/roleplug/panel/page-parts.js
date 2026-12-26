@@ -188,8 +188,8 @@ export const STYLE = `
   .note { display: flex; align-items: center; gap: 12px; background: rgba(var(--rgb-warning-color, 255, 166, 0), 0.14);
           border-radius: 10px; padding: 6px 8px 6px 16px; margin: 0 0 16px; min-height: 40px; }
   .note span { flex: 1; }
-  .page-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
-  .page-grid .wide { grid-column: 1 / -1; }
+  .page-columns { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .page-columns .column { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
   .section { padding: 16px 20px; }
   .section h3 { font-size: 17px; font-weight: 500; margin: 0 0 4px; }
   .section .small { font-size: 14px; margin: 10px 0 0; }
@@ -226,7 +226,11 @@ export const STYLE = `
   .use a { flex: 1; text-decoration: none; }
   .use small { color: var(--secondary-text-color); font-size: 13px; }
   .summary .value small { display: block; color: var(--secondary-text-color); font-size: 13px; }
-  .section .summary { margin-top: 8px; }
+  .section .summary { margin-top: 4px; background: transparent; padding: 0; }
+  .section .summary .label { flex-basis: 140px; }
+  button.plain.danger { color: var(--error-color); margin-left: -14px; }
+  button.main.danger { background: var(--error-color); }
+  .explain.danger { background: rgba(var(--rgb-error-color, 219, 68, 55), 0.1); }
   .buttons.tight { margin-top: 8px; }
   .hint.small, .hint .small { font-size: 14px; }
 

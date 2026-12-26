@@ -9,6 +9,7 @@ WHAT THIS DOES
     "roleplug/add_choices": what the guided Add can offer: plugs, areas, names taken.
     "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs.
     "roleplug/add_switch": save a new virtual switch, after the same checks the forms use.
+    "roleplug/delete_switch": delete a virtual switch and everything it made.
     "roleplug/texts": the explanations, word for word as Home Assistant's own forms show
         them (strings.json), so the page never repeats them in its own words.
     "roleplug/update_switch": save changes made on a switch's page, after the same checks.
@@ -19,8 +20,8 @@ WHAT THIS DOES
 READS
     The saved switches, the entity, device and area registries, the plugs' states.
 WRITES
-    A new or changed virtual switch (a sub-entry of RolePlug); __init__.py then
-    starts or restarts it. Which plugs are assignable.
+    A new, changed or deleted virtual switch (a sub-entry of RolePlug); __init__.py
+    then starts, restarts or removes it. Which plugs are assignable.
 """
 
 from types import MappingProxyType
@@ -91,6 +92,7 @@ ADD_CHOICES = f"{DOMAIN}/add_choices"
 PLUG_POWER_SENSORS = f"{DOMAIN}/plug_power_sensors"
 ADD_SWITCH = f"{DOMAIN}/add_switch"
 UPDATE_SWITCH = f"{DOMAIN}/update_switch"
+DELETE_SWITCH = f"{DOMAIN}/delete_switch"
 TEXTS = f"{DOMAIN}/texts"
 LIST_PLUGS = f"{DOMAIN}/plugs"
 SET_ASSIGNABLE = f"{DOMAIN}/set_assignable"
@@ -146,7 +148,7 @@ CHANGED_SETTINGS = vol.Schema(
 def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
-        list_switches, switch_details, add_choices, plug_power_sensors, add_switch, update_switch, texts,
+        list_switches, switch_details, add_choices, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
         list_plugs, set_assignable,
     ):
         websocket_api.async_register_command(hass, command)
@@ -385,3 +387,19 @@ async def set_assignable(
 ) -> None:
     await plug_choices(hass).set_assignable(message["entity_id"], message["assignable"])
     connection.send_result(message["id"], {"saved": True})
+
+
+# ── Deleting a switch from its page ───────────────────────────────────────
+@websocket_api.websocket_command({vol.Required("type"): DELETE_SWITCH, vol.Required("switch_id"): str})
+@websocket_api.require_admin
+@callback
+def delete_switch(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    """The same as deleting it in Devices & services: its device and entities go too."""
+    (roleplug,) = roleplug_entries(hass)
+    if message["switch_id"] not in roleplug.subentries:
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
+    hass.config_entries.async_remove_subentry(roleplug, message["switch_id"])
+    connection.send_result(message["id"], {"deleted": True})
