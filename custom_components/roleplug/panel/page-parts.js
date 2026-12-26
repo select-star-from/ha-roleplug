@@ -120,6 +120,65 @@ export const STYLE = `
   .explain code { font-family: var(--code-font-family, monospace); font-size: 13px; }
   .explain b { font-weight: 500; }
 
+  /* Tabs: Virtual switches | Plugs */
+  nav.tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--divider-color);
+             background: var(--app-header-background-color, var(--primary-background-color)); }
+  nav.tabs[hidden] { display: none; }
+  nav.tabs a { padding: 12px 16px; color: var(--secondary-text-color); text-decoration: none; font-weight: 500;
+               border-bottom: 2px solid transparent; }
+  nav.tabs a.current { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+
+  /* The Plugs tab: Home Assistant's table look (14px text, 12px secondary, 24px icons) */
+  .plug-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 16px; }
+  .plug-tools .search { flex: 1 1 240px; max-width: 360px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.filter { border: 1px solid var(--outline-color, var(--divider-color)); background: transparent; color: var(--primary-text-color);
+                  border-radius: 8px; padding: 0 12px; height: 32px; font-size: 14px; }
+  button.filter.chosen { background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.15); border-color: transparent; }
+  .plug-table { font-size: 14px; }
+  .plug-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(180px, 1.6fr) minmax(170px, 1.2fr) 96px;
+              gap: 16px; align-items: center; padding: 8px 16px; min-height: 56px; border-top: 1px solid var(--divider-color); }
+  .plug-row.headings { border-top: 0; min-height: 0; padding-top: 12px; padding-bottom: 12px;
+                       font-weight: 500; color: var(--secondary-text-color); }
+  .with-info { display: flex; align-items: center; gap: 2px; }
+  a.device-link { color: inherit; text-decoration: none; }
+  a.device-link:hover { text-decoration: underline; }
+  .cell-with-icon { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .cell-with-icon ha-state-icon, .switch-link ha-icon, .use-link ha-icon { color: var(--state-icon-color, #44739e); flex: 0 0 auto; }
+  .two-lines { display: flex; flex-direction: column; min-width: 0; }
+  .primary { display: flex; align-items: center; gap: 8px; color: var(--primary-text-color); }
+  .secondary { color: var(--secondary-text-color); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .chip.small-chip { padding: 1px 8px; font-size: 12px; }
+  .stack { display: flex; flex-direction: column; gap: 4px; }
+  .switch-link { display: flex; align-items: center; gap: 8px; color: var(--primary-text-color); text-decoration: none; min-height: 28px; }
+  .switch-link ha-icon { --mdc-icon-size: 20px; }
+  .switch-link:hover span:first-of-type { text-decoration: underline; }
+  .switch-link.out-of-service > span:first-of-type, .switch-link.out-of-service ha-icon { opacity: 0.55; }
+  button.warn-pill { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 8px; padding: 0 10px; height: 28px;
+                     font-size: 13px; background: rgba(var(--rgb-warning-color, 255, 166, 0), 0.2); color: var(--primary-text-color); }
+  .chevron { font-size: 11px; }
+  .c-toggle { display: flex; align-items: center; gap: 8px; }
+  .narrow-label { display: none; }
+  .plug-block { background: var(--secondary-background-color); }
+  .direct-uses { padding: 4px 16px 12px 56px; }
+  .direct-heading { display: flex; flex-direction: column; margin: 0 0 4px; }
+  .direct-heading .primary { font-weight: 500; }
+  .use-link { display: flex; align-items: center; gap: 12px; min-height: 36px; color: var(--primary-color); text-decoration: none; }
+  .use-link ha-icon { --mdc-icon-size: 20px; }
+  .column-help { margin: 0 16px 8px; font-size: 14px; }
+  @media (max-width: 760px) {
+    /* Plug and toggle side by side; what it's assigned to and the warning beneath, lined up with the name. */
+    .plug-row { grid-template-columns: 1fr auto; grid-template-areas: "plug toggle" "assigned assigned" "direct direct"; row-gap: 4px; }
+    .plug-row .c-plug { grid-area: plug; }
+    .plug-row .c-toggle { grid-area: toggle; }
+    .plug-row .c-assigned { grid-area: assigned; padding-left: 40px; }
+    .plug-row .c-direct { grid-area: direct; padding-left: 40px; }
+    .plug-row .empty-cell { display: none; }
+    .narrow-label { display: inline; }
+    .plug-row.headings { display: none; }
+    .direct-uses { padding-left: 56px; }
+  }
+
   /* One switch's page */
   button.back { margin: 0 0 8px -14px; }
   .switch-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; }

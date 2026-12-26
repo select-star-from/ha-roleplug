@@ -76,14 +76,17 @@ custom_components/roleplug/
 
   SIDEBAR PAGE
   panel.py                   adds the RolePlug page to the sidebar (admins) and serves its files
-  panel_api.py               what the page asks for: the list, one switch, the Add choices, the texts;
-                             adds or changes a switch
+  panel_api.py               what the page asks for: the list, one switch, the Add choices, the texts,
+                             the Plugs tab; adds or changes a switch; sets whether a plug is assignable
+  plug_choices.py            which entities count as plugs, and which are assignable (saved in .storage)
+  plug_overview.py           the Plugs tab: each plug's switches, device, and who switches it directly
   plug_power_sensors.py      finds the power sensor on a plug's own device
   switch_usage.py            the automations and scripts that use an entity
   node_red.py                whether Node-RED is set up (its flows can't be seen)
   panel/                     the page itself: plain JavaScript, no build step
-    roleplug-panel.js          title bar, and which view shows (/roleplug or /roleplug/add)
+    roleplug-panel.js          title bar, tabs, and which view shows (/roleplug, /roleplug/plugs, ...)
     switch-list.js             the list of switches with live status
+    plug-list.js               the Plugs tab: every plug, its switches, direct uses, Assignable
     add-switch.js              the guided questions: adding a switch, or changing one setting
     setup-summary.js           the setup summary, shared by the Add and a switch's page
     switch-page.js             one switch: controls, plugs, power, where it's used, setup
@@ -122,6 +125,7 @@ tests/
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
   test_shared_plugs.py       end to end: one in service at a time, by every route
   test_panel.py              the sidebar page: added, removed, served, its list and the guided Add's commands
+  test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
   test_plug_power_sensors.py finding a plug's own power sensor
   test_switch_usage.py       automations and scripts that use a switch; noticing Node-RED
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)

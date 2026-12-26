@@ -14,10 +14,8 @@ from homeassistant.util import slugify
 
 from .device_contents import AUTOMATIC_SCHEDULE, ENTITY_PLATFORM_OF
 from .form_sections import basics_section, extras_section, plugs_section
-from .other_virtual_switches import (
-    entities_made_by_virtual_switches,
-    names_of_other_switches,
-)
+from .other_virtual_switches import names_of_other_switches
+from .plug_choices import hidden_from_plug_picker
 from .settings_keys import (
     DEFAULT_SETTINGS,
     NAME,
@@ -73,7 +71,7 @@ class AddSwitchSteps:
         return self.async_show_form(
             step_id="add_plugs",
             data_schema=self.add_suggested_values_to_schema(
-                plugs_section(entities_made_by_virtual_switches(self.hass)), self.answers
+                plugs_section(hidden_from_plug_picker(self.hass, keep=[])), self.answers
             ),
         )
 

@@ -31,11 +31,11 @@ from .form_sections import (
     shared_plugs_section,
 )
 from .other_virtual_switches import (
-    entities_made_by_virtual_switches,
     names_of_other_switches,
     running_switch_of,
     summaries_of_other_switches,
 )
+from .plug_choices import hidden_from_plug_picker
 from .plug_sharing import OtherSwitch, switches_sharing_plugs, switches_to_take_out_of_service
 from .settings_keys import (
     AREA,
@@ -237,7 +237,7 @@ class EditSetupSteps:
                     ),
                 }
         shown_values = {**self.current, **(user_input or {})}
-        fields = plugs_section(entities_made_by_virtual_switches(self.hass))
+        fields = plugs_section(hidden_from_plug_picker(self.hass, keep=self.current.get(PLUGS, [])))
         if fix_choices:
             fields = fields.extend(how_to_fix_it_field(HOW_TO_FIX_IT, fix_choices).schema)
         return self.async_show_form(

@@ -12,7 +12,7 @@
  *     new question the answer brings up, then saves.
  *     The explanations are the forms' own (texts.js), word for word.
  * READS
- *     "roleplug/add_choices"        the plugs, areas and names already taken
+ *     "roleplug/add_choices"        the assignable plugs, areas and names already taken
  *     "roleplug/plug_power_sensors" the chosen plugs' own power sensors
  *     Live power readings straight from Home Assistant.
  * WRITES
@@ -119,7 +119,8 @@ export class GuidedAdd {
   async load() {
     try {
       [this.choices, this.texts] = await Promise.all([
-        this.hass.callWS({ type: ADD_CHOICES }),
+        // When changing a switch, its own plugs stay on offer even if they're no longer assignable.
+        this.hass.callWS(this.editing ? { type: ADD_CHOICES, switch_id: this.editing.details.id } : { type: ADD_CHOICES }),
         loadTexts(this.hass).catch(() => ({})), // without the explanations, the questions still work
       ]);
     } catch (error) {
@@ -127,7 +128,7 @@ export class GuidedAdd {
       return;
     }
     if (this.editing) {
-      // Its own name isn't taken; the plug list leaves out RolePlug's own switches, not this one's plugs.
+      // Its own name isn't taken.
       const own = this.editing.details.name.trim().toLowerCase();
       this.choices.names_taken = this.choices.names_taken.filter((taken) => taken.trim().toLowerCase() !== own);
     }

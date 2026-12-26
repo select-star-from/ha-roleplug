@@ -29,6 +29,9 @@ swapped, you change the plugs behind it and nothing else needs to know.
   when you swap the plug.
 - 🧰 **No YAML.** A RolePlug page in the sidebar walks you through adding a switch, one
   question at a time.
+- 🔌 **Every plug at a glance.** The Plugs tab lists each plug with the virtual switches it's
+  assigned to, and flags automations or scripts that switch a plug directly, around its virtual
+  switch. Plugs you'd never assign can be left out of the plug choices.
 
 ## How it works
 

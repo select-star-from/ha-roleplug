@@ -5,6 +5,7 @@ WHAT THIS DOES
     On start: build a VirtualSwitch for each sub-entry, start following its plugs,
     create its entities, tidy away entities a settings change made unnecessary,
     and put each new device in its area. Add the RolePlug page to the sidebar.
+    Load which plugs are assignable; forget them if RolePlug is removed.
     When a switch is added, edited or deleted: restart them all with the new settings.
     In service and the other remembered switches come back the way they were.
 READS
@@ -27,6 +28,7 @@ from .device import put_new_device_in_area
 from .device_contents import entities_this_switch_needs, unique_id_for
 from .panel import add_panel, remove_panel, serve_panel_files
 from .panel_api import register_panel_api
+from .plug_choices import load_plug_choices, plug_choices
 from .put_in_service_action import register_put_in_service_action
 from .settings_keys import DOMAIN, VIRTUAL_SWITCH
 from .settings_upgrades import split_power_monitoring
@@ -55,6 +57,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     and what the sidebar page needs (its files and its commands)."""
     register_put_in_service_action(hass)
     register_panel_api(hass)
+    await load_plug_choices(hass)
     await serve_panel_files(hass)
     return True
 
@@ -103,6 +106,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
     """Stop every virtual switch (RolePlug removed, disabled, or about to restart after a change)."""
     remove_panel(hass)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: RolePlugEntry) -> None:
+    """RolePlug was deleted: delete its list of unassignable plugs too."""
+    await plug_choices(hass).forget()
 
 
 async def restart_after_change(hass: HomeAssistant, entry: RolePlugEntry) -> None:

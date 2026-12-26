@@ -4,7 +4,7 @@ WHAT THIS DOES
     Looks through every saved virtual switch (the sub-entries of the RolePlug entry)
     except the one being edited, and collects their names, their plugs, whether
     they're in service, and the entities this integration made (so a virtual switch
-    can't be picked as a plug of another one).
+    can't be picked as a plug of another one). Also finds a switch's entities by id.
 READS
     The saved RolePlug entry, the running switches, and the entity registry.
 WRITES
@@ -15,6 +15,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 
+from .device_contents import unique_id_for
 from .plug_sharing import OtherSwitch
 from .settings_keys import DOMAIN, NAME, PLUGS, VIRTUAL_SWITCH
 
@@ -74,6 +75,11 @@ def summaries_of_other_switches(
             )
         )
     return summaries
+
+
+def entity_id_of(hass: HomeAssistant, switch_id: str, entity_key: str, platform: str) -> str | None:
+    """Looked up, not worked out from the name: the entity id may have been changed by hand."""
+    return entity_registry.async_get(hass).async_get_entity_id(platform, DOMAIN, unique_id_for(switch_id, entity_key))
 
 
 def entities_made_by_virtual_switches(hass: HomeAssistant) -> list[str]:

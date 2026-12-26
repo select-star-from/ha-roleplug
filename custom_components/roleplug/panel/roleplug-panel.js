@@ -4,8 +4,10 @@
  * WHAT THIS DOES
  *     Holds the page together: the title bar, and which view is showing.
  *         /roleplug              the list of virtual switches   (switch-list.js)
+ *         /roleplug/plugs        the same from each plug's side  (plug-list.js)
  *         /roleplug/add          the guided Add                  (add-switch.js)
  *         /roleplug/switch/<id>  one switch's own page           (switch-page.js)
+ *     The two lists sit under tabs: Virtual switches | Plugs.
  *     Each view is its own web address, so the browser's Back button works.
  * READS
  *     What Home Assistant hands every sidebar page: hass (states and the
@@ -20,12 +22,19 @@ import { STYLE, goTo, make } from "./page-parts.js";
 import { SwitchList } from "./switch-list.js";
 import { GuidedAdd } from "./add-switch.js";
 import { SwitchPage } from "./switch-page.js";
+import { PlugList } from "./plug-list.js";
 
 const PAGE_ADDRESS = "/roleplug";
 const ADD_ADDRESS = "/add";
 const SWITCH_ADDRESS = "/switch/";
+const PLUGS_ADDRESS = "/plugs";
 const LIST = "list";
 const ADD = "add";
+const PLUGS = "plugs";
+const TABS = [
+  { view: LIST, label: "Virtual switches", address: PAGE_ADDRESS },
+  { view: PLUGS, label: "Plugs", address: PAGE_ADDRESS + PLUGS_ADDRESS },
+];
 
 class RolePlugPanel extends HTMLElement {
   constructor() {
@@ -63,8 +72,10 @@ class RolePlugPanel extends HTMLElement {
     this.shadowRoot.replaceChildren(
       make("style", { text: STYLE }),
       make("div", { className: "toolbar" }, [make("ha-menu-button"), make("h1", { text: "RolePlug" })]),
+      make("nav", { className: "tabs", attributes: { "aria-label": "RolePlug" } }),
       make("main")
     );
+    this.tabs = this.shadowRoot.querySelector("nav");
     this.menuButton = this.shadowRoot.querySelector("ha-menu-button");
     this.menuButton.narrow = this._narrow;
     this.main = this.shadowRoot.querySelector("main");
@@ -73,14 +84,27 @@ class RolePlugPanel extends HTMLElement {
   show() {
     if (!this._hass || !this.main) return;
     const path = (this._route && this._route.path) || "";
-    // "list", "add", or the switch's own page: "switch/<id>", so another switch counts as a change.
-    const wanted = path === ADD_ADDRESS ? ADD : path.startsWith(SWITCH_ADDRESS) ? path : LIST;
+    // "list", "plugs", "add", or the switch's own page: "switch/<id>", so another switch counts as a change.
+    const wanted = path === ADD_ADDRESS ? ADD : path === PLUGS_ADDRESS ? PLUGS : path.startsWith(SWITCH_ADDRESS) ? path : LIST;
     if (wanted === this.showing) return;
     this.showing = wanted;
-    if (wanted === ADD) this.view = new GuidedAdd(this._hass, { onDone: () => goTo(PAGE_ADDRESS) });
+    this.drawTabs(wanted);
+    if (wanted === PLUGS) this.view = new PlugList(this._hass);
+    else if (wanted === ADD) this.view = new GuidedAdd(this._hass, { onDone: () => goTo(PAGE_ADDRESS) });
     else if (wanted === LIST) this.view = new SwitchList(this._hass, { onAdd: () => goTo(PAGE_ADDRESS + ADD_ADDRESS) });
     else this.view = new SwitchPage(this._hass, decodeURIComponent(path.slice(SWITCH_ADDRESS.length)));
     this.main.replaceChildren(this.view.element);
+  }
+
+  // The tabs show on the two lists only; the Add and a switch's page have their own way back.
+  drawTabs(wanted) {
+    this.tabs.hidden = !TABS.some((tab) => tab.view === wanted);
+    this.tabs.replaceChildren(...TABS.map((tab) => make("a", {
+      className: tab.view === wanted ? "current" : "",
+      text: tab.label,
+      attributes: { href: tab.address, "aria-current": tab.view === wanted ? "page" : false },
+      on: { click: (event) => { event.preventDefault(); goTo(tab.address); } },
+    })));
   }
 }
 
