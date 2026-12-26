@@ -29,6 +29,7 @@ from .form_sections import (
     power_section,
     schedule_switch_section,
     shared_plugs_section,
+    season_section,
 )
 from .other_virtual_switches import (
     names_of_other_switches,
@@ -42,6 +43,9 @@ from .settings_keys import (
     DEFAULT_SETTINGS,
     DOMAIN,
     ICON,
+    IN_SERVICE_BY_DATE,
+    IN_SERVICE_FROM,
+    IN_SERVICE_UNTIL,
     NAME,
     PLUGS,
     POWER_SENSOR,
@@ -54,14 +58,15 @@ from .settings_keys import (
     TRACK_RUNNING,
 )
 from .plug_power_sensors import suggested_power_sensor
-from .setup_checks import check_basics, check_power, check_shared_plugs
+from .season_dates import month_and_day
+from .setup_checks import SEASON_NEEDS_BOTH_DATES, check_basics, check_power, check_season, check_shared_plugs
 
 ONE_PLUG = 1
 """With a single plug, "any" and "all" mean the same thing, so the summary leaves it out."""
 
 EDIT_SETUP_MENU = "reconfigure"
 """The first step, named by Home Assistant: Reconfigure opens it."""
-SECTIONS = ["basics", "plugs", "power", "schedule_switch"]
+SECTIONS = ["basics", "plugs", "power", "schedule_switch", "season"]
 """Menu order. Each name is also a step below and a label in strings.json."""
 SHARED_PLUGS = "shared_plugs"
 """Extra menu section, shown only when another switch shares one of this switch's plugs."""
@@ -93,6 +98,13 @@ RUNNING_SUMMARY = "running above {watts:g} W for {seconds:g} s"
 ENERGY_SUMMARY = "energy use"
 AND = " and "
 FROM_SENSOR = ", from {sensor}"
+SEASON_SUMMARY = "{starts} to {ends}"
+SEASON_OFF = "off"
+MONTH_NAMES = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+SHOWN_YEAR = "2026-"
+"""Any year without 29 February, to show the saved month and day in the date picker."""
+YEAR_AND_DASH = len(SHOWN_YEAR)
+"""A date picker answers "2026-12-01"; only "12-01" is kept, so the year and its dash go."""
 
 
 class EditSetupSteps:
@@ -167,7 +179,20 @@ class EditSetupSteps:
             "power": power,
             "schedule_switch": SCHEDULE_SWITCH_ADDED if settings[SCHEDULE_SWITCH] else NOTHING,
             "shared_plugs": self.shared_plugs_summary(),
+            "season": self.season_summary(settings),
         }
+
+    @staticmethod
+    def season_summary(settings: dict[str, Any]) -> str:
+        """"1 Dec to 6 Jan", or "off"."""
+        if not settings.get(IN_SERVICE_FROM):
+            return SEASON_OFF
+
+        def shown(saved: str) -> str:
+            month, day = month_and_day(saved)
+            return f"{day} {MONTH_NAMES[month - 1]}"
+
+        return SEASON_SUMMARY.format(starts=shown(settings[IN_SERVICE_FROM]), ends=shown(settings[IN_SERVICE_UNTIL]))
 
     @staticmethod
     def power_summary(settings: dict[str, Any]) -> str:
@@ -288,6 +313,35 @@ class EditSetupSteps:
                 "name": self.current.get(NAME, self.subentry.title),
                 "schedule_entity": self.schedule_entity_id(),
             },
+        )
+
+    async def async_step_season(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """In service by date. The date pickers give a year too; only the month and day are kept."""
+        problems: dict[str, str] = {}
+        current = self.current
+        if user_input is not None:
+            by_date = user_input[IN_SERVICE_BY_DATE]
+            starts = user_input.get(IN_SERVICE_FROM, "")[YEAR_AND_DASH:] if by_date else None
+            ends = user_input.get(IN_SERVICE_UNTIL, "")[YEAR_AND_DASH:] if by_date else None
+            problems = check_season(starts, ends)
+            if by_date and not starts and not ends:
+                problems = {IN_SERVICE_FROM: SEASON_NEEDS_BOTH_DATES}
+            if not problems:
+                new_settings = {key: value for key, value in current.items() if key not in (IN_SERVICE_FROM, IN_SERVICE_UNTIL)}
+                if by_date:
+                    new_settings.update({IN_SERVICE_FROM: starts, IN_SERVICE_UNTIL: ends})
+                return self.async_update_and_abort(
+                    self._get_entry(), self.subentry, title=new_settings[NAME], data=new_settings
+                )
+        shown = {IN_SERVICE_BY_DATE: bool(current.get(IN_SERVICE_FROM))}
+        for key in (IN_SERVICE_FROM, IN_SERVICE_UNTIL):
+            if current.get(key):
+                shown[key] = SHOWN_YEAR + current[key]
+        return self.async_show_form(
+            step_id="season",
+            data_schema=self.add_suggested_values_to_schema(season_section(), {**shown, **(user_input or {})}),
+            description_placeholders={"name": current.get(NAME, self.subentry.title)},
+            errors=problems,
         )
 
     def schedule_entity_id(self) -> str:

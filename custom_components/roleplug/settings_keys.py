@@ -63,6 +63,14 @@ HIGHEST_RUNNING_FOR_SECONDS = 3600
 # ── Schedule switch ───────────────────────────────────────────────────────
 SCHEDULE_SWITCH = "schedule_switch"
 
+# ── In service by date ────────────────────────────────────────────────────
+IN_SERVICE_FROM = "in_service_from"
+IN_SERVICE_UNTIL = "in_service_until"
+"""Optional, both or neither: "MM-DD", every year (season_dates.py). Missing means In service
+is only changed by hand or by the Put in service action."""
+IN_SERVICE_BY_DATE = "in_service_by_date"
+"""The Reconfigure form's on/off for the two dates. Not saved: the dates being there is the answer."""
+
 # ── Defaults for a brand-new switch ───────────────────────────────────────
 DEFAULT_SETTINGS = {
     SHOWS_ON_WHEN: DEFAULT_SHOWS_ON_WHEN,

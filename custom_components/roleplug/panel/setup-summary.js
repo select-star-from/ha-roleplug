@@ -20,6 +20,20 @@ export const SHOWS_ON_WHEN_ALL = "all";
 export const LIGHTS = "lights";
 export const SHOW_AS_LIGHT = "light";
 const ONE_PLUG = 1;
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // no 29 February: it doesn't come every year
+const SHORT_MONTH = 3;
+
+// "12-01" (as saved) -> "1 Dec"
+export function showDay(saved) {
+  const [month, day] = saved.split("-").map(Number);
+  return `${day} ${MONTHS[month - 1].slice(0, SHORT_MONTH)}`;
+}
+
+// In service by date, in words: "1 Dec to 6 Jan".
+export function showDates(starts, ends) {
+  return `${showDay(starts)} to ${showDay(ends)}`;
+}
 
 /*
  * answers  the guided Add's answers
@@ -56,6 +70,7 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
     ]));
   }
   rows.push(row("Automatic schedule", a.schedule ? "Added" : "Not added", "schedule"));
+  rows.push(row("In service by date", a.seasonOn ? `${showDates(a.seasonFrom, a.seasonUntil)}, every year` : "Off", "season"));
   return make("div", { className: "summary" }, rows);
 }
 

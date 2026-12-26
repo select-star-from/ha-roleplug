@@ -29,6 +29,7 @@ from .device_contents import entities_this_switch_needs, unique_id_for
 from .panel import add_panel, remove_panel, serve_panel_files
 from .panel_api import register_panel_api
 from .plug_choices import load_plug_choices, plug_choices
+from .season_watch import changes_made, follow_season_dates, load_changes_made
 from .put_in_service_action import register_put_in_service_action
 from .settings_keys import DOMAIN, VIRTUAL_SWITCH
 from .settings_upgrades import split_power_monitoring
@@ -58,6 +59,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     register_put_in_service_action(hass)
     register_panel_api(hass)
     await load_plug_choices(hass)
+    await load_changes_made(hass)
     await serve_panel_files(hass)
     return True
 
@@ -96,6 +98,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     for virtual_switch in entry.runtime_data.values():
         put_new_device_in_area(hass, virtual_switch)
+    # After the platforms: each In service switch has restored itself by now.
+    entry.async_on_unload(await follow_season_dates(hass, list(entry.runtime_data.values())))
     await add_panel(hass)
 
     entry.async_on_unload(entry.add_update_listener(restart_after_change))
@@ -109,8 +113,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: RolePlugEntry) -> None:
-    """RolePlug was deleted: delete its list of unassignable plugs too."""
+    """RolePlug was deleted: delete its own files too."""
     await plug_choices(hass).forget()
+    await changes_made(hass).forget()
 
 
 async def restart_after_change(hass: HomeAssistant, entry: RolePlugEntry) -> None:

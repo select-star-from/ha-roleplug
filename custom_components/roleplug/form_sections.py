@@ -13,6 +13,7 @@ from homeassistant.const import UnitOfPower, UnitOfTime
 from homeassistant.helpers.selector import (
     AreaSelector,
     BooleanSelector,
+    DateSelector,
     EntitySelector,
     EntitySelectorConfig,
     IconSelector,
@@ -31,6 +32,9 @@ from .settings_keys import (
     HIGHEST_RUNNING_ABOVE_WATTS,
     HIGHEST_RUNNING_FOR_SECONDS,
     ICON,
+    IN_SERVICE_BY_DATE,
+    IN_SERVICE_FROM,
+    IN_SERVICE_UNTIL,
     LOWEST_RUNNING_ABOVE_WATTS,
     LOWEST_RUNNING_FOR_SECONDS,
     NAME,
@@ -134,6 +138,17 @@ def power_section() -> vol.Schema:
 def schedule_switch_section() -> vol.Schema:
     """Whether to add the "Automatic schedule" switch."""
     return vol.Schema({vol.Required(SCHEDULE_SWITCH): BooleanSelector()})
+
+
+def season_section() -> vol.Schema:
+    """In service by date: on or off, and the two dates. Only the month and day are kept."""
+    return vol.Schema(
+        {
+            vol.Required(IN_SERVICE_BY_DATE): BooleanSelector(),
+            vol.Optional(IN_SERVICE_FROM): DateSelector(),
+            vol.Optional(IN_SERVICE_UNTIL): DateSelector(),
+        }
+    )
 
 
 def extras_section() -> vol.Schema:

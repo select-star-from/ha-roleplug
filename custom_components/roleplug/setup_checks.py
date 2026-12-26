@@ -11,13 +11,16 @@ WRITES
 """
 
 from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
-from .settings_keys import NAME, PLUGS, POWER_SENSOR
+from .season_dates import month_and_day
+from .settings_keys import IN_SERVICE_FROM, IN_SERVICE_UNTIL, NAME, PLUGS, POWER_SENSOR
 
 # Problem names. Each one has a message in strings.json under "error".
 NAME_IS_EMPTY = "name_is_empty"
 NAME_IS_TAKEN = "name_is_taken"
 PLUG_IS_IN_SERVICE_ELSEWHERE = "plug_is_in_service_elsewhere"
 NO_POWER_SENSOR_CHOSEN = "no_power_sensor_chosen"
+SEASON_NEEDS_BOTH_DATES = "season_needs_both_dates"
+SEASON_DATE_NOT_EVERY_YEAR = "season_date_not_every_year"
 
 
 def check_basics(name: str, other_names: list[str]) -> dict[str, str]:
@@ -44,4 +47,16 @@ def check_power(track_running: bool, track_energy: bool, power_sensor: str | Non
     """Running and energy use both come from a power sensor, so either one needs it chosen."""
     if (track_running or track_energy) and not power_sensor:
         return {POWER_SENSOR: NO_POWER_SENSOR_CHOSEN}
+    return {}
+
+
+def check_season(starts: str | None, ends: str | None) -> dict[str, str]:
+    """In service by date: both dates or neither, each a day that comes every year (not 29 February)."""
+    if not starts and not ends:
+        return {}
+    if not starts or not ends:
+        return {IN_SERVICE_UNTIL if starts else IN_SERVICE_FROM: SEASON_NEEDS_BOTH_DATES}
+    for field, day in ((IN_SERVICE_FROM, starts), (IN_SERVICE_UNTIL, ends)):
+        if month_and_day(day) is None:
+            return {field: SEASON_DATE_NOT_EVERY_YEAR}
     return {}

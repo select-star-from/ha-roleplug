@@ -62,6 +62,8 @@ from .other_virtual_switches import (
 )
 from .plug_power_sensors import power_sensors_of_plugs
 from .settings_keys import (
+    IN_SERVICE_FROM,
+    IN_SERVICE_UNTIL,
     AREA,
     DEFAULT_SETTINGS,
     DOMAIN,
@@ -85,7 +87,7 @@ from .settings_keys import (
     TRACK_RUNNING,
     VIRTUAL_SWITCH,
 )
-from .setup_checks import check_basics, check_power, check_shared_plugs
+from .setup_checks import check_basics, check_power, check_season, check_shared_plugs
 
 LIST_SWITCHES = f"{DOMAIN}/switches"
 SWITCH_DETAILS = f"{DOMAIN}/switch"
@@ -123,11 +125,13 @@ NEW_SWITCH_SETTINGS = vol.Schema(
             vol.Coerce(float), vol.Range(LOWEST_RUNNING_FOR_SECONDS, HIGHEST_RUNNING_FOR_SECONDS)
         ),
         vol.Required(SCHEDULE_SWITCH): cv.boolean,
+        vol.Optional(IN_SERVICE_FROM): cv.string,
+        vol.Optional(IN_SERVICE_UNTIL): cv.string,
     }
 )
 """Everything the guided Add sends: the same settings the Add form saves."""
 
-CLEARABLE = (AREA, ICON, POWER_SENSOR)
+CLEARABLE = (AREA, ICON, POWER_SENSOR, IN_SERVICE_FROM, IN_SERVICE_UNTIL)
 """Optional settings a change can remove, by sending None."""
 
 
@@ -240,7 +244,10 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
         "entities": entities,
         "settings": {
             key: settings.get(key)
-            for key in (SHOWS_ON_WHEN, POWER_SENSOR, RUNNING_ABOVE_WATTS, RUNNING_FOR_SECONDS, SCHEDULE_SWITCH, AREA)
+            for key in (
+                SHOWS_ON_WHEN, POWER_SENSOR, RUNNING_ABOVE_WATTS, RUNNING_FOR_SECONDS, SCHEDULE_SWITCH, AREA,
+                IN_SERVICE_FROM, IN_SERVICE_UNTIL,
+            )
         },
         "plugs": plugs,
         "used_by": automations_and_scripts_using(hass, described["entity_id"]) if described["entity_id"] else [],
@@ -296,6 +303,7 @@ def add_switch(
     problems = {
         **check_basics(settings[NAME], names_of_other_switches(hass, ADDING_A_NEW_SWITCH)),
         **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSOR)),
+        **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
     }
     if problems:
         connection.send_result(message["id"], {"problems": problems})
@@ -339,6 +347,7 @@ def update_switch(
         **check_basics(settings[NAME], names_of_other_switches(hass, switch_id)),
         **check_shared_plugs(settings[PLUGS], bool(me and me.in_service), others),
         **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSOR)),
+        **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
     }
     if problems:
         in_the_way = [

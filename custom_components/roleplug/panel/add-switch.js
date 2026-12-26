@@ -8,6 +8,8 @@
  *         a plug that reports power -> show when it's running? track energy use?
  *     Ends on a summary where any answer can be changed, then creates the switch.
  *     Back and Cancel work on every question. Nothing is saved until Create.
+ *     In service by date is asked only from Change on the summary: most switches
+ *     don't need it.
  *     Changing (Change on a switch's page): asks just that one question, plus any
  *     new question the answer brings up, then saves.
  *     The explanations are the forms' own (texts.js), word for word.
@@ -22,7 +24,7 @@
 
 import { make } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
-import { LIGHTS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, summaryRows } from "./setup-summary.js";
+import { DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, showDates, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
 const ADD_CHOICES = "roleplug/add_choices";
@@ -38,6 +40,9 @@ const APPLIANCE = "appliance";
 const OTHER = "other";
 const ICON_PICKER = "ha-icon-picker";
 const POWER_DEVICE_CLASS = "power";
+const DECEMBER_FIRST = "12-01";
+const JANUARY_SIXTH = "01-06";
+const FIRST_DAY = 1;
 const TYPING_QUESTIONS = ["name", "plugs", "pickSensor"];
 
 const KINDS = {
@@ -51,6 +56,8 @@ const PROBLEMS = {
   name_is_empty: { message: "Give it a name.", step: "name" },
   name_is_taken: { message: "Another virtual switch already has this name. Try another.", step: "name" },
   no_power_sensor_chosen: { message: "Choose the power sensor, or answer No to running and energy use.", step: "pickSensor" },
+  season_needs_both_dates: { message: "Choose both the first and the last day.", step: "season" },
+  season_date_not_every_year: { message: "29 February only comes every fourth year. Choose 28 February or 1 March.", step: "season" },
   plug_is_in_service_elsewhere: { message: "{names} is in service on one of these plugs, and only one virtual switch can be in service on a plug.", step: "plugs" },
 };
 
@@ -65,6 +72,7 @@ const TEXT = {
   energy: "step.power.data_description.track_energy",
   schedule: "step.schedule_switch.description",
   inService: "step.shared_plugs.data_description.in_service",
+  season: "step.season.description",
 };
 
 // A saved switch ("roleplug/switch", panel_api.py) as answers to the questions.
@@ -78,7 +86,13 @@ export function answersFrom(details) {
     trackRunning: details.track_running, trackEnergy: details.track_energy,
     aboveWatts: s.running_above_watts ?? DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: s.running_for_seconds ?? DEFAULT_RUNNING_FOR_SECONDS,
     schedule: Boolean(s.schedule_switch),
+    ...seasonAnswers(s.in_service_from, s.in_service_until),
   };
+}
+
+// The dates as answers; a switch without dates is offered 1 December to 6 January to start from.
+function seasonAnswers(starts, ends) {
+  return { seasonOn: Boolean(starts), seasonFrom: starts || DECEMBER_FIRST, seasonUntil: ends || JANUARY_SIXTH, wantsSeason: false };
 }
 
 export class GuidedAdd {
@@ -100,6 +114,7 @@ export class GuidedAdd {
       trackRunning: null, trackEnergy: null,
       aboveWatts: DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: DEFAULT_RUNNING_FOR_SECONDS,
       schedule: null,
+      ...seasonAnswers(null, null),
     };
     this.at = "kind";
     this.seen = new Set();
@@ -110,6 +125,7 @@ export class GuidedAdd {
     if (editing) {
       Object.assign(this.answers, editing.extra || {});
       if (editing.step === "pickSensor") this.answers.wantsAnotherSensor = true;
+      if (editing.step === "season") this.answers.wantsSeason = true;
       this.seen = new Set(this.steps());
       this.at = editing.step;
       this.backToSummary = true;
@@ -157,7 +173,9 @@ export class GuidedAdd {
       if (a.kind !== LIGHTS || (this.editing && a.trackRunning)) steps.push("running");
       steps.push("energy");
     }
-    steps.push("schedule", "summary");
+    steps.push("schedule");
+    if (a.wantsSeason) steps.push("season");
+    steps.push("summary");
     return steps;
   }
 
@@ -209,6 +227,7 @@ export class GuidedAdd {
   change(step, extra = {}) {
     Object.assign(this.answers, extra);
     if (step === "pickSensor") this.answers.wantsAnotherSensor = true;
+    if (step === "season") this.answers.wantsSeason = true;
     this.at = step;
     this.backToSummary = true;
     this.problem = "";
@@ -455,6 +474,47 @@ export class GuidedAdd {
     };
   }
 
+  ask_season() {
+    const a = this.answers;
+    // One date as a day and a month (no year: it's every year). key: seasonFrom or seasonUntil.
+    const dayField = (id, label, key) => {
+      const [month, day] = a[key].split("-").map(Number);
+      const keep = (newMonth, newDay) => {
+        a[key] = `${String(newMonth).padStart(2, "0")}-${String(Math.min(newDay, DAYS_IN_MONTH[newMonth - 1])).padStart(2, "0")}`;
+      };
+      const now = () => a[key].split("-").map(Number);
+      return make("div", { className: "day-field" }, [
+        make("label", { className: "field", text: label, attributes: { for: `${id}-day` } }),
+        make("select", { attributes: { id: `${id}-day`, "aria-label": `${label}: day` },
+          on: { change: (event) => { keep(now()[0], Number(event.target.value)); this.redrawSeasonChoice(); } } },
+          Array.from({ length: DAYS_IN_MONTH[month - 1] }, (_, index) => index + FIRST_DAY).map((value) =>
+            make("option", { text: String(value), attributes: { value, selected: value === day } }))),
+        make("select", { attributes: { id: `${id}-month`, "aria-label": `${label}: month` },
+          on: { change: (event) => { keep(Number(event.target.value), now()[1]); this.draw(); } } }, // the month decides the days offered
+          MONTHS.map((name, index) => make("option", { text: name, attributes: { value: index + 1, selected: index + 1 === month } }))),
+      ]);
+    };
+    return {
+      title: `Put ${this.name} in service on dates every year?`,
+      parts: [
+        make("div", { className: "explain" }, this.explain("season", { name: this.name })),
+        this.yesOrNo(a.seasonOn, (value) => { a.seasonOn = value; },
+          { title: "Yes, on these dates", detail: showDates(a.seasonFrom, a.seasonUntil) },
+          { title: "No, only by hand", detail: "In service is changed with its toggle or by automations" }),
+        a.seasonOn ? make("div", { className: "day-fields" }, [
+          dayField("from", "First day", "seasonFrom"),
+          dayField("until", "Last day", "seasonUntil"),
+        ]) : null,
+      ],
+    };
+  }
+
+  // The Yes button shows the dates: keep it current while they're picked.
+  redrawSeasonChoice() {
+    const detail = this.element.querySelector("button.choice.chosen small");
+    if (detail && this.answers.seasonOn) detail.textContent = showDates(this.answers.seasonFrom, this.answers.seasonUntil);
+  }
+
   ask_summary() {
     const look = { showAs: KINDS[this.answers.kind].showAs, entityId: this.entityId(), areaName: this.areaName(), friendlyName: (id) => this.friendlyName(id) };
     return {
@@ -488,6 +548,7 @@ export class GuidedAdd {
     if (a.area) settings.area = a.area;
     if (a.icon) settings.icon = a.icon;
     if (usesPower) settings.power_sensor = a.powerSensor;
+    if (a.seasonOn) Object.assign(settings, { in_service_from: a.seasonFrom, in_service_until: a.seasonUntil });
     try {
       const reply = await this.hass.callWS({ type: ADD_SWITCH, settings });
       if (reply.problems) {
@@ -520,6 +581,8 @@ export class GuidedAdd {
       running_above_watts: a.aboveWatts,
       running_for_seconds: a.forSeconds,
       schedule_switch: Boolean(a.schedule),
+      in_service_from: a.seasonOn ? a.seasonFrom : null,
+      in_service_until: a.seasonOn ? a.seasonUntil : null,
     };
     this.inTheWay = [];
     try {

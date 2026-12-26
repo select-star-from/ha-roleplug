@@ -34,6 +34,8 @@ from custom_components.roleplug.panel_api import (
 )
 from custom_components.roleplug.settings_keys import (
     AREA,
+    IN_SERVICE_FROM,
+    IN_SERVICE_UNTIL,
     NAME,
     PLUGS,
     SCHEDULE_SWITCH,
@@ -445,3 +447,19 @@ async def test_page_change_saves_the_icon(hass: HomeAssistant, hass_ws_client):
     await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={ICON: None})
     await hass.async_block_till_done()
     assert ICON not in settings_of(hass, switch_id)
+
+
+
+# ── In service by date, from the page ─────────────────────────────────────
+async def test_page_saves_in_service_by_date(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_A])
+    dates = {IN_SERVICE_FROM: "06-01", IN_SERVICE_UNTIL: "08-31"}
+    reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings=dates)
+    await hass.async_block_till_done()
+    assert reply["result"] == {"saved": True}
+    details = (await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=switch_id))["result"]
+    assert details["settings"][IN_SERVICE_FROM] == "06-01"
+    reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={IN_SERVICE_FROM: "02-29"})
+    assert reply["result"]["problems"] == {IN_SERVICE_FROM: "season_date_not_every_year"}

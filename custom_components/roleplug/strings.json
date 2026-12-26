@@ -70,13 +70,14 @@
         },
         "reconfigure": {
           "title": "Edit setup: {name}",
-          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Running and energy use:** {power}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}",
+          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Running and energy use:** {power}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service by date:** {season}",
           "menu_options": {
             "basics": "Basics: name and area",
             "plugs": "Plugs",
             "power": "Running and energy use",
             "schedule_switch": "Schedule switch",
-            "shared_plugs": "Shared plugs: which one is in service"
+            "shared_plugs": "Shared plugs: which one is in service",
+            "season": "In service by date"
           }
         },
         "basics": {
@@ -144,13 +145,28 @@
           "data_description": {
             "in_service": "When In service is off, this virtual switch shows as Unavailable and ignores all commands, so automations and voice commands that use it do nothing. Its setup is kept, and turning In service back on restores everything. Useful for seasonal decorations, and for plugs shared between virtual switches: only one of them can be in service at a time."
           }
+        },
+        "season": {
+          "title": "In service by date",
+          "description": "In service on the first day and out of service the day after the last, every year. Switches sharing its plugs go out of service on the first day. In between, In service can still be changed by hand.",
+          "data": {
+            "in_service_by_date": "In service on these dates every year",
+            "in_service_from": "First day",
+            "in_service_until": "Last day"
+          },
+          "data_description": {
+            "in_service_from": "The year is ignored.",
+            "in_service_until": "Can be in the next year, such as 6 January."
+          }
         }
       },
       "error": {
         "name_is_empty": "Give it a name.",
         "name_is_taken": "Another virtual switch already has this name.",
         "no_power_sensor_chosen": "Choose the power sensor, or turn off both Show when it's running and Track energy use.",
-        "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}. Or pick a fix under \"How to fix it\" and save: your plug choices are kept."
+        "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}. Or pick a fix under \"How to fix it\" and save: your plug choices are kept.",
+        "season_needs_both_dates": "Choose both the first and the last day.",
+        "season_date_not_every_year": "29 February only comes every fourth year. Choose 28 February or 1 March."
       }
     }
   },

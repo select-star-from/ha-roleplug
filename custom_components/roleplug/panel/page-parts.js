@@ -93,6 +93,8 @@ export const STYLE = `
   .choice small { display: block; font-size: 13px; color: var(--secondary-text-color); margin-top: 2px; }
   .choice .tag { font-size: 12px; color: var(--primary-color); font-weight: 500; }
   label.field { display: block; font-size: 14px; font-weight: 500; margin: 16px 0 6px; }
+  .day-fields { display: flex; gap: 24px; flex-wrap: wrap; }
+  .day-field select { width: auto; margin-right: 8px; }
   input.text, select { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; font: inherit;
                        color: var(--primary-text-color); background: var(--card-background-color);
                        border: 1px solid var(--divider-color); border-radius: 8px; }

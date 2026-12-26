@@ -25,7 +25,7 @@
 
 import { GuidedAdd, answersFrom } from "./add-switch.js";
 import { NODE_RED_NOTE, goTo, make } from "./page-parts.js";
-import { SHOW_AS_LIGHT, summaryRows } from "./setup-summary.js";
+import { SHOW_AS_LIGHT, showDates, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
 const SWITCH_DETAILS = "roleplug/switch";
@@ -204,7 +204,7 @@ export class SwitchPage {
       this.line("On / off", why, this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON), { disabled: Boolean(why) })),
       this.line("In service", "Off: shows as Unavailable and ignores all commands.",
         this.slider(inService, "In service", () => (inService ? this.turn(d.in_service_entity_id, false) : this.askToPutInService())),
-        { help: IN_SERVICE_HELP }),
+        { help: IN_SERVICE_HELP, extra: this.byDate() }),
     ];
     if (this.confirmingSwap) lines.push(this.swapQuestion());
     const schedule = d.entities.automatic_schedule;
@@ -215,6 +215,12 @@ export class SwitchPage {
         { help: SCHEDULE_HELP, extra: this.checkedBy() }));
     }
     return this.section("Controls", lines);
+  }
+
+  // "By date: 1 Dec to 6 Jan", when In service follows dates.
+  byDate() {
+    const s = this.details.settings;
+    return s.in_service_from ? make("small", { text: `By date: ${showDates(s.in_service_from, s.in_service_until)}` }) : null;
   }
 
   checkedBy() {

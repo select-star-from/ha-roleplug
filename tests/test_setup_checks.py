@@ -7,7 +7,10 @@ from custom_components.roleplug.setup_checks import (
     PLUG_IS_IN_SERVICE_ELSEWHERE,
     check_basics,
     check_power,
+    check_season,
     check_shared_plugs,
+    SEASON_DATE_NOT_EVERY_YEAR,
+    SEASON_NEEDS_BOTH_DATES,
 )
 from custom_components.roleplug.plug_sharing import OtherSwitch
 
@@ -59,3 +62,18 @@ def test_running_or_energy_needs_a_sensor():
 def test_neither_needs_nothing():
     assert check_power(RUNNING_OFF, ENERGY_OFF, None) == {}
     assert check_power(RUNNING_ON, ENERGY_ON, SENSOR) == {}
+
+
+CHRISTMAS_STARTS = "12-01"
+CHRISTMAS_ENDS = "01-06"
+NOT_A_DAY = "02-29"
+
+
+def test_in_service_by_date_needs_both_dates_or_neither():
+    assert check_season(None, None) == {}
+    assert check_season(CHRISTMAS_STARTS, CHRISTMAS_ENDS) == {}
+    assert check_season(CHRISTMAS_STARTS, None) == {"in_service_until": SEASON_NEEDS_BOTH_DATES}
+
+
+def test_in_service_by_date_refuses_a_day_that_doesnt_come_every_year():
+    assert check_season(NOT_A_DAY, CHRISTMAS_ENDS) == {"in_service_from": SEASON_DATE_NOT_EVERY_YEAR}
