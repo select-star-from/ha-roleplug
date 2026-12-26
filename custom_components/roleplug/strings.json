@@ -50,7 +50,7 @@
         },
         "add_extras": {
           "title": "Add a virtual switch · step 3 of 3",
-          "description": "Extras (optional). These can be changed later.\n\n**Running and energy use:** [%key:component::roleplug::config_subentries::virtual_switch::step::power::description%]\n\n[%key:component::roleplug::config_subentries::virtual_switch::step::schedule_switch::description%]\n\n**In service:** every virtual switch also gets an In service switch. [%key:component::roleplug::config_subentries::virtual_switch::step::shared_plugs::data_description::in_service%]",
+          "description": "Extras (optional). These can be changed later.\n\n**Running and energy use:** {running}\n\n{schedule}\n\n**In service:** every virtual switch also gets an In service switch. {in_service}",
           "data": {
             "power_sensor": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data::power_sensor%]",
             "track_running": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data::track_running%]",

@@ -28,11 +28,17 @@ from .settings_keys import (
 )
 from .plug_power_sensors import suggested_power_sensor
 from .setup_checks import check_basics, check_power
+from .shared_texts import shared_texts
 
 SCHEDULE_PLATFORM = ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE]
 
 ADDING_A_NEW_SWITCH = None
 """While adding there is no "this switch" yet, so every saved switch counts as "other"."""
+
+RUNNING_HELP = "step.power.description"
+SCHEDULE_HELP = "step.schedule_switch.description"
+IN_SERVICE_HELP = "step.shared_plugs.data_description.in_service"
+"""The explanations the Extras step shows together."""
 
 class AddSwitchSteps:
     """The Add steps of the virtual switch form (config_flow.py puts it together)."""
@@ -86,6 +92,10 @@ class AddSwitchSteps:
             self.answers.update(user_input)
             if not problems:
                 return self.create_the_switch()
+        name = self.answers[NAME]
+        # What Home Assistant will name it, from the switch's name (no switch exists yet to look up).
+        schedule_entity = f"{SCHEDULE_PLATFORM}.{slugify(name)}_{AUTOMATIC_SCHEDULE}"
+        texts = await shared_texts(self.hass, self.hass.config.language)
         return self.async_show_form(
             step_id="add_extras",
             data_schema=self.add_suggested_values_to_schema(
@@ -93,9 +103,9 @@ class AddSwitchSteps:
             ),
             errors=problems,
             description_placeholders={
-                "name": self.answers[NAME],
-                # What Home Assistant will name it, from the switch's name (no switch exists yet to look up).
-                "schedule_entity": f"{SCHEDULE_PLATFORM}.{slugify(self.answers[NAME])}_{AUTOMATIC_SCHEDULE}",
+                "running": texts[RUNNING_HELP],
+                "schedule": texts[SCHEDULE_HELP].replace("{name}", name).replace("{schedule_entity}", schedule_entity),
+                "in_service": texts[IN_SERVICE_HELP],
             },
         )
 

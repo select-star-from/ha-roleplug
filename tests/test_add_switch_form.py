@@ -88,6 +88,17 @@ async def test_a_plug_already_used_by_another_switch_can_be_shared(hass: HomeAss
     assert result["step_id"] == "add_extras"
 
 
+async def test_the_extras_step_shows_the_shared_explanations(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    result = await start_adding(hass)
+    result = await answer(hass, result, {NAME: PORCH, SHOW_AS: SHOW_AS_LIGHT})
+    result = await answer(hass, result, {PLUGS: [PLUG_A], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON})
+    shown = result["description_placeholders"]
+    assert "power sensor" in shown["running"]
+    assert PORCH in shown["schedule"] and "{" not in shown["schedule"]
+    assert "Unavailable" in shown["in_service"]
+
+
 async def test_running_without_a_sensor_is_refused(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A, PLUG_B)
     result = await add_porch_lights(hass, {**NO_EXTRAS, TRACK_RUNNING: True})
@@ -131,7 +142,7 @@ async def test_extras_step_names_the_schedule_toggle_to_check(hass: HomeAssistan
     result = await start_adding(hass)
     result = await answer(hass, result, {NAME: PORCH, SHOW_AS: SHOW_AS_LIGHT})
     result = await answer(hass, result, {PLUGS: [PLUG_A, PLUG_B], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON})
-    assert result["description_placeholders"]["schedule_entity"] == PORCH_SCHEDULE
+    assert PORCH_SCHEDULE in result["description_placeholders"]["schedule"]
 
 
 async def test_a_switch_can_be_added_before_its_plugs(hass: HomeAssistant):

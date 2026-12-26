@@ -65,6 +65,7 @@ custom_components/roleplug/
   edit_setup_form.py         Reconfigure (Edit setup): a menu of Basics / Plugs / Running and energy use / Schedule switch
   form_sections.py           the fields of each section, shared by Add and Edit
   setup_checks.py            guardrails: name taken, plug used elsewhere, no power sensor   (pure)
+  shared_texts.py            the explanations, read back for forms and page
   other_virtual_switches.py  the other switches' names, plugs and in-service state, for the guardrails
   strings.json*              every label, hint and error message, each written once; the page
                              reads the same explanations. A text used twice refers to the first:

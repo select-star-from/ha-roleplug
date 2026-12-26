@@ -34,7 +34,6 @@ from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry, device_registry
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.translation import async_get_translations
 
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
@@ -49,6 +48,7 @@ from .device_contents import (
 from .node_red import node_red_is_set_up
 from .plug_choices import plug_choices, plugs_on_offer
 from .plug_overview import describe_every_plug
+from .shared_texts import shared_texts
 from .plug_sharing import switches_sharing_plugs, switches_to_take_out_of_service
 from .switch_usage import automations_and_scripts_using
 from .other_virtual_switches import (
@@ -99,11 +99,6 @@ DELETE_SWITCH = f"{DOMAIN}/delete_switch"
 TEXTS = f"{DOMAIN}/texts"
 LIST_PLUGS = f"{DOMAIN}/plugs"
 SET_ASSIGNABLE = f"{DOMAIN}/set_assignable"
-TEXTS_CATEGORY = "config_subentries"
-TEXTS_PREFIX = f"component.{DOMAIN}.{TEXTS_CATEGORY}.{VIRTUAL_SWITCH}."
-"""Translations come keyed like component.roleplug.config_subentries.virtual_switch.step.power.description;
-the page gets them without this prefix: step.power.description."""
-
 ADDING_A_NEW_SWITCH = None
 """While adding there is no "this switch" yet, so every saved switch counts as "other"."""
 
@@ -370,11 +365,7 @@ async def texts(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
     language = message.get("language") or hass.config.language
-    found = await async_get_translations(hass, language, TEXTS_CATEGORY, [DOMAIN])
-    connection.send_result(
-        message["id"],
-        {"texts": {key.removeprefix(TEXTS_PREFIX): text for key, text in found.items() if key.startswith(TEXTS_PREFIX)}},
-    )
+    connection.send_result(message["id"], {"texts": await shared_texts(hass, language)})
 
 
 # ── The Plugs tab ─────────────────────────────────────────────────────────

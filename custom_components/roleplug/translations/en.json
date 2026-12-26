@@ -50,7 +50,7 @@
         },
         "add_extras": {
           "title": "Add a virtual switch · step 3 of 3",
-          "description": "Extras (optional). These can be changed later.\n\n**Running and energy use:** Both read the plug's power sensor, and either one also adds Power: the watts being drawn right now.\n\nThe **Automatic schedule** switch is a condition for automations to check. Turning it off pauses every automation that checks it, while you're away for example, without editing them. Automations that don't check it carry on as normal.\n\nTo make an automation check it:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only passes the message on while it's on.\n\nWhile the schedule is paused, {name} still works by hand, from dashboards and by voice.\n\n**In service:** every virtual switch also gets an In service switch. When In service is off, this virtual switch shows as Unavailable and ignores all commands, so automations and voice commands that use it do nothing. Its setup is kept, and turning In service back on restores everything. Useful for seasonal decorations, and for plugs shared between virtual switches: only one of them can be in service at a time.",
+          "description": "Extras (optional). These can be changed later.\n\n**Running and energy use:** {running}\n\n{schedule}\n\n**In service:** every virtual switch also gets an In service switch. {in_service}",
           "data": {
             "power_sensor": "Power sensor",
             "track_running": "Show when it's running",

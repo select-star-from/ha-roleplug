@@ -4,6 +4,7 @@
   "after_dependencies": [
     "automation",
     "frontend",
+    "hassio",
     "panel_custom",
     "script"
   ],
