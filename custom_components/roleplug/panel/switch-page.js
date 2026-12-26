@@ -202,7 +202,7 @@ export class SwitchPage {
     const why = this.whyNotSwitchable();
     const lines = [
       this.line("On / off", why, this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON), { disabled: Boolean(why) })),
-      this.line("In service", `When off, ${d.name} shows as Unavailable and ignores all commands.`,
+      this.line("In service", "Off: shows as Unavailable and ignores all commands.",
         this.slider(inService, "In service", () => (inService ? this.turn(d.in_service_entity_id, false) : this.askToPutInService())),
         { help: IN_SERVICE_HELP }),
     ];
@@ -210,7 +210,7 @@ export class SwitchPage {
     const schedule = d.entities.automatic_schedule;
     if (schedule) {
       const scheduleOn = this.state(schedule) === STATE_ON;
-      lines.push(this.line("Automatic schedule", `A condition automations can check before switching ${d.name}.`,
+      lines.push(this.line("Automatic schedule", "Off: pauses the automations that check this switch.",
         this.slider(scheduleOn, "Automatic schedule", () => this.turn(schedule, !scheduleOn)),
         { help: SCHEDULE_HELP, extra: this.checkedBy() }));
     }
@@ -219,7 +219,7 @@ export class SwitchPage {
 
   checkedBy() {
     const checks = this.details.schedule_checked_by;
-    if (!checks.length) return make("small", { text: "Not checked by any automation yet." });
+    if (!checks.length) return make("small", { text: "Checked by: none yet" });
     return make("small", {}, [document.createTextNode("Checked by: "), ...checks.flatMap((item, index) => [
       index ? document.createTextNode(", ") : null, this.link(item),
     ]).filter(Boolean)]);
