@@ -24,7 +24,7 @@
  */
 
 import { GuidedAdd, answersFrom } from "./add-switch.js";
-import { goTo, make } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, make } from "./page-parts.js";
 import { SHOW_AS_LIGHT, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
@@ -341,7 +341,7 @@ export class SwitchPage {
           this.link(item), make("small", { text: item.kind === "script" ? "Script" : "Automation" }),
         ])))]
       : [make("p", { className: "hint", text: `No Home Assistant automations or scripts use ${d.name} yet.` })];
-    if (d.node_red) parts.push(make("p", { className: "hint small", text: "Node-RED flows can't be shown." }));
+    if (d.node_red) parts.push(make("p", { className: "hint small", text: NODE_RED_NOTE }));
     return this.section("Used by", parts);
   }
 

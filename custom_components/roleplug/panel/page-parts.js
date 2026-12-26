@@ -28,6 +28,9 @@ export function goTo(path) {
   window.dispatchEvent(new CustomEvent("location-changed"));
 }
 
+// Said wherever automations and scripts are listed and Node-RED is set up: its flows live inside Node-RED.
+export const NODE_RED_NOTE = "Node-RED flows can't be shown.";
+
 export const STYLE = `
   :host { display: block; min-height: 100vh; background: var(--primary-background-color);
           color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, inherit); }
@@ -136,7 +139,7 @@ export const STYLE = `
                   border-radius: 8px; padding: 0 12px; height: 32px; font-size: 14px; }
   button.filter.chosen { background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.15); border-color: transparent; }
   .plug-table { font-size: 14px; }
-  .plug-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(180px, 1.6fr) minmax(170px, 1.2fr) 96px;
+  .plug-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(200px, 2fr) 140px 96px;
               gap: 16px; align-items: center; padding: 8px 16px; min-height: 56px; border-top: 1px solid var(--divider-color); }
   .plug-row.headings { border-top: 0; min-height: 0; padding-top: 12px; padding-bottom: 12px;
                        font-weight: 500; color: var(--secondary-text-color); }
@@ -148,7 +151,7 @@ export const STYLE = `
   .two-lines { display: flex; flex-direction: column; min-width: 0; }
   .primary { display: flex; align-items: center; gap: 8px; color: var(--primary-text-color); }
   .secondary { color: var(--secondary-text-color); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
-  .chip.small-chip { padding: 1px 8px; font-size: 12px; }
+  .secondary .needed { color: var(--error-color, #db4437); }
   .stack { display: flex; flex-direction: column; gap: 4px; }
   .switch-link { display: flex; align-items: center; gap: 8px; color: var(--primary-text-color); text-decoration: none; min-height: 28px; }
   .switch-link ha-icon { --mdc-icon-size: 20px; }
@@ -165,7 +168,9 @@ export const STYLE = `
   .direct-heading .primary { font-weight: 500; }
   .use-link { display: flex; align-items: center; gap: 12px; min-height: 36px; color: var(--primary-color); text-decoration: none; }
   .use-link ha-icon { --mdc-icon-size: 20px; }
+  .plug-table.no-direct .plug-row { grid-template-columns: minmax(220px, 2fr) minmax(200px, 2fr) 96px; }
   .column-help { margin: 0 16px 8px; font-size: 14px; }
+  .table-note { margin: 0; padding: 12px 16px; border-top: 1px solid var(--divider-color); }
   @media (max-width: 760px) {
     /* Plug and toggle side by side; what it's assigned to and the warning beneath, lined up with the name. */
     .plug-row { grid-template-columns: 1fr auto; grid-template-areas: "plug toggle" "assigned assigned" "direct direct"; row-gap: 4px; }

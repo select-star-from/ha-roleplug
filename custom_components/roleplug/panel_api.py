@@ -14,7 +14,8 @@ WHAT THIS DOES
         them (strings.json), so the page never repeats them in its own words.
     "roleplug/update_switch": save changes made on a switch's page, after the same checks.
         Show as can't change: it decides the entity id.
-    "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py).
+    "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py), and
+        whether Node-RED is set up.
     "roleplug/set_assignable": whether a plug is offered when choosing plugs (plug_choices.py).
     Admins only, like the page itself.
 READS
@@ -374,7 +375,7 @@ async def texts(
 def list_plugs(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
-    connection.send_result(message["id"], {"plugs": describe_every_plug(hass)})
+    connection.send_result(message["id"], {"plugs": describe_every_plug(hass), "node_red": node_red_is_set_up(hass)})
 
 
 @websocket_api.websocket_command(

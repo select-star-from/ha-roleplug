@@ -10,6 +10,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.roleplug.panel_api import ADD_CHOICES, LIST_PLUGS, SET_ASSIGNABLE
 from custom_components.roleplug.plug_choices import STORE_KEY
@@ -126,6 +127,15 @@ async def test_lists_the_automations_and_scripts_that_switch_a_plug_directly(has
     plugs = await ask_for_plugs(hass, hass_ws_client)
     assert [item["entity_id"] for item in plugs[PLUG_A]["used_by"]] == ["automation.plug_a_in_the_morning", "script.all_off"]
     assert plugs[PLUG_B]["used_by"] == []
+
+
+async def test_says_whether_node_red_is_set_up(hass: HomeAssistant, hass_ws_client):
+    """Plugs switched from Node-RED can't be listed, so the page says so when it's there."""
+    await start_web_server(hass)
+    await install_roleplug(hass)
+    assert (await ask(hass, hass_ws_client, LIST_PLUGS))["result"]["node_red"] is False
+    MockConfigEntry(domain="nodered").add_to_hass(hass)
+    assert (await ask(hass, hass_ws_client, LIST_PLUGS))["result"]["node_red"] is True
 
 
 # ── Assignable ────────────────────────────────────────────────────────────

@@ -3,22 +3,25 @@
  *
  * WHAT THIS DOES
  *     One row per plug: its icon, name (a link to its device page) and entity ID; Unavailable when it's
- *     offline; the virtual switches it's assigned to, one per line; whether
- *     automations or scripts switch it directly; and whether it's assignable.
+ *     offline (red when a virtual switch depends on it); the virtual switches it's assigned to, one
+ *     per line; whether automations or scripts switch it directly (a column shown only when any do);
+ *     and whether it's assignable.
  *         Switched directly   an automation or script that names the plug itself
  *                             goes around its virtual switch: In service doesn't
  *                             stop it. Flagged ⚠; the row opens to list them.
  *         Assignable          whether the plug is offered when choosing plugs for a
  *                             virtual switch. Turning it off never takes a plug away
  *                             from a switch it's already assigned to.
- *     Search, and filters: All, Not assigned, Switched directly, Not assignable.
+ *     Search, and filters: Assignable (first shown), Not assigned, Switched directly, Not assignable, All.
+ *     A plug changed with its toggle stays in view until the filter changes, so rows don't jump away.
+ *     When Node-RED is set up, says its flows can't be shown.
  * READS
  *     "roleplug/plugs" (panel_api.py); live states from Home Assistant.
  * WRITES
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { goTo, make } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, make } from "./page-parts.js";
 
 const LIST_PLUGS = "roleplug/plugs";
 const SET_ASSIGNABLE = "roleplug/set_assignable";
@@ -35,19 +38,23 @@ const SCRIPT_ICON = "mdi:script-text";
 const SCRIPT = "script";
 
 const FILTERS = {
-  all: { label: "All", keep: () => true },
+  assignable: { label: "Assignable", keep: (plug) => plug.assignable },
   unassigned: { label: "Not assigned", keep: (plug) => plug.switches.length === 0 },
   direct: { label: "Switched directly", keep: (plug) => plug.used_by.length > 0 },
   hidden: { label: "Not assignable", keep: (plug) => !plug.assignable },
+  all: { label: "All", keep: () => true },
 };
+const FIRST_FILTER = "assignable";
 
 export class PlugList {
   constructor(hass) {
     this.hass = hass;
     this.plugs = null; // null until the list arrives
+    this.nodeRed = false;
+    this.justChanged = new Set(); // toggled since the filter was chosen: kept in view
     this.problem = null;
     this.saveProblem = "";
-    this.filter = "all";
+    this.filter = FIRST_FILTER;
     this.words = "";
     this.open = new Set();
     this.explaining = false;
@@ -73,7 +80,7 @@ export class PlugList {
   async load() {
     this.draw();
     try {
-      this.plugs = (await this.hass.callWS({ type: LIST_PLUGS })).plugs;
+      ({ plugs: this.plugs, node_red: this.nodeRed } = await this.hass.callWS({ type: LIST_PLUGS }));
       this.problem = null;
     } catch (error) {
       this.problem = error.message || String(error);
@@ -87,32 +94,36 @@ export class PlugList {
     this.list.replaceChildren();
     if (this.problem) return this.list.append(make("p", { className: "message", text: `Couldn't load your plugs: ${this.problem}` }));
     if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
-    const shown = this.plugs.filter(FILTERS[this.filter].keep).filter((plug) =>
+    const anyDirect = this.plugs.some((plug) => plug.used_by.length > 0);
+    this.list.classList.toggle("no-direct", !anyDirect);
+    const shown = this.plugs.filter((plug) => FILTERS[this.filter].keep(plug) || this.justChanged.has(plug.entity_id)).filter((plug) =>
       !this.words || `${plug.name} ${plug.entity_id}`.toLowerCase().includes(this.words));
     if (this.saveProblem) this.list.append(make("p", { className: "problem message", text: this.saveProblem, attributes: { role: "alert" } }));
-    this.list.append(this.headings());
+    this.list.append(this.headings(anyDirect));
     if (this.explaining) this.list.append(make("div", { className: "explain column-help" }, [
       make("p", { text: "Assignable plugs are offered when choosing plugs for a virtual switch. Turning this off doesn't take the plug away from a switch it's already assigned to." }),
     ]));
-    if (shown.length === 0) return this.list.append(make("p", { className: "message", text: "No plugs match." }));
-    for (const plug of shown) this.list.append(this.drawRow(plug));
+    if (shown.length === 0) this.list.append(make("p", { className: "message", text: "No plugs match." }));
+    for (const plug of shown) this.list.append(this.drawRow(plug, anyDirect));
+    if (this.nodeRed) this.list.append(make("p", { className: "table-note secondary", text: NODE_RED_NOTE }));
   }
 
   drawFilters() {
     const counts = this.plugs ? Object.fromEntries(Object.entries(FILTERS).map(([key, f]) => [key, this.plugs.filter(f.keep).length])) : {};
-    this.filters.replaceChildren(...Object.entries(FILTERS).map(([key, f]) => make("button", {
+    const offered = Object.entries(FILTERS).filter(([key]) => key !== "direct" || counts.direct);
+    this.filters.replaceChildren(...offered.map(([key, f]) => make("button", {
       className: `filter ${key === this.filter ? "chosen" : ""}`,
       text: key in counts ? `${f.label} (${counts[key]})` : f.label,
       attributes: { type: "button", role: "radio", "aria-checked": String(key === this.filter) },
-      on: { click: () => { this.filter = key; this.draw(); } },
+      on: { click: () => { this.filter = key; this.justChanged.clear(); this.draw(); } },
     })));
   }
 
-  headings() {
+  headings(anyDirect) {
     return make("div", { className: "plug-row headings", attributes: { "aria-hidden": "true" } }, [
       make("span", { text: "Plug" }),
       make("span", { text: "Assigned to" }),
-      make("span", { text: "Switched directly" }),
+      anyDirect ? make("span", { text: "Switched directly" }) : null,
       make("span", { className: "with-info" }, [
         document.createTextNode("Assignable"),
         make("button", { className: "info", text: "ⓘ", attributes: { type: "button", "aria-label": "About Assignable", "aria-expanded": String(this.explaining) },
@@ -121,7 +132,7 @@ export class PlugList {
     ]);
   }
 
-  drawRow(plug) {
+  drawRow(plug, anyDirect) {
     const expandable = plug.used_by.length > 0;
     const isOpen = expandable && this.open.has(plug.entity_id);
     const toggleOpen = () => {
@@ -134,7 +145,7 @@ export class PlugList {
     }, [
       this.plugCell(plug),
       this.assignedTo(plug),
-      make("span", { className: `c-direct ${expandable ? "" : "empty-cell"}` }, [expandable ? make("button", {
+      !anyDirect ? null : make("span", { className: `c-direct ${expandable ? "" : "empty-cell"}` }, [expandable ? make("button", {
         className: "warn-pill",
         attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": `${countOf(plug.used_by)} switch ${plug.name} directly. ${isOpen ? "Hide" : "Show"} them` },
         on: { click: toggleOpen },
@@ -154,9 +165,10 @@ export class PlugList {
     return make("span", { className: "c-plug cell-with-icon" }, [
       icon,
       make("span", { className: "two-lines" }, [
-        make("span", { className: "primary" }, [this.plugName(plug),
-          offline ? make("span", { className: "chip problem small-chip", text: "Unavailable" }) : null]),
-        make("span", { className: "secondary", text: plug.entity_id }),
+        make("span", { className: "primary" }, [this.plugName(plug)]),
+        make("span", { className: "secondary" }, [document.createTextNode(plug.entity_id),
+          // Red when a virtual switch depends on it; otherwise just a fact.
+          offline ? make("span", { className: plug.switches.length ? "needed" : "", text: " · Unavailable" }) : null]),
       ]),
     ]);
   }
@@ -214,6 +226,7 @@ export class PlugList {
 
   async setAssignable(plug, assignable) {
     plug.assignable = assignable;
+    this.justChanged.add(plug.entity_id);
     this.saveProblem = "";
     this.draw();
     try {
