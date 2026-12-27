@@ -22,7 +22,8 @@ from custom_components.roleplug.settings_keys import (
     NAME,
     OLD_POWER_MONITORING,
     PLUGS,
-    POWER_SENSOR,
+    OLD_POWER_SENSOR,
+    POWER_SENSORS,
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCH,
@@ -102,7 +103,7 @@ async def test_a_switch_saved_with_power_monitoring_keeps_running_and_energy(has
     await add_fake_plugs(hass, PLUG_A)
     old_dehumidifier = ConfigSubentry(
         data=MappingProxyType(
-            {NAME: DEHUMIDIFIER, PLUGS: [PLUG_A], OLD_POWER_MONITORING: True, POWER_SENSOR: FAKE_POWER_SENSOR}
+            {NAME: DEHUMIDIFIER, PLUGS: [PLUG_A], OLD_POWER_MONITORING: True, OLD_POWER_SENSOR: FAKE_POWER_SENSOR}
         ),
         subentry_type=VIRTUAL_SWITCH,
         title=DEHUMIDIFIER,
@@ -126,5 +127,41 @@ async def test_a_switch_saved_with_power_monitoring_keeps_running_and_energy(has
     assert settings[TRACK_RUNNING] is True
     assert settings[TRACK_ENERGY] is True
     assert OLD_POWER_MONITORING not in settings
+    assert settings[POWER_SENSORS] == [FAKE_POWER_SENSOR]
     assert hass.states.get(DEHUMIDIFIER_RUNNING) is not None
     assert hass.states.get(DEHUMIDIFIER_ENERGY) is not None
+
+
+BEFORE_POWER_SENSORS_WERE_LISTED = 2
+
+
+async def test_a_switch_saved_with_one_power_sensor_keeps_it(hass: HomeAssistant):
+    """Updating RolePlug turns the single power sensor into a list of one; nothing to redo."""
+    await add_fake_plugs(hass, PLUG_A)
+    old_dehumidifier = ConfigSubentry(
+        data=MappingProxyType(
+            {NAME: DEHUMIDIFIER, PLUGS: [PLUG_A], TRACK_RUNNING: True, TRACK_ENERGY: False,
+             OLD_POWER_SENSOR: FAKE_POWER_SENSOR}
+        ),
+        subentry_type=VIRTUAL_SWITCH,
+        title=DEHUMIDIFIER,
+        unique_id=None,
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=INTEGRATION_TITLE,
+        version=ENTRY_VERSION,
+        minor_version=BEFORE_POWER_SENSORS_WERE_LISTED,
+        data={},
+        subentries_data=[old_dehumidifier.as_dict()],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.minor_version == ENTRY_MINOR_VERSION
+    (switch_id,) = entry.subentries
+    settings = settings_of(hass, switch_id)
+    assert settings[POWER_SENSORS] == [FAKE_POWER_SENSOR]
+    assert OLD_POWER_SENSOR not in settings
+    assert hass.states.get(DEHUMIDIFIER_RUNNING) is not None

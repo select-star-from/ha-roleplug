@@ -20,13 +20,13 @@ from .settings_keys import (
     DEFAULT_SETTINGS,
     NAME,
     PLUGS,
-    POWER_SENSOR,
+    POWER_SENSORS,
     SHOW_AS,
     SHOW_AS_SWITCH,
     TRACK_ENERGY,
     TRACK_RUNNING,
 )
-from .plug_power_sensors import suggested_power_sensor
+from .plug_power_sensors import suggested_power_sensors
 from .setup_checks import check_basics, check_power
 from .shared_texts import shared_texts
 
@@ -87,7 +87,7 @@ class AddSwitchSteps:
         problems: dict[str, str] = {}
         if user_input is not None:
             problems = check_power(
-                user_input[TRACK_RUNNING], user_input[TRACK_ENERGY], user_input.get(POWER_SENSOR)
+                user_input[TRACK_RUNNING], user_input[TRACK_ENERGY], user_input.get(POWER_SENSORS)
             )
             self.answers.update(user_input)
             if not problems:
@@ -99,7 +99,7 @@ class AddSwitchSteps:
         return self.async_show_form(
             step_id="add_extras",
             data_schema=self.add_suggested_values_to_schema(
-                extras_section(), {**suggested_power_sensor(self.hass, self.answers[PLUGS]), **self.answers}
+                extras_section(), {**suggested_power_sensors(self.hass, self.answers[PLUGS]), **self.answers}
             ),
             errors=problems,
             description_placeholders={

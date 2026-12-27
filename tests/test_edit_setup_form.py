@@ -10,9 +10,10 @@ from custom_components.roleplug.settings_keys import (
     ICON,
     NAME,
     PLUGS,
-    POWER_SENSOR,
+    POWER_SENSORS,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ANY_PLUG_IS_ON,
+    TRACK_ENERGY,
 )
 
 from .fake_plugs import PLUG_A, PLUG_B, PLUG_C, add_fake_plugs
@@ -130,7 +131,26 @@ async def test_power_section_suggests_the_plugs_own_power_sensor(hass: HomeAssis
     plug, power_sensor, _energy_sensor = register_plug_with_sensors(hass, "plug_d")
     dehumidifier = await create_switch(hass, DEHUMIDIFIER, [plug])
     result = await open_section(hass, dehumidifier, "power")
-    assert suggested_value(result, POWER_SENSOR) == power_sensor
+    assert suggested_value(result, POWER_SENSORS) == [power_sensor]
+
+
+async def test_power_summary_lists_every_sensor(hass: HomeAssistant):
+    first_plug, first_sensor, _first_energy = register_plug_with_sensors(hass, "plug_d")
+    second_plug, second_sensor, _second_energy = register_plug_with_sensors(hass, "plug_e")
+    dehumidifier = await create_switch(
+        hass, DEHUMIDIFIER, [first_plug, second_plug],
+        **{TRACK_ENERGY: True, POWER_SENSORS: [first_sensor, second_sensor]},
+    )
+    result = await open_edit_setup(hass, dehumidifier)
+    assert f"{first_sensor}, {second_sensor}" in result["description_placeholders"]["power"]
+
+
+async def test_power_section_suggests_every_plugs_own_power_sensor(hass: HomeAssistant):
+    first_plug, first_sensor, _first_energy = register_plug_with_sensors(hass, "plug_d")
+    second_plug, second_sensor, _second_energy = register_plug_with_sensors(hass, "plug_e")
+    dehumidifier = await create_switch(hass, DEHUMIDIFIER, [first_plug, second_plug])
+    result = await open_section(hass, dehumidifier, "power")
+    assert suggested_value(result, POWER_SENSORS) == [first_sensor, second_sensor]
 
 
 PORCH_SCHEDULE = "switch.porch_lights_automatic_schedule"

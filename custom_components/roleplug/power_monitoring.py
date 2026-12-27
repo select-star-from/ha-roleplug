@@ -6,6 +6,8 @@ WHAT THIS DOES
     drops, or the reading is lost.
     EnergyTotal: adds up power over time into kilowatt-hours. The total belongs
     to the virtual switch, so swapping the plug or the sensor doesn't reset it.
+    add_up_watts: several power sensors make one reading. A sensor with no reading
+    counts as nothing, so one offline plug doesn't stop the readings from the rest.
 READS
     Watt readings with the time they arrived (seconds, any steady clock).
 WRITES
@@ -24,6 +26,12 @@ def read_watts(sensor_state: str | float | None) -> float | None:
         return float(sensor_state)
     except (TypeError, ValueError):
         return None
+
+
+def add_up_watts(readings: list[float | None]) -> float | None:
+    """The total of the sensors that have a reading. "No reading" only if none of them has one."""
+    known = [watts for watts in readings if watts is not None]
+    return sum(known) if known else None
 
 
 class RunningRule:

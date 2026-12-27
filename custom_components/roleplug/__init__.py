@@ -32,7 +32,7 @@ from .plug_choices import load_plug_choices, plug_choices
 from .season_watch import changes_made, follow_season_dates, load_changes_made
 from .put_in_service_action import register_put_in_service_action
 from .settings_keys import DOMAIN, VIRTUAL_SWITCH
-from .settings_upgrades import split_power_monitoring
+from .settings_upgrades import upgrade_settings
 from .virtual_switch import VirtualSwitch
 
 PLATFORMS = [Platform.SWITCH, Platform.LIGHT, Platform.BINARY_SENSOR, Platform.SENSOR]
@@ -75,7 +75,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.minor_version < ENTRY_MINOR_VERSION:
         for saved in list(entry.subentries.values()):
             hass.config_entries.async_update_subentry(
-                entry, saved, data=split_power_monitoring(dict(saved.data))
+                entry, saved, data=upgrade_settings(dict(saved.data))
             )
         hass.config_entries.async_update_entry(entry, minor_version=ENTRY_MINOR_VERSION)
     return True

@@ -12,7 +12,7 @@ WRITES
 
 from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
 from .season_dates import month_and_day
-from .settings_keys import IN_SERVICE_FROM, IN_SERVICE_UNTIL, NAME, PLUGS, POWER_SENSOR
+from .settings_keys import IN_SERVICE_FROM, IN_SERVICE_UNTIL, NAME, PLUGS, POWER_SENSORS
 
 # Problem names. Each one has a message in strings.json under "error".
 NAME_IS_EMPTY = "name_is_empty"
@@ -43,10 +43,10 @@ def check_shared_plugs(
     return {}
 
 
-def check_power(track_running: bool, track_energy: bool, power_sensor: str | None) -> dict[str, str]:
-    """Running and energy use both come from a power sensor, so either one needs it chosen."""
-    if (track_running or track_energy) and not power_sensor:
-        return {POWER_SENSOR: NO_POWER_SENSOR_CHOSEN}
+def check_power(track_running: bool, track_energy: bool, power_sensors: list[str] | None) -> dict[str, str]:
+    """Running and energy use both come from power sensors, so either one needs at least one chosen."""
+    if (track_running or track_energy) and not power_sensors:
+        return {POWER_SENSORS: NO_POWER_SENSOR_CHOSEN}
     return {}
 
 

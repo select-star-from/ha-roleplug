@@ -3,7 +3,8 @@
 WHAT THIS DOES
     Plugs change   -> plug_tracking tells us -> switch_state decides -> entities update.
     Switch pressed -> switch_state lists the online plugs -> plug_commands switches them.
-    Power changes  -> power_monitoring decides "running" and adds up energy -> entities update.
+    Power changes  -> power_monitoring adds up the sensors, decides "running" and adds up energy
+                      -> entities update.
     It holds the state every entity on the device shows, so they always agree.
 READS
     The saved settings (its sub-entry of the RolePlug entry), plug and power sensor states.
@@ -27,13 +28,13 @@ from .plug_sharing import (
     switches_to_take_out_of_service,
 )
 from .plug_tracking import follow_state_changes, read_state_now
-from .power_monitoring import EnergyTotal, RunningRule, read_watts
+from .power_monitoring import EnergyTotal, RunningRule, add_up_watts, read_watts
 from .settings_keys import (
     DEFAULT_SETTINGS,
     DOMAIN,
     NAME,
     PLUGS,
-    POWER_SENSOR,
+    POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SHOWS_ON_WHEN,
@@ -67,9 +68,12 @@ class VirtualSwitch:
         self.automatic_schedule_on = True
 
         self.uses_power: bool = bool(self.settings[TRACK_RUNNING] or self.settings[TRACK_ENERGY])
-        """Running and Energy both follow the power sensor."""
-        self.power_sensor: str | None = self.settings.get(POWER_SENSOR)
+        """Running and Energy both follow the power sensors."""
+        self.power_sensors: list[str] = list(self.settings.get(POWER_SENSORS) or [])
+        self.sensor_watts: dict[str, float | None] = {sensor: None for sensor in self.power_sensors}
+        """Each power sensor's latest reading; None while it has none."""
         self.watts: float | None = None
+        """All the power sensors added together (power_monitoring.add_up_watts)."""
         self.running_rule = RunningRule(
             running_above_watts=float(self.settings[RUNNING_ABOVE_WATTS]),
             running_for_seconds=float(self.settings[RUNNING_FOR_SECONDS]),
@@ -94,16 +98,18 @@ class VirtualSwitch:
 
     # ── Start and stop ────────────────────────────────────────────────────
     def start(self) -> Callable[[], None]:
-        """Read every plug and the power sensor now, then follow them. Returns a stop function."""
+        """Read every plug and power sensor now, then follow them. Returns a stop function."""
         for plug in self.plugs:
             self.plug_states[plug] = read_state_now(self.hass, plug)
         stop_following_plugs = follow_state_changes(self.hass, self.plugs, self._plug_changed)
 
         stop_following_power: Callable[[], None] | None = None
-        if self.uses_power and self.power_sensor:
-            self._power_changed(self.power_sensor, read_state_now(self.hass, self.power_sensor))
+        if self.uses_power and self.power_sensors:
+            for sensor in self.power_sensors:
+                self.sensor_watts[sensor] = read_watts(read_state_now(self.hass, sensor))
+            self._power_total_changed()
             stop_following_power = follow_state_changes(
-                self.hass, [self.power_sensor], self._power_changed
+                self.hass, self.power_sensors, self._power_changed
             )
 
         def stop() -> None:
@@ -114,16 +120,20 @@ class VirtualSwitch:
 
         return stop
 
-    # ── Listening to the plugs and the power sensor ───────────────────────
+    # ── Listening to the plugs and the power sensors ──────────────────────
     @callback
     def _plug_changed(self, plug: str, new_state: str | None) -> None:
         self.plug_states[plug] = new_state
         self._refresh_entities()
 
     @callback
-    def _power_changed(self, _sensor: str, new_state: str | None) -> None:
+    def _power_changed(self, sensor: str, new_state: str | None) -> None:
+        self.sensor_watts[sensor] = read_watts(new_state)
+        self._power_total_changed()
+
+    def _power_total_changed(self) -> None:
         now = read_clock()
-        self.watts = read_watts(new_state)
+        self.watts = add_up_watts(list(self.sensor_watts.values()))
         self.running_rule.new_reading(self.watts, now)
         self.energy.new_reading(self.watts, now)
         self._recheck_running_later(now)

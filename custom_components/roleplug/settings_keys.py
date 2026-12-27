@@ -37,8 +37,10 @@ SWITCHABLE_PLUG_DOMAINS = ["switch", "light", "fan", "input_boolean"]
 """Kinds of entity that can sit behind a virtual switch: all turn on and off the same way."""
 
 # ── Power: running and energy use ─────────────────────────────────────────
-POWER_SENSOR = "power_sensor"
-"""Where both readings come from: the plug's own power sensor, in watts."""
+POWER_SENSORS = "power_sensors"
+"""Where both readings come from: the plugs' own power sensors, in watts, added together."""
+OLD_POWER_SENSOR = "power_sensor"
+"""Before several could be added together, there was one. settings_upgrades.py converts it."""
 TRACK_RUNNING = "track_running"
 """Show when it's running: actually working, not just switched on. Adds Running and Power."""
 TRACK_ENERGY = "track_energy"

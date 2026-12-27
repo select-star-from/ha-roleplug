@@ -9,7 +9,7 @@ from custom_components.roleplug.settings_keys import (
     PLUGS,
     TRACK_ENERGY,
     TRACK_RUNNING,
-    POWER_SENSOR,
+    POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH,
@@ -103,19 +103,19 @@ async def test_running_without_a_sensor_is_refused(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A, PLUG_B)
     result = await add_porch_lights(hass, {**NO_EXTRAS, TRACK_RUNNING: True})
     assert result["step_id"] == "add_extras"
-    assert result["errors"] == {POWER_SENSOR: "no_power_sensor_chosen"}
+    assert result["errors"] == {POWER_SENSORS: "no_power_sensor_chosen"}
 
 
 async def test_energy_without_a_sensor_is_refused(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A, PLUG_B)
     result = await add_porch_lights(hass, {**NO_EXTRAS, TRACK_ENERGY: True})
-    assert result["errors"] == {POWER_SENSOR: "no_power_sensor_chosen"}
+    assert result["errors"] == {POWER_SENSORS: "no_power_sensor_chosen"}
 
 
 async def test_running_and_energy_add_running_power_and_energy(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A, PLUG_B)
     await add_porch_lights(
-        hass, {**NO_EXTRAS, TRACK_RUNNING: True, TRACK_ENERGY: True, POWER_SENSOR: FAKE_POWER_SENSOR}
+        hass, {**NO_EXTRAS, TRACK_RUNNING: True, TRACK_ENERGY: True, POWER_SENSORS: [FAKE_POWER_SENSOR]}
     )
     await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.porch_lights_running") is not None

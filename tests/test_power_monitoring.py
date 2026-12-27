@@ -5,6 +5,7 @@ import pytest
 from custom_components.roleplug.power_monitoring import (
     EnergyTotal,
     RunningRule,
+    add_up_watts,
     read_watts,
 )
 
@@ -71,6 +72,25 @@ def test_any_power_sensor_can_drive_running():
     assert read_watts("123.4") == pytest.approx(123.4)
     assert read_watts("unavailable") is None
     assert read_watts(None) is None
+
+
+PLUG_ONE_WATTS = 100
+PLUG_TWO_WATTS = 50
+NO_READING = None
+
+
+def test_several_sensors_add_up():
+    assert add_up_watts([PLUG_ONE_WATTS, PLUG_TWO_WATTS]) == PLUG_ONE_WATTS + PLUG_TWO_WATTS
+
+
+def test_a_sensor_with_no_reading_counts_as_nothing_while_the_others_report():
+    """One plug offline doesn't stop the readings from the rest."""
+    assert add_up_watts([PLUG_ONE_WATTS, NO_READING]) == PLUG_ONE_WATTS
+
+
+def test_no_sensor_reporting_is_no_reading():
+    assert add_up_watts([NO_READING, NO_READING]) is None
+    assert add_up_watts([]) is None
 
 
 def test_energy_adds_up_power_over_time():

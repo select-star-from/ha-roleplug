@@ -65,10 +65,10 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
   ];
   if (!withoutPlugs) rows.push(row("Plugs", a.plugs.length ? a.plugs.map(look.friendlyName).join(", ") : "None yet", "plugs"));
   if (a.plugs.length > ONE_PLUG) rows.push(row("Counts as on", a.showsOnWhen === SHOWS_ON_WHEN_ALL ? "When every plug is on" : "When any plug is on", "onWhen"));
-  if (a.powerSensor) {
+  if (a.powerSensors.length) {
     if (a.kind !== LIGHTS || a.trackRunning) rows.push(row("Running", a.trackRunning ? `Shown: above ${a.aboveWatts} W for ${a.forSeconds} s` : "Not shown", "running"));
     rows.push(row("Energy use", a.trackEnergy ? "Tracked" : "Not tracked", "energy"));
-    rows.push(row("Power readings", look.friendlyName(a.powerSensor), "pickSensor"));
+    rows.push(row("Power readings", a.powerSensors.map(look.friendlyName).join(", "), "pickSensor"));
   } else {
     rows.push(row(a.kind === LIGHTS ? "Energy use" : "Running and energy", "Not available", "pickSensor", noPowerReason(a.plugs, look.friendlyName)));
   }

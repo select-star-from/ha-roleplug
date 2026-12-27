@@ -48,7 +48,7 @@ from .settings_keys import (
     IN_SERVICE_UNTIL,
     NAME,
     PLUGS,
-    POWER_SENSOR,
+    POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH,
@@ -57,7 +57,7 @@ from .settings_keys import (
     TRACK_ENERGY,
     TRACK_RUNNING,
 )
-from .plug_power_sensors import suggested_power_sensor
+from .plug_power_sensors import suggested_power_sensors
 from .season_dates import month_and_day
 from .setup_checks import check_basics, check_power, check_season_answer, check_shared_plugs
 
@@ -91,13 +91,14 @@ SUMMARY_SEPARATOR = ", "
 ON_WHEN_ALL_ARE_ON = " (on when all are on)"
 ON_WHEN_ANY_IS_ON = " (on when any is on)"
 NO_SENSOR_YET = "no sensor yet"
+SENSOR_SEPARATOR = ", "
 POWER_OFF = "off"
 SCHEDULE_SWITCH_ADDED = "added"
 SCHEDULE_PLATFORM = ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE]
 RUNNING_SUMMARY = "running above {watts:g} W for {seconds:g} s"
 ENERGY_SUMMARY = "energy use"
 AND = " and "
-FROM_SENSOR = ", from {sensor}"
+FROM_SENSORS = ", from {sensors}"
 SEASON_SUMMARY = "{starts} to {ends}"
 SEASON_FROM_ONLY = "from {starts}"
 SEASON_UNTIL_ONLY = "until {ends}"
@@ -201,7 +202,8 @@ class EditSetupSteps:
 
     @staticmethod
     def power_summary(settings: dict[str, Any]) -> str:
-        """"running above 20 W for 5 s and energy use, from sensor.plug_04_power", or "off"."""
+        """"running above 20 W for 5 s and energy use, from sensor.plug_04_power, sensor.plug_05_power",
+        or "off"."""
         tracked = []
         if settings[TRACK_RUNNING]:
             tracked.append(
@@ -213,8 +215,8 @@ class EditSetupSteps:
             tracked.append(ENERGY_SUMMARY)
         if not tracked:
             return POWER_OFF
-        sensor = settings.get(POWER_SENSOR) or NO_SENSOR_YET
-        return AND.join(tracked) + FROM_SENSOR.format(sensor=sensor)
+        sensors = SENSOR_SEPARATOR.join(settings.get(POWER_SENSORS) or []) or NO_SENSOR_YET
+        return AND.join(tracked) + FROM_SENSORS.format(sensors=sensors)
 
     # ── The sections ──────────────────────────────────────────────────────
     async def async_step_basics(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -295,11 +297,11 @@ class EditSetupSteps:
         problems: dict[str, str] = {}
         if user_input is not None:
             problems = check_power(
-                user_input[TRACK_RUNNING], user_input[TRACK_ENERGY], user_input.get(POWER_SENSOR)
+                user_input[TRACK_RUNNING], user_input[TRACK_ENERGY], user_input.get(POWER_SENSORS)
             )
             if not problems:
                 return self.save(user_input)
-        shown_values = {**suggested_power_sensor(self.hass, self.current[PLUGS]), **self.current, **(user_input or {})}
+        shown_values = {**suggested_power_sensors(self.hass, self.current[PLUGS]), **self.current, **(user_input or {})}
         return self.async_show_form(
             step_id="power",
             data_schema=self.add_suggested_values_to_schema(power_section(), shown_values),
@@ -393,11 +395,11 @@ class EditSetupSteps:
         """Keep every other setting; replace only this section's. The name is also the title
         shown on RolePlug's page. Saving nothing new restarts nothing.
 
-        An optional field left empty is missing from the form's answer, so clear it explicitly
-        (e.g. removing the power sensor, or the area)."""
+        An optional field left empty is missing from the form's answer (or, for a list, empty),
+        so clear it explicitly (e.g. removing every power sensor, or the area)."""
         new_settings = {**self.current, **changed}
-        for optional_key in (AREA, ICON, POWER_SENSOR):
-            if optional_key in self.section_fields(changed) and optional_key not in changed:
+        for optional_key in (AREA, ICON, POWER_SENSORS):
+            if optional_key in self.section_fields(changed) and not changed.get(optional_key):
                 new_settings.pop(optional_key, None)
         return self.async_update_and_abort(
             self._get_entry(), self.subentry, title=new_settings[NAME], data=new_settings
@@ -409,5 +411,5 @@ class EditSetupSteps:
         if NAME in changed:
             return {AREA, ICON}
         if TRACK_RUNNING in changed:
-            return {POWER_SENSOR}
+            return {POWER_SENSORS}
         return set()

@@ -19,6 +19,7 @@ PORCH = "Porch Lights"
 PLUG_A = "switch.plug_a"
 PLUG_B = "switch.plug_b"
 SENSOR = "sensor.plug_a_power"
+NO_SENSORS: list[str] = []
 
 
 def test_name_is_required():
@@ -56,13 +57,13 @@ ENERGY_ON, ENERGY_OFF = True, False
 
 
 def test_running_or_energy_needs_a_sensor():
-    assert check_power(RUNNING_ON, ENERGY_OFF, None) == {"power_sensor": NO_POWER_SENSOR_CHOSEN}
-    assert check_power(RUNNING_OFF, ENERGY_ON, None) == {"power_sensor": NO_POWER_SENSOR_CHOSEN}
+    assert check_power(RUNNING_ON, ENERGY_OFF, NO_SENSORS) == {"power_sensors": NO_POWER_SENSOR_CHOSEN}
+    assert check_power(RUNNING_OFF, ENERGY_ON, NO_SENSORS) == {"power_sensors": NO_POWER_SENSOR_CHOSEN}
 
 
 def test_neither_needs_nothing():
-    assert check_power(RUNNING_OFF, ENERGY_OFF, None) == {}
-    assert check_power(RUNNING_ON, ENERGY_ON, SENSOR) == {}
+    assert check_power(RUNNING_OFF, ENERGY_OFF, NO_SENSORS) == {}
+    assert check_power(RUNNING_ON, ENERGY_ON, [SENSOR]) == {}
 
 
 CHRISTMAS_STARTS = "12-01"

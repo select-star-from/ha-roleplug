@@ -25,8 +25,9 @@ from .edit_setup_form import EditSetupSteps
 from .settings_keys import DOMAIN, INTEGRATION_TITLE, VIRTUAL_SWITCH
 
 ENTRY_VERSION = 2
-ENTRY_MINOR_VERSION = 2
-"""Minor version 2: power monitoring split into Running and Energy use (settings_upgrades.py)."""
+ENTRY_MINOR_VERSION = 3
+"""Minor version 2: power monitoring split into Running and Energy use.
+Minor version 3: several power sensors instead of one. Both upgrades are in settings_upgrades.py."""
 """Version 1 saved one entry per switch. Version 2 is one RolePlug entry holding every switch."""
 
 NOTHING_TO_SAVE: dict[str, Any] = {}

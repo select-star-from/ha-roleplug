@@ -41,7 +41,7 @@ from .settings_keys import (
     PLUGS,
     TRACK_ENERGY,
     TRACK_RUNNING,
-    POWER_SENSOR,
+    POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH,
@@ -105,11 +105,11 @@ def plugs_section(hide_these_entities: list[str]) -> vol.Schema:
 
 
 def power_section() -> vol.Schema:
-    """Running and energy use, both read from the plug's power sensor."""
+    """Running and energy use, both read from the plugs' power sensors added together."""
     return vol.Schema(
         {
-            vol.Optional(POWER_SENSOR): EntitySelector(
-                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER)
+            vol.Optional(POWER_SENSORS): EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER, multiple=True)
             ),
             vol.Required(TRACK_RUNNING): BooleanSelector(),
             vol.Required(RUNNING_ABOVE_WATTS): NumberSelector(

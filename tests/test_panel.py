@@ -46,7 +46,7 @@ from custom_components.roleplug.settings_keys import (
     ICON,
     TRACK_ENERGY,
     TRACK_RUNNING,
-    POWER_SENSOR,
+    POWER_SENSORS,
     SHOW_AS,
     SHOW_AS_LIGHT,
 )
@@ -157,7 +157,7 @@ async def test_page_lists_every_switch_with_what_it_shows(hass: HomeAssistant, h
         **{SHOW_AS: SHOW_AS_LIGHT, AREA: backyard.id, ICON: STRING_LIGHTS_ICON},
     )
     dehumidifier_id = await create_switch(
-        hass, DEHUMIDIFIER, [PLUG_A], **{TRACK_RUNNING: True, POWER_SENSOR: FAKE_POWER_SENSOR}
+        hass, DEHUMIDIFIER, [PLUG_A], **{TRACK_RUNNING: True, POWER_SENSORS: [FAKE_POWER_SENSOR]}
     )
 
     switches = {switch["id"]: switch for switch in await ask_for_switches(hass, hass_ws_client)}
@@ -262,7 +262,7 @@ async def test_page_refuses_running_without_a_power_sensor(hass: HomeAssistant, 
     await add_fake_plugs(hass, PLUG_A)
     await install_roleplug(hass)
     reply = await ask(hass, hass_ws_client, ADD_SWITCH, settings={**NEW_FOUNTAIN, TRACK_RUNNING: True})
-    assert reply["result"] == {"problems": {POWER_SENSOR: "no_power_sensor_chosen"}}
+    assert reply["result"] == {"problems": {POWER_SENSORS: "no_power_sensor_chosen"}}
 
 
 async def test_only_admins_can_add_from_the_page(
@@ -288,7 +288,7 @@ async def test_switch_page_gets_its_entities_settings_and_plugs(hass: HomeAssist
     await start_web_server(hass)
     await add_fake_plugs(hass, PLUG_A, PLUG_B)
     porch_id = await create_switch(
-        hass, PORCH, [PLUG_A], **{SCHEDULE_SWITCH: True, TRACK_ENERGY: True, POWER_SENSOR: FAKE_POWER_SENSOR}
+        hass, PORCH, [PLUG_A], **{SCHEDULE_SWITCH: True, TRACK_ENERGY: True, POWER_SENSORS: [FAKE_POWER_SENSOR]}
     )
     reply = await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=porch_id)
     details = reply["result"]
@@ -299,7 +299,7 @@ async def test_switch_page_gets_its_entities_settings_and_plugs(hass: HomeAssist
         "power": "sensor.porch_lights_power",
         "energy": "sensor.porch_lights_energy",
     }
-    assert details["settings"][POWER_SENSOR] == FAKE_POWER_SENSOR
+    assert details["settings"][POWER_SENSORS] == [FAKE_POWER_SENSOR]
     assert details["plugs"] == [{"entity_id": PLUG_A, "shared_with": []}]
     assert details["used_by"] == []
     assert details["schedule_checked_by"] == []
@@ -369,10 +369,10 @@ async def test_page_removes_every_plug(hass: HomeAssistant, hass_ws_client):
 async def test_page_clears_the_power_sensor(hass: HomeAssistant, hass_ws_client):
     await start_web_server(hass)
     await add_fake_plugs(hass, PLUG_A)
-    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_A], **{POWER_SENSOR: FAKE_POWER_SENSOR})
-    await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={POWER_SENSOR: None})
+    switch_id = await create_switch(hass, FOUNTAIN, [PLUG_A], **{POWER_SENSORS: [FAKE_POWER_SENSOR]})
+    await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={POWER_SENSORS: []})
     await hass.async_block_till_done()
-    assert POWER_SENSOR not in settings_of(hass, switch_id)
+    assert POWER_SENSORS not in settings_of(hass, switch_id)
 
 
 async def test_page_change_is_checked_like_the_add(hass: HomeAssistant, hass_ws_client):
@@ -383,7 +383,7 @@ async def test_page_change_is_checked_like_the_add(hass: HomeAssistant, hass_ws_
     reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={NAME: TAKEN_NAME})
     assert reply["result"]["problems"] == {NAME: "name_is_taken"}
     reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={TRACK_ENERGY: True})
-    assert reply["result"]["problems"] == {POWER_SENSOR: "no_power_sensor_chosen"}
+    assert reply["result"]["problems"] == {POWER_SENSORS: "no_power_sensor_chosen"}
     assert settings_of(hass, switch_id)[NAME] == FOUNTAIN
 
 

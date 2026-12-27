@@ -77,7 +77,7 @@ from .settings_keys import (
     LOWEST_RUNNING_FOR_SECONDS,
     NAME,
     PLUGS,
-    POWER_SENSOR,
+    POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH,
@@ -113,7 +113,7 @@ NEW_SWITCH_SETTINGS = vol.Schema(
         vol.Optional(ICON): cv.icon,
         vol.Optional(PLUGS, default=list): [cv.entity_id],
         vol.Required(SHOWS_ON_WHEN): vol.In(SHOWS_ON_WHEN_CHOICES),
-        vol.Optional(POWER_SENSOR): cv.entity_id,
+        vol.Optional(POWER_SENSORS): [cv.entity_id],
         vol.Required(TRACK_RUNNING): cv.boolean,
         vol.Required(TRACK_ENERGY): cv.boolean,
         vol.Optional(RUNNING_ABOVE_WATTS): vol.All(
@@ -129,8 +129,8 @@ NEW_SWITCH_SETTINGS = vol.Schema(
 )
 """Everything the guided Add sends: the same settings the Add form saves."""
 
-CLEARABLE = (AREA, ICON, POWER_SENSOR, IN_SERVICE_FROM, IN_SERVICE_UNTIL)
-"""Optional settings a change can remove, by sending None."""
+CLEARABLE = (AREA, ICON, POWER_SENSORS, IN_SERVICE_FROM, IN_SERVICE_UNTIL)
+"""Optional settings a change can remove, by sending None (or, for the power sensors, an empty list)."""
 
 
 def changeable(key: str, check: Any) -> tuple[vol.Optional, Any]:
@@ -243,7 +243,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
         "settings": {
             key: settings.get(key)
             for key in (
-                SHOWS_ON_WHEN, POWER_SENSOR, RUNNING_ABOVE_WATTS, RUNNING_FOR_SECONDS, SCHEDULE_SWITCH, AREA,
+                SHOWS_ON_WHEN, POWER_SENSORS, RUNNING_ABOVE_WATTS, RUNNING_FOR_SECONDS, SCHEDULE_SWITCH, AREA,
                 IN_SERVICE_FROM, IN_SERVICE_UNTIL,
             )
         },
@@ -307,7 +307,7 @@ def add_switch(
     settings[NAME] = settings[NAME].strip()
     problems = {
         **check_basics(settings[NAME], names_of_other_switches(hass, ADDING_A_NEW_SWITCH)),
-        **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSOR)),
+        **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS)),
         **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
     }
     if problems:
@@ -343,7 +343,7 @@ def update_switch(
         return
     settings = {**DEFAULT_SETTINGS, **saved.data, **message["settings"]}
     for key in CLEARABLE:
-        if settings.get(key) is None:
+        if settings.get(key) in (None, []):
             settings.pop(key, None)
     settings[NAME] = settings[NAME].strip()
     others = summaries_of_other_switches(hass, switch_id)
@@ -351,7 +351,7 @@ def update_switch(
     problems = {
         **check_basics(settings[NAME], names_of_other_switches(hass, switch_id)),
         **check_shared_plugs(settings[PLUGS], bool(me and me.in_service), others),
-        **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSOR)),
+        **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS)),
         **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
     }
     if problems:

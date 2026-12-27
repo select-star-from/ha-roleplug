@@ -10,7 +10,7 @@ WRITES
     Nothing. Returns the upgraded settings.
 """
 
-from .settings_keys import OLD_POWER_MONITORING, TRACK_ENERGY, TRACK_RUNNING
+from .settings_keys import OLD_POWER_MONITORING, OLD_POWER_SENSOR, POWER_SENSORS, TRACK_ENERGY, TRACK_RUNNING
 
 
 def split_power_monitoring(settings: dict) -> dict:
@@ -23,3 +23,19 @@ def split_power_monitoring(settings: dict) -> dict:
     upgraded[TRACK_RUNNING] = was_on
     upgraded[TRACK_ENERGY] = was_on
     return upgraded
+
+
+def list_power_sensors(settings: dict) -> dict:
+    """There used to be one power sensor; now several can be added together. A switch that had
+    one keeps it, as a list of one. A switch that had none has no list."""
+    if OLD_POWER_SENSOR not in settings:
+        return settings
+    upgraded = {key: value for key, value in settings.items() if key != OLD_POWER_SENSOR}
+    if settings[OLD_POWER_SENSOR]:
+        upgraded[POWER_SENSORS] = [settings[OLD_POWER_SENSOR]]
+    return upgraded
+
+
+def upgrade_settings(settings: dict) -> dict:
+    """Every upgrade, oldest first. Each leaves settings that are already up to date alone."""
+    return list_power_sensors(split_power_monitoring(settings))
