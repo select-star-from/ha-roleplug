@@ -257,6 +257,7 @@ export const STYLE = `
   button.plain.danger { color: var(--error-color); margin-left: -14px; }
   button.main.danger { background: var(--error-color); }
   .explain.danger { background: rgba(var(--rgb-error-color, 219, 68, 55), 0.1); }
+  .explain a { color: var(--primary-color); text-decoration: none; }
   .buttons.tight { margin-top: 8px; }
   .hint.small, .hint .small { font-size: 14px; }
 
