@@ -74,6 +74,7 @@ const TEXT = {
   runningAbove: "step.power.data_description.running_above_watts",
   runningFor: "step.power.data_description.running_for_seconds",
   energy: "step.power.data_description.track_energy",
+  powerSensors: "step.power.data_description.power_sensors",
   schedule: "step.schedule_switch.description",
   inService: "step.shared_plugs.data_description.in_service",
   season: "step.season.description",
@@ -412,18 +413,28 @@ export class GuidedAdd {
   // Every power sensor in Home Assistant: the ticked ones first, then the plugs' own, then the rest by name.
   ask_pickSensor() {
     const a = this.answers;
-    const plugsOwn = this.foundSensors.filter((entityId) => !a.powerSensors.includes(entityId));
-    const theRest = Object.keys(this.hass.states)
-      .filter((entityId) => this.hass.states[entityId].attributes.device_class === POWER_DEVICE_CLASS
-        && !a.powerSensors.includes(entityId) && !this.foundSensors.includes(entityId))
-      .sort((first, second) => this.friendlyName(first).localeCompare(this.friendlyName(second)));
-    const sensors = [...a.powerSensors, ...plugsOwn, ...theRest];
+    // Two groups, so it's plain which sensors belong to this switch's plugs and which measure something else.
+    const byName = (first, second) => this.friendlyName(first).localeCompare(this.friendlyName(second));
+    const plugsOwn = [...this.foundSensors].sort(byName);
+    const elsewhere = Object.keys(this.hass.states)
+      .filter((entityId) => (this.hass.states[entityId].attributes.device_class === POWER_DEVICE_CLASS || a.powerSensors.includes(entityId))
+        && !this.foundSensors.includes(entityId))
+      .sort(byName);
     const list = make("div", { className: "plug-list" });
     const drawSensors = (filter) => {
       const words = filter.trim().toLowerCase();
-      const matching = sensors.filter((entityId) =>
-        a.powerSensors.includes(entityId) || !words || `${this.friendlyName(entityId)} ${entityId}`.toLowerCase().includes(words));
-      list.replaceChildren(...(matching.length ? matching.map((entityId) => make("label", {}, [
+      const shown = (entityId) => a.powerSensors.includes(entityId) || !words || `${this.friendlyName(entityId)} ${entityId}`.toLowerCase().includes(words);
+      const group = (heading, sensors) => {
+        const matching = sensors.filter(shown);
+        return matching.length ? [make("p", { className: "group", text: heading }), ...matching.map(sensorRow)] : [];
+      };
+      const rows = [
+        ...group(`From ${this.name}'s plugs`, plugsOwn),
+        ...group("Other power sensors", elsewhere),
+      ];
+      list.replaceChildren(...(rows.length ? rows : [make("p", { className: "message", text: "Nothing matches." })]));
+    };
+    const sensorRow = (entityId) => make("label", {}, [
         make("input", {
           attributes: { type: "checkbox", checked: a.powerSensors.includes(entityId) },
           on: { change: (event) => {
@@ -434,15 +445,13 @@ export class GuidedAdd {
         }),
         document.createTextNode(this.friendlyName(entityId)),
         make("small", { text: this.readingOf(entityId) }),
-      ])) : [make("p", { className: "message", text: "Nothing matches." })]));
-    };
+      ]);
     drawSensors("");
     return {
       title: `Which sensors measure the power for ${this.name}?`,
-      hint: "The readings of every ticked sensor are added together. The plugs' own power sensors are listed first.",
       parts: [
-        make("label", { className: "field", text: "Find a power sensor", attributes: { for: "find" } }),
-        make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Plug 04 power", autocomplete: "off" },
+        make("div", { className: "explain" }, this.explain("powerSensors")),
+        make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search power sensors", "aria-label": "Search power sensors", autocomplete: "off" },
           on: { input: (event) => drawSensors(event.target.value) } }),
         list,
       ],

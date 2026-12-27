@@ -124,6 +124,9 @@ export const STYLE = `
   .plug-list label { display: flex; gap: 10px; align-items: center; padding: 10px 12px; min-height: 44px;
                      border-top: 1px solid var(--divider-color); box-sizing: border-box; cursor: pointer; }
   .plug-list label:first-child { border-top: 0; }
+  .plug-list p.group { margin: 0; padding: 8px 12px 6px; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em;
+                       color: var(--secondary-text-color); background: var(--secondary-background-color); }
+  .plug-list p.group + label { border-top: 0; }
   .plug-list small { margin-left: auto; color: var(--secondary-text-color); font-family: var(--code-font-family, monospace); font-size: 12px; }
   .threshold { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 15px; }
   .source { font-size: 14px; color: var(--secondary-text-color); margin: 0 0 16px; }

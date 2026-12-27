@@ -60,7 +60,7 @@
             "schedule_switch": "Add an automatic schedule switch"
           },
           "data_description": {
-            "power_sensors": "The plugs' own power readings, in watts, added together. Filled in with every plug's own power sensor. A sensor that is offline counts as 0 W. Needed for Running and for Energy.",
+            "power_sensors": "Their readings, in watts, are added together. The total shows when this virtual switch is actually working (Running) and how much energy it uses (Energy). A sensor that's offline counts as 0 W.",
             "track_running": "Switched on only means the plug is supplying power. Many appliances then decide for themselves when to work: a dehumidifier runs until the air is dry, then sits idle, still switched on. Running is on only while the appliance is actually working, judged from the power it draws. Useful for \"tell me when the washing machine has finished\", \"how long did the dehumidifier run today\" or \"warn me if the sump pump hasn't run for two days\". Not needed for lights.",
             "running_above_watts": "Pick a number between what the appliance draws when idle and when working. Watch the power reading once in each state if unsure.",
             "running_for_seconds": "Stops a brief start-up spike counting as running.",
@@ -119,7 +119,7 @@
             "track_energy": "Track energy use"
           },
           "data_description": {
-            "power_sensors": "The plugs' own power readings, in watts, added together. Filled in with every plug's own power sensor. A sensor that is offline counts as 0 W. Needed for Running and for Energy.",
+            "power_sensors": "Their readings, in watts, are added together. The total shows when this virtual switch is actually working (Running) and how much energy it uses (Energy). A sensor that's offline counts as 0 W.",
             "track_running": "Switched on only means the plug is supplying power. Many appliances then decide for themselves when to work: a dehumidifier runs until the air is dry, then sits idle, still switched on. Running is on only while the appliance is actually working, judged from the power it draws. Useful for \"tell me when the washing machine has finished\", \"how long did the dehumidifier run today\" or \"warn me if the sump pump hasn't run for two days\". Not needed for lights.",
             "running_above_watts": "Pick a number between what the appliance draws when idle and when working. Watch the power reading once in each state if unsure.",
             "running_for_seconds": "Stops a brief start-up spike counting as running.",
