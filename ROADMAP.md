@@ -54,12 +54,16 @@ What already fits:
 
 RolePlug blocks this today by leaving its own switches out of the plug choices.
 
-**In service is the user's choice.** When switches are assigned to "Christmas", it asks: when
-Christmas goes out of service, should its switches go too?
-- **Yes**, for putting things away together, such as Christmas. A switch is then in service only
-  if both it and "Christmas" are. Its own setting is never overwritten.
-- **No**, for convenience, such as "All downstairs". Only "All downstairs" becomes unavailable.
-  This is the default, as it's how plugs already work.
+**In service is the user's choice, asked when it matters.** Turning "Christmas" out of service on
+the RolePlug page asks: "Take its 3 switches out of service too?"
+- **Yes** suits putting things away together, such as Christmas. **No** suits convenience, such as
+  "All downstairs": only "All downstairs" itself becomes unavailable.
+- **The answer is saved.** It's already selected next time, and it's used when nobody is there to
+  ask: dates, automations, dashboards and voice. The question says so.
+- **Setting dates asks too**, because they act later on their own.
+- **Never answered:** yes, its switches go too.
+- **Coming back:** a switch's own setting is never overwritten, so when "Christmas" returns, any
+  switch that was put away separately stays away.
 
 To settle before building:
 - **Automatic schedule:** an automation that checks an assigned switch's Automatic schedule
@@ -73,8 +77,8 @@ To settle before building:
 - **Several groups:** a switch may belong to both "Christmas" and "All downstairs". The shared
   plug rule would let only one of those be in service, so it can't apply to assigned switches.
 
-To start: only one level deep, and at most one of a switch's groups can take it out of service.
-Easy to loosen later, and "why is this off?" stays answerable.
+To start: only one level deep. If a switch is in several groups, any of them whose answer is yes
+can take it out of service. Its page says which one did, so "why is this off?" stays answerable.
 
 ## Later
 
