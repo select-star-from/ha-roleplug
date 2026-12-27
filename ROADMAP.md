@@ -40,6 +40,23 @@ A Home Assistant repair issue when a plug has been offline for a while (say 2 ho
 "<virtual switch>'s <plug> is offline". It shows under Settings and clears itself when the
 plug comes back.
 
+### Groups of virtual switches
+A group such as "Christmas" that holds several virtual switches, with its own on/off,
+In service (and dates) and Automatic schedule, so one automation can run them all.
+- The group's controls sit on top of each member's: a member is in service only if both it
+  and its group are. Turning the group off never overwrites a member's own setting.
+- Turning the group on skips members that are out of service.
+- To start: no groups inside groups, and a switch belongs to one group at most. Easy to
+  loosen later, and "why is this off?" stays answerable.
+
+Open concerns, to settle before building:
+- **Schedules:** an automation that checks a member's Automatic schedule won't know its group
+  is paused unless that switch reports it.
+- **Out of service:** the master-switch approach above is a proposal. The alternative, the
+  group rewriting each member's setting, loses which members were already out on their own.
+- **Versus Home Assistant groups:** for plain "turn these on together", a group or label
+  already works. This is only worth it for the shared dates, service and schedule controls.
+
 ## Later
 
 - **Dashboard card:** one card per virtual switch, with its state, In service and Automatic
