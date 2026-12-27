@@ -380,13 +380,22 @@ export class SwitchPage {
     ]);
   }
 
+  // Says exactly what goes (its entities), what breaks (by name), and what stays (the plugs).
   deleteQuestion() {
     const d = this.details;
-    const uses = d.used_by.length + d.schedule_checked_by.length;
+    const entities = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities)].filter(Boolean);
+    const users = [...new Map([...d.used_by, ...d.schedule_checked_by].map((item) => [item.name, item])).values()];
     return make("div", { className: "explain danger" }, [
-      make("p", {}, [make("b", { text: `Delete ${d.name}?` }), document.createTextNode(
-        ` ${d.entity_id} and everything it added go, and anything that uses them stops working` +
-        `${uses ? ` (see Used by)` : ""}. The plugs aren't touched. This can't be undone.`)]),
+      make("p", {}, [make("b", { text: `Delete ${d.name}?` })]),
+      make("p", { text: "These entities will be removed:" }),
+      make("ul", {}, entities.map((entityId) => make("li", {}, [make("code", { text: entityId })]))),
+      users.length
+        ? make("p", {}, [document.createTextNode("These automations and scripts use them and will stop working: "),
+          ...users.flatMap((item, index) => [index ? document.createTextNode(", ") : null, this.link(item)]).filter(Boolean),
+          document.createTextNode(".")])
+        : make("p", { text: "No Home Assistant automations or scripts use them." }),
+      d.node_red ? make("p", { text: "Node-RED flows can't be checked from here: check them in Node-RED." }) : null,
+      make("p", { text: "The plugs stay as they are. This can't be undone." }),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(); } } }),
         make("span", { className: "space" }),
@@ -399,7 +408,7 @@ export class SwitchPage {
     try {
       await this.hass.callWS({ type: DELETE_SWITCH, switch_id: this.switchId });
     } catch (error) {
-      this.problem = `Couldn't delete it: ${error.message || error}`;
+      this.problem = `Couldn't delete ${this.details.name}: ${error.message || error}`;
       this.confirmingDelete = false;
       return this.draw();
     }
