@@ -79,11 +79,27 @@ allowed, never refused:
 - **Nobody there to ask:** the saved answer is used. Never answered: the group wins, and the tree
   is paused with the rest.
 
+**Virtual switches are chosen apart from plugs.** Plugs are the hardware; virtual switches are other
+roles. When adding a switch, they're a question of their own after the plugs, easy to skip. On a
+switch's page, they're a section of their own beside Assigned plugs.
+
+**No loops.** A switch must never contain itself, directly or through others: turning it on could
+then go round forever.
+- **When choosing:** the switch itself is left out. Any switch that already contains it is grayed
+  out, with the reason: "Contains Christmas". The integration page's own forms can't gray out a
+  choice, so they leave it out.
+- **When saving:** checked again, in case something changed in another tab since the list was
+  drawn. The message names the loop: "Downstairs already contains Christmas".
+- **When switching:** a command never passes through the same switch twice. Home Assistant groups
+  can be chosen as plugs and edited outside RolePlug, so a loop could appear after saving. The two
+  checks above look inside those groups too.
+
+With those checks, groups can contain groups to any depth. A switch's page shows the whole chain
+above it, such as "Christmas > Outdoor lights > Porch lights".
+
 To settle before building:
-- **In service exceptions:** can one switch be put back in service while its group is out, the way
-  it can run while its group is paused?
-- **Loops:** a switch must never contain itself, directly or through others. A Home Assistant
-  group can already be chosen as a plug, so the check has to look inside those too.
+- **In service exceptions (parked):** can one switch be put back in service while its group is
+  out, the way it can run while its group is paused?
 - **The same plug twice:** if "Christmas" has a plug that one of its switches also has, the
   shared plug rule lets only one of the two be in service. Refuse this when assigning.
 - **Energy:** if "Christmas" and its switches all track energy, the Energy dashboard could
@@ -91,8 +107,8 @@ To settle before building:
 - **Several groups:** a switch may belong to both "Christmas" and "All downstairs". The shared
   plug rule would let only one of those be in service, so it can't apply to assigned switches.
 
-To start: only one level deep. If a switch is in several groups, any of them whose answer is yes
-can take it out of service. Its page says which one did, so "why is this off?" stays answerable.
+If a switch is in several groups, any of them whose answer is yes can take it out of service or
+pause it. Its page says which one did, so "why is this off?" stays answerable.
 
 ## Later
 
