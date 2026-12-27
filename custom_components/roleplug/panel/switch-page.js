@@ -4,8 +4,8 @@
  * WHAT THIS DOES
  *     Heading     name, entity ID, state, and the way to its device page
  *     Note        only when there are no plugs (offline plugs show in Assigned plugs)
- *     Controls    the switch itself; In service, and its dates if it has any (first
- *                 day, last day, next change); Automatic schedule (if it has one),
+ *     Controls    In service, and its dates if it has any (first day, last day, next
+ *                 change); the switch itself; Automatic schedule (if it has one),
  *                 with which automations check it. ⓘ opens the full explanation,
  *                 the same words as everywhere else (texts.js).
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
@@ -206,18 +206,19 @@ export class SwitchPage {
     const inService = this.inService();
     const now = this.state(d.entity_id);
     const why = this.whyNotSwitchable();
+    // In service comes first: while it's off, On / off can't be used.
     const lines = [
-      this.line("On / off", why, this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON), { disabled: Boolean(why) })),
-      this.line("In service", "Off: shows as Unavailable and ignores all commands.",
+      this.line("In service", null,
         this.slider(inService, "In service", () => (inService ? this.turn(d.in_service_entity_id, false) : this.askToPutInService())),
         { help: IN_SERVICE_HELP }),
+      this.confirmingSwap ? this.swapQuestion() : null,
       this.serviceDates(),
-    ];
-    if (this.confirmingSwap) lines.push(this.swapQuestion());
+      this.line("On / off", why, this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON), { disabled: Boolean(why) })),
+    ].filter(Boolean);
     const schedule = d.entities.automatic_schedule;
     if (schedule) {
       const scheduleOn = this.state(schedule) === STATE_ON;
-      lines.push(this.line("Automatic schedule", "Off: pauses the automations that check this switch.",
+      lines.push(this.line("Automatic schedule", null,
         this.slider(scheduleOn, "Automatic schedule", () => this.turn(schedule, !scheduleOn)),
         { help: SCHEDULE_HELP, extra: this.checkedBy() }));
     }
