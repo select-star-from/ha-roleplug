@@ -39,8 +39,10 @@ class RunningSensor(VirtualSwitchEntity, BinarySensorEntity):
 
     @property
     def available(self) -> bool:
-        """Unknown power means unknown running: say so rather than guess "no"."""
-        return self.virtual_switch.watts is not None
+        """Unknown power means unknown running: say so rather than guess "no".
+        Out of service is unavailable too, like the switch itself. "Off" would look as if the
+        appliance had just finished, and set off automations that wait for that."""
+        return self.virtual_switch.in_service and self.virtual_switch.watts is not None
 
     @property
     def is_on(self) -> bool:

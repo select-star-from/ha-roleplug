@@ -12,6 +12,7 @@ from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.event import async_track_state_change_event
 from pytest_homeassistant_custom_component.common import async_fire_time_changed, mock_restore_cache
 
 from custom_components.roleplug.settings_keys import (
@@ -326,20 +327,23 @@ async def christmas_and_valentines_showing_running(hass: HomeAssistant, freezer)
 async def test_an_out_of_service_switch_is_not_running_while_another_uses_the_plug(hass: HomeAssistant, freezer):
     await christmas_and_valentines_showing_running(hass, freezer)
     assert state_of(hass, CHRISTMAS_RUNNING) == STATE_ON
-    assert state_of(hass, VALENTINES_RUNNING) == STATE_OFF
+    assert state_of(hass, VALENTINES_RUNNING) == STATE_UNAVAILABLE
 
 
-async def test_running_stops_at_once_when_the_switch_goes_out_of_service(hass: HomeAssistant, freezer):
+async def test_running_is_unavailable_as_soon_as_the_switch_goes_out_of_service(hass: HomeAssistant, freezer):
+    """Never "off" on the way: on to off means finished, and putting a switch away isn't finishing."""
     await christmas_and_valentines_showing_running(hass, freezer)
+    states_shown = []
+    async_track_state_change_event(hass, [CHRISTMAS_RUNNING], lambda event: states_shown.append(event.data["new_state"].state))
     await press(hass, "turn_off", CHRISTMAS_IN_SERVICE)
-    assert state_of(hass, CHRISTMAS_RUNNING) == STATE_OFF
+    assert states_shown == [STATE_UNAVAILABLE]
 
 
 async def test_running_starts_after_the_delay_when_the_switch_goes_in_service(hass: HomeAssistant, freezer):
     """The power never changes, so going in service has to start the delay itself."""
     await christmas_and_valentines_showing_running(hass, freezer)
     await put_in_service(hass, VALENTINES_IN_SERVICE)
-    assert state_of(hass, CHRISTMAS_RUNNING) == STATE_OFF
+    assert state_of(hass, CHRISTMAS_RUNNING) == STATE_UNAVAILABLE
     assert state_of(hass, VALENTINES_RUNNING) == STATE_OFF
     await wait_out_the_running_delay(hass, freezer)
     assert state_of(hass, VALENTINES_RUNNING) == STATE_ON

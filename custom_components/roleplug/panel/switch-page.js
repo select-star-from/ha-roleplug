@@ -351,9 +351,15 @@ export class SwitchPage {
       return found ? `${found.state} ${found.attributes.unit_of_measurement || ""}`.trim() : "no reading yet";
     };
     const tiles = [tile("Power now", reading(power))];
-    if (running) tiles.push(tile("Running", this.state(running) === STATE_ON ? "Yes" : "No"));
+    if (running) tiles.push(tile("Running", this.runningNow(running)));
     if (energy) tiles.push(tile("Energy used", reading(energy)));
     return this.section("Power", [make("div", { className: "tiles" }, tiles)]);
+  }
+
+  // Never a plain "No" when it can't be known: the sensor is unavailable then.
+  runningNow(running) {
+    if (!this.inService()) return "Out of service";
+    return { [STATE_ON]: "Yes", [STATE_OFF]: "No" }[this.state(running)] || "no reading yet";
   }
 
   // ── Where it's used ────────────────────────────────────────────────────
