@@ -65,9 +65,23 @@ the RolePlug page asks: "Take its 3 switches out of service too?"
 - **Coming back:** a switch's own setting is never overwritten, so when "Christmas" returns, any
   switch that was put away separately stays away.
 
+**Pausing works the same way.** Turning off the Automatic schedule of "Christmas" asks: "Pause its
+3 switches too?" The answer is saved; never answered means yes. A paused switch's Automatic
+schedule shows off, so its automations stop without being edited. When "Christmas" is unpaused,
+each switch goes back to its own setting.
+
+**One switch can run while its group is paused.** Turning the tree's Automatic schedule back on is
+allowed, never refused:
+- **It shows:** the tree says it's running although "Christmas" is paused, and "Christmas" says
+  "1 of 3 switches running on its own".
+- **It lasts until someone changes it.** The next time "Christmas" is paused on the RolePlug page,
+  it asks: "Tree was running on its own. Pause it too?" That answer is saved as well.
+- **Nobody there to ask:** the saved answer is used. Never answered: the group wins, and the tree
+  is paused with the rest.
+
 To settle before building:
-- **Automatic schedule:** an automation that checks an assigned switch's Automatic schedule
-  won't know "Christmas" is paused, unless that switch reports it.
+- **In service exceptions:** can one switch be put back in service while its group is out, the way
+  it can run while its group is paused?
 - **Loops:** a switch must never contain itself, directly or through others. A Home Assistant
   group can already be chosen as a plug, so the check has to look inside those too.
 - **The same plug twice:** if "Christmas" has a plug that one of its switches also has, the
