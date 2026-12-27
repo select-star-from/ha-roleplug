@@ -7,6 +7,8 @@ promised; it's a list to choose from.
 
 - **0.3.0:** the first release, including In service by date and several power sensors
   added together.
+- **0.3.1:** links to the Marketplace entry and the integration's settings in the RolePlug title
+  bar.
 
 ## Next
 
