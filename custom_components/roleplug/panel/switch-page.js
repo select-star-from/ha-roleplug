@@ -129,7 +129,7 @@ export class SwitchPage {
     icon.icon = iconOf(d.icon, d.show_as);
     const now = this.state(d.entity_id);
     const [chipClass, chipText] = !this.inService() ? ["packed", "Out of service"]
-      : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["problem", "Unavailable"];
+      : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Unavailable"];
     return make("div", { className: "switch-heading" }, [
       icon,
       make("div", { className: "title" }, [make("h2", { text: d.name }), make("span", { className: "entity", text: d.entity_id || "" })]),
@@ -311,7 +311,7 @@ export class SwitchPage {
     const d = this.details;
     const rows = d.plugs.map((plug) => {
       const now = this.state(plug.entity_id);
-      const [chipClass, chipText] = now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["problem", "Offline"];
+      const [chipClass, chipText] = now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Offline"];
       const shared = plug.shared_with.map((other) =>
         `${other.name} (${this.state(other.in_service_entity_id) === STATE_ON ? "in service" : "out of service"})`);
       const plugName = this.name(plug.entity_id);

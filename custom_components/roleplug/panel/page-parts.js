@@ -70,7 +70,7 @@ export const STYLE = `
           min-width: 100px; box-sizing: border-box; text-align: center; }
   .chip.on { background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.15); color: var(--primary-color); }
   .chip.off { background: var(--secondary-background-color); color: var(--secondary-text-color); }
-  .chip.problem { background: rgba(var(--rgb-error-color, 219, 68, 55), 0.15); color: var(--error-color); }
+  .chip.trouble { background: rgba(var(--rgb-error-color, 219, 68, 55), 0.15); color: var(--error-color); }
   .chip.packed { background: rgba(var(--rgb-warning-color, 255, 166, 0), 0.18); color: var(--primary-text-color); }
   .empty, .message { padding: 32px 18px; text-align: center; color: var(--secondary-text-color); line-height: 1.6; }
 

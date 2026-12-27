@@ -26,7 +26,7 @@ const ONE_PLUG = 1;
 const STATUS = {
   on: { label: "On", look: "on" },
   off: { label: "Off", look: "off" },
-  unavailable: { label: "Unavailable", look: "problem" },
+  unavailable: { label: "Unavailable", look: "trouble" },
   outOfService: { label: "Out of service", look: "packed" },
   starting: { label: "Starting", look: "off" },
 };
