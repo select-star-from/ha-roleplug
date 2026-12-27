@@ -27,6 +27,8 @@ swapped, you change the plugs behind it and nothing else needs to know.
   really working: handy for "tell me when the washing machine has finished".
 - 📊 **Track energy use.** An optional energy total for the Energy dashboard that carries on
   when you swap the plug. A switch with several plugs adds all their power sensors together.
+  It counts only while the switch is in service, so switches sharing a plug never count the
+  same energy twice.
 - 🧰 **No YAML.** A RolePlug page in the sidebar walks you through adding a switch, one
   question at a time.
 - 🔌 **Every plug at a glance.** The Plugs tab lists each plug with the virtual switches it's

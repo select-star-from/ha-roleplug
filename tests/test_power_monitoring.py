@@ -7,6 +7,7 @@ from custom_components.roleplug.power_monitoring import (
     RunningRule,
     add_up_watts,
     read_watts,
+    watts_to_count,
 )
 
 RUNNING_ABOVE_WATTS = 20
@@ -122,3 +123,9 @@ def test_restored_total_is_added_to_what_was_counted_since_start_up():
     total.new_reading(ONE_KILOWATT, START + SECONDS_PER_HOUR)
     total.restore(5.0)
     assert total.kilowatt_hours == pytest.approx(6.0)
+
+
+def test_power_counts_towards_energy_only_while_in_service():
+    assert watts_to_count(ONE_KILOWATT, in_service=True) == ONE_KILOWATT
+    assert watts_to_count(ONE_KILOWATT, in_service=False) is NO_READING
+    assert watts_to_count(NO_READING, in_service=True) is NO_READING
