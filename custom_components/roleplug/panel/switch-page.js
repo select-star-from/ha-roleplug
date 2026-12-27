@@ -370,7 +370,7 @@ export class SwitchPage {
   // ── Setup ──────────────────────────────────────────────────────────────
   setup() {
     const d = this.details;
-    const look = { showAs: d.show_as, entityId: d.entity_id, areaName: d.area, friendlyName: (id) => this.name(id) };
+    const look = { showAs: d.show_as, entityId: d.entity_id, scheduleEntityId: d.entities.automatic_schedule, areaName: d.area, friendlyName: (id) => this.name(id) };
     return this.section("Setup", [
       summaryRows(answersFrom(d), look, (step, extra) => this.edit(step, extra), { created: true, withoutPlugs: true }),
       this.confirmingDelete ? this.deleteQuestion() : make("div", { className: "buttons tight" }, [

@@ -134,7 +134,7 @@ export const STYLE = `
   .summary div { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--divider-color); font-size: 15px; }
   .summary div:first-child { border-top: 0; }
   .summary .label { flex: 0 0 150px; color: var(--secondary-text-color); }
-  .summary .value { flex: 1 1 200px; }
+  .summary .value { flex: 1 1 200px; min-width: 0; overflow-wrap: break-word; }
   .summary button { padding: 0 6px; min-height: 0; }
   .finished { text-align: center; padding: 12px 0; }
   .explain { background: var(--secondary-background-color); border-radius: 10px; padding: 4px 16px; margin: 16px 0; line-height: 1.6; font-size: 15px; }

@@ -45,7 +45,7 @@ export function showDates(starts, ends) {
 
 /*
  * answers  the guided Add's answers
- * look     { showAs, entityId, areaName, friendlyName }  (showAs: "light" or "switch")
+ * look     { showAs, entityId, scheduleEntityId, areaName, friendlyName }  (showAs: "light" or "switch")
  * change   (step, extra) => open that question; extra carries answers to set first
  * options  { created: the switch exists already;  withoutPlugs: the page lists the plugs itself }
  * Running is left out for lights unless it's already on.
@@ -54,12 +54,12 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
   const a = answers;
   const row = (label, value, step, note) => make("div", {}, [
     make("span", { className: "label", text: label }),
-    make("span", { className: "value" }, [document.createTextNode(value), note ? make("small", { text: note }) : null]),
+    make("span", { className: "value" }, [typeof value === "string" ? document.createTextNode(value) : value, note ? make("small", { text: note }) : null]),
     step ? make("button", { className: "plain", text: "Change", attributes: { type: "button", "aria-label": `Change ${label}` }, on: { click: () => change(step) } }) : null,
   ]);
   const rows = [
     row("Name", a.name.trim(), "name"),
-    row("Shows as", look.showAs === SHOW_AS_LIGHT ? "Light" : "Switch", created ? null : "kind", created ? "Fixed when created" : look.entityId),
+    row("Shows as", look.showAs === SHOW_AS_LIGHT ? "Light" : "Switch", created ? null : "kind", created ? null : look.entityId),
     row("Area", look.areaName || "No area", "name"),
     iconRow(a.icon, look.showAs, () => change("name")),
   ];
@@ -70,14 +70,10 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
     rows.push(row("Energy use", a.trackEnergy ? "Tracked" : "Not tracked", "energy"));
     rows.push(row("Power readings", look.friendlyName(a.powerSensor), "pickSensor"));
   } else {
-    rows.push(make("div", {}, [
-      make("span", { className: "label", text: a.kind === LIGHTS ? "Energy use" : "Running and energy" }),
-      make("span", { className: "value", text: noPowerReason(a.plugs, look.friendlyName) }),
-      make("button", { className: "plain", text: "Use another sensor", attributes: { type: "button" },
-        on: { click: () => change("pickSensor", { wantsAnotherSensor: true }) } }),
-    ]));
+    rows.push(row(a.kind === LIGHTS ? "Energy use" : "Running and energy", "Not available", "pickSensor", noPowerReason(a.plugs, look.friendlyName)));
   }
-  rows.push(row("Automatic schedule", a.schedule ? "Added" : "Not added", "schedule"));
+  // Named as the entity it is, so it isn't mistaken for an automation or a schedule.
+  rows.push(row("Automatic schedule switch", a.schedule ? wrappableId(look.scheduleEntityId) : "None", "schedule"));
   const [starts, ends] = chosenDates(a);
   rows.push(row("In service by date", starts || ends ? `${showDates(starts, ends)}, every year` : "Off", "season"));
   return make("div", { className: "summary" }, rows);
@@ -100,9 +96,14 @@ export function chosenDates(a) {
   return [a.seasonUsesFrom ? a.seasonFrom : null, a.seasonUsesUntil ? a.seasonUntil : null];
 }
 
-// Why there's no Running or Energy: "Not available: Plug 04 doesn't report power".
+// An entity ID that wraps only after a "." or "_", never mid-word: switch.porch_lights_automatic_schedule
+function wrappableId(entityId) {
+  return make("span", {}, entityId.split(/(?<=[._])/).flatMap((piece) => [document.createTextNode(piece), make("wbr")]));
+}
+
+// Why there's no Running or Energy, under "Not available": "Plug 04 doesn't report power".
 function noPowerReason(plugs, friendlyName) {
-  if (plugs.length === 0) return "Not available until a plug is assigned";
-  if (plugs.length === ONE_PLUG) return `Not available: ${friendlyName(plugs[0])} doesn't report power`;
-  return "Not available: these plugs don't report power";
+  if (plugs.length === 0) return "No plug assigned yet";
+  if (plugs.length === ONE_PLUG) return `${friendlyName(plugs[0])} doesn't report power`;
+  return "These plugs don't report power";
 }

@@ -539,7 +539,7 @@ export class GuidedAdd {
   }
 
   ask_summary() {
-    const look = { showAs: KINDS[this.answers.kind].showAs, entityId: this.entityId(), areaName: this.areaName(), friendlyName: (id) => this.friendlyName(id) };
+    const look = { showAs: KINDS[this.answers.kind].showAs, entityId: this.entityId(), scheduleEntityId: this.scheduleEntityId(), areaName: this.areaName(), friendlyName: (id) => this.friendlyName(id) };
     return {
       title: "Ready to create it?",
       hint: "Check your answers. Change any of them and you'll come straight back here.",
