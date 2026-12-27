@@ -21,7 +21,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, goTo, infoButton, make } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, infoButton, keepFocus, make, makeIcon } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -34,6 +34,9 @@ const ONE = 1;
 const AUTOMATION_ICON = "mdi:robot";
 const SCRIPT_ICON = "mdi:script-text";
 const SCRIPT = "script";
+const WARNING_ICON = "mdi:alert-outline";
+const OPEN_ICON = "mdi:chevron-up";
+const CLOSED_ICON = "mdi:chevron-down";
 
 const FILTERS = {
   assignable: { label: "Assignable", keep: (plug) => plug.assignable },
@@ -57,7 +60,7 @@ export class PlugList {
     this.open = new Set();
     this.explaining = false;
     this.filters = make("div", { className: "filters", attributes: { role: "radiogroup", "aria-label": "Show" } });
-    this.list = make("div", { className: "card plug-table", attributes: { role: "list" } });
+    this.list = make("div", { className: "card plug-table" });
     this.element = make("div", {}, [
       make("div", { className: "plug-tools" }, [
         make("input", { className: "text search", attributes: { type: "search", placeholder: "Search plugs", "aria-label": "Search plugs", autocomplete: "off" },
@@ -88,6 +91,10 @@ export class PlugList {
 
   // ── Drawing ────────────────────────────────────────────────────────────
   draw() {
+    keepFocus(this.element, () => this.drawAll());
+  }
+
+  drawAll() {
     this.drawFilters();
     this.list.replaceChildren();
     if (this.problem) return this.list.append(make("p", { className: "message", text: `Couldn't load your plugs: ${this.problem}` }));
@@ -102,7 +109,7 @@ export class PlugList {
       make("p", { text: "Assignable plugs are offered when choosing plugs for a virtual switch. Turning this off doesn't take the plug away from a switch it's already assigned to." }),
     ]));
     if (shown.length === 0) this.list.append(make("p", { className: "message", text: "No plugs match." }));
-    for (const plug of shown) this.list.append(this.drawRow(plug, anyDirect));
+    this.list.append(make("div", { attributes: { role: "list" } }, shown.map((plug) => this.drawRow(plug, anyDirect))));
     if (this.nodeRed) this.list.append(make("p", { className: "table-note secondary", text: NODE_RED_NOTE }));
   }
 
@@ -118,10 +125,12 @@ export class PlugList {
   }
 
   headings(anyDirect) {
-    return make("div", { className: "plug-row headings", attributes: { "aria-hidden": "true" } }, [
-      make("span", { text: "Plug" }),
-      make("span", { text: "Assigned to" }),
-      anyDirect ? make("span", { text: "Switched directly" }) : null,
+    // Screen readers skip the plain headings (each row says it all) but not the help button.
+    const heading = (text) => make("span", { text, attributes: { "aria-hidden": "true" } });
+    return make("div", { className: "plug-row headings" }, [
+      heading("Plug"),
+      heading("Assigned to"),
+      anyDirect ? heading("Switched directly") : null,
       make("span", { className: "with-info" }, [
         document.createTextNode("Assignable"),
         infoButton("Assignable", this.explaining, () => { this.explaining = !this.explaining; this.draw(); }),
@@ -138,7 +147,7 @@ export class PlugList {
     };
     const row = make("div", {
       className: "plug-row",
-      attributes: { role: "listitem" },
+      attributes: { role: isOpen ? false : "listitem" },
     }, [
       this.plugCell(plug),
       this.assignedTo(plug),
@@ -146,11 +155,11 @@ export class PlugList {
         className: "warn-pill",
         attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": `${countOf(plug.used_by)} switch ${plug.name} directly. ${isOpen ? "Hide" : "Show"} them` },
         on: { click: toggleOpen },
-      }, [document.createTextNode(`⚠ ${countOf(plug.used_by)}`), make("span", { className: "chevron", text: isOpen ? "▴" : "▾" })]) : null]),
+      }, [makeIcon(WARNING_ICON), make("span", { text: countOf(plug.used_by) }), makeIcon(isOpen ? OPEN_ICON : CLOSED_ICON)]) : null]),
       make("span", { className: "c-toggle" }, [make("span", { className: "narrow-label secondary", text: "Assignable" }), this.assignableToggle(plug)]),
     ]);
     if (!isOpen) return row;
-    return make("div", { className: "plug-block" }, [row, this.directUses(plug)]);
+    return make("div", { className: "plug-block", attributes: { role: "listitem" } }, [row, this.directUses(plug)]);
   }
 
   plugCell(plug) {
@@ -188,7 +197,7 @@ export class PlugList {
         className: `switch-link ${outOfService ? "out-of-service" : ""}`,
         attributes: { href: SWITCH_PAGE + owner.id },
         on: { click: (event) => { event.preventDefault(); goTo(SWITCH_PAGE + owner.id); } },
-      }, [icon, make("span", { text: owner.name }), outOfService ? make("span", { className: "secondary", text: "Out of service" }) : null]);
+      }, [icon, make("span", {}, [make("b", { text: owner.name }), outOfService ? make("span", { className: "secondary", text: "Out of service" }) : null])]);
     }));
   }
 

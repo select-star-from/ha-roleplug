@@ -4,8 +4,10 @@
  * WHAT THIS DOES
  *     make(): builds one element. Text always goes in as text, never as HTML,
  *         so a switch called "<b>Pump</b>" shows exactly that.
+ *     iconOnly(), infoButton(): the round icon buttons.
+ *     keepFocus(): redraws without losing a keyboard user's place.
  *     goTo(): moves to another Home Assistant page without reloading.
- *     STYLE: the look, in Home Assistant's theme colours (light and dark mode).
+ *     STYLE: the look, from Home Assistant's own sizes and theme colours. The rules are in DESIGN.md.
  * READS / WRITES
  *     Nothing.
  */
@@ -30,243 +32,308 @@ export function goTo(path) {
 
 const INFO_ICON = "mdi:information-outline";
 
+// A Material Design icon, such as "mdi:close".
+export function makeIcon(name) {
+  const icon = make("ha-icon", { attributes: { "aria-hidden": "true" } });
+  icon.icon = name;
+  return icon;
+}
+
+// A round button showing only an icon. label: what screen readers say.
+export function iconOnly(iconName, label, onClick, { className = "", attributes = {} } = {}) {
+  return make("button", {
+    className: `icon-only ${className}`,
+    attributes: { type: "button", "aria-label": label, ...attributes },
+    on: { click: onClick },
+  }, [makeIcon(iconName)]);
+}
+
 // The round button beside a label that opens its explanation. Home Assistant's own help icon,
 // so it looks the same in every font. open: whether the explanation is showing now.
 export function infoButton(label, open, toggle) {
-  const icon = make("ha-icon");
-  icon.icon = INFO_ICON;
-  return make("button", {
-    className: "info",
-    attributes: { type: "button", "aria-label": `About ${label}`, "aria-expanded": String(open) },
-    on: { click: toggle },
-  }, [icon]);
+  return iconOnly(INFO_ICON, `About ${label}`, toggle, { className: "info", attributes: { "aria-expanded": String(open) } });
+}
+
+// Redrawing replaces every element, which would drop a keyboard user's focus back to the top of the
+// page. This puts it back on the same control: the one with the same name, or else in the same place.
+const CONTROLS = "button, a[href], input, select";
+const nameOfControl = (control) => control.getAttribute("aria-label") || control.id || control.textContent;
+
+export function keepFocus(area, redraw) {
+  const focused = area.getRootNode().activeElement;
+  const before = [...area.querySelectorAll(CONTROLS)];
+  const place = before.indexOf(focused);
+  if (place === -1) return redraw();
+  const name = nameOfControl(focused);
+  const sameNameBefore = before.slice(0, place).filter((control) => nameOfControl(control) === name).length;
+  redraw();
+  const after = [...area.querySelectorAll(CONTROLS)];
+  const again = after.filter((control) => nameOfControl(control) === name)[sameNameBefore] || after[place];
+  if (again) again.focus({ preventScroll: true });
 }
 
 // Said wherever automations and scripts are listed and Node-RED is set up: its flows live inside Node-RED.
 export const NODE_RED_NOTE = "Node-RED flows can't be shown.";
 
 export const STYLE = `
-  :host { display: block; min-height: 100vh; background: var(--primary-background-color);
-          color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, inherit); }
-  .toolbar { display: flex; align-items: center; gap: 8px; height: var(--header-height, 56px);
-             padding: 0 12px; background: var(--app-header-background-color, var(--primary-background-color));
-             color: var(--app-header-text-color, var(--primary-text-color));
-             border-bottom: 1px solid var(--app-header-border-bottom, var(--divider-color)); }
-  .toolbar h1 { font-size: 20px; font-weight: 400; margin: 0 0 0 8px; }
-  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px; box-sizing: border-box; }
+  /* RolePlug's own sizes. Every other size is one of Home Assistant's (DESIGN.md). */
+  :host { --roleplug-page-width: 1040px; --roleplug-question-width: 640px;
+          --roleplug-target: var(--ha-space-10);         /* smallest thing to press: 40px */
+          --roleplug-row: var(--ha-space-14);            /* shortest row: 56px */
+          --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
+          --roleplug-pill: var(--ha-space-8);            /* filters and warnings: 32px, pressable to 40px */
+          --roleplug-pill-reach: calc((var(--roleplug-pill) - var(--roleplug-target)) / 2);
+          --roleplug-toggle-width: var(--ha-space-12); --roleplug-toggle-height: var(--ha-space-7);
+          --roleplug-toggle-edge: 3px;                   /* between the knob and the toggle's edge */
+          --roleplug-toggle-knob: calc(var(--roleplug-toggle-height) - 2 * var(--roleplug-toggle-edge));
+          --roleplug-toggle-reach: calc((var(--roleplug-toggle-height) - var(--roleplug-target)) / 2);
+          --roleplug-line: var(--ha-border-width-sm) solid var(--divider-color);
+          --roleplug-primary-tint: rgba(var(--rgb-primary-color), 0.15);
+          --roleplug-warning-tint: rgba(var(--rgb-warning-color), 0.2);
+          --roleplug-error-tint: rgba(var(--rgb-error-color), 0.15); }
+
+  :host { display: block; min-height: 100vh; background: var(--primary-background-color); color: var(--primary-text-color);
+          font-family: var(--ha-font-family-body); font-size: var(--ha-font-size-m); line-height: var(--ha-line-height-normal); }
+  .toolbar { display: flex; align-items: center; gap: var(--ha-space-2); height: var(--header-height, var(--ha-space-14));
+             box-sizing: border-box; padding: 0 var(--ha-space-3); background: var(--app-header-background-color);
+             color: var(--app-header-text-color); }
+  .toolbar:has(+ nav[hidden]) { border-bottom: var(--app-header-border-bottom); }
+  .toolbar h1 { font-size: var(--ha-font-size-xl); font-weight: var(--ha-font-weight-normal); margin: 0 0 0 var(--ha-space-2); }
+  /* Narrow layouts go by the page's own width (@container), because Home Assistant's sidebar takes some of the window. */
+  main { container-type: inline-size; max-width: var(--roleplug-page-width); margin: 0 auto; padding: var(--ha-space-6) var(--ha-space-4); box-sizing: border-box; }
+  :focus-visible { outline: var(--ha-border-width-md) solid var(--primary-color); outline-offset: var(--ha-border-width-md); }
   button { font: inherit; cursor: pointer; }
-  button.main { background: var(--primary-color); color: var(--text-primary-color, #fff); border: 0;
-                border-radius: 18px; padding: 10px 18px; font-weight: 500; min-height: 40px; }
-  button.plain { background: transparent; color: var(--primary-color); border: 0; border-radius: 18px;
-                 padding: 10px 14px; font-weight: 500; min-height: 40px; }
+  button.main, button.plain { border: 0; border-radius: var(--ha-border-radius-pill); min-height: var(--roleplug-target);
+                              padding: var(--ha-space-2) var(--ha-space-4); font-weight: var(--ha-font-weight-medium); }
+  button.main { background: var(--primary-color); color: var(--text-primary-color); }
+  button.plain { background: transparent; color: var(--primary-color); }
   button.plain:hover { background: var(--secondary-background-color); }
-  .card { background: var(--card-background-color); border-radius: var(--ha-card-border-radius, 12px);
-          border: 1px solid var(--divider-color); overflow: hidden; }
-  .hint { color: var(--secondary-text-color); line-height: 1.5; }
-  .problem { color: var(--error-color); font-size: 14px; margin: 8px 0 0; }
+  button.icon-only { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0;
+                     width: var(--roleplug-target); height: var(--roleplug-target); border: 0; background: transparent;
+                     border-radius: var(--ha-border-radius-circle); color: var(--secondary-text-color); }
+  button.icon-only ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
+  button.icon-only:hover { background: var(--secondary-background-color); }
+  .card { background: var(--card-background-color); border-radius: var(--ha-border-radius-lg);
+          border: var(--roleplug-line); overflow: hidden; }
+  .hint { color: var(--secondary-text-color); }
+  .problem { color: var(--error-color); margin: var(--ha-space-2) 0 0; }
 
   /* The list of switches */
-  .top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
+  .top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ha-space-4); margin-bottom: var(--ha-space-6); }
   .top div { flex: 1 1 380px; }
-  .top h2 { font-size: 28px; font-weight: 400; margin: 0; }
-  .top p { margin: 6px 0 0; }
-  button.row { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; text-align: left;
-               background: transparent; color: inherit; border: 0; border-bottom: 1px solid var(--divider-color);
-               padding: 14px 18px; min-height: 64px; }
-  button.row:last-child { border-bottom: 0; }
+  .top h2, .switch-heading h2 { font-size: var(--ha-font-size-3xl); font-weight: var(--ha-font-weight-normal);
+                                line-height: var(--ha-line-height-condensed); margin: 0; overflow-wrap: anywhere; }
+  .top p { margin: var(--ha-space-2) 0 0; }
+  .row-item + .row-item { border-top: var(--roleplug-line); }
+  button.row { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); text-align: left;
+               background: transparent; color: inherit; border: 0; padding: var(--ha-space-2) var(--ha-space-4); min-height: var(--roleplug-row); }
   button.row:hover { background: var(--secondary-background-color); }
-  ha-icon { color: var(--state-icon-color, var(--secondary-text-color)); flex: 0 0 auto; }
+  button.row:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); }
+  ha-icon { color: var(--state-icon-color); flex: 0 0 auto; }
   .name { flex: 1 1 260px; min-width: 0; }
-  .name b { display: block; font-weight: 500; }
-  .entity { display: block; font-family: var(--code-font-family, monospace); font-size: 13px; color: var(--secondary-text-color); }
-  .detail { flex: 0 1 280px; color: var(--secondary-text-color); font-size: 14px; }
-  .chip { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap;
-          min-width: 100px; box-sizing: border-box; text-align: center; }
-  .chip.on { background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.15); color: var(--primary-color); }
+  .name b { display: block; font-weight: var(--ha-font-weight-medium); }
+  .entity { display: block; font-family: var(--ha-font-family-code); font-size: var(--ha-font-size-s); color: var(--secondary-text-color);
+            overflow-wrap: anywhere; }
+  .detail { flex: 0 1 280px; color: var(--secondary-text-color); }
+  .chip { padding: var(--ha-space-1) var(--ha-space-3); border-radius: var(--ha-border-radius-pill); font-size: var(--ha-font-size-s);
+          font-weight: var(--ha-font-weight-medium); white-space: nowrap; min-width: 100px; box-sizing: border-box; text-align: center;
+          color: var(--primary-text-color); }
+  .chip.on { background: var(--roleplug-primary-tint); }
   .chip.off { background: var(--secondary-background-color); color: var(--secondary-text-color); }
-  .chip.trouble { background: rgba(var(--rgb-error-color, 219, 68, 55), 0.15); color: var(--error-color); }
-  .chip.packed { background: rgba(var(--rgb-warning-color, 255, 166, 0), 0.18); color: var(--primary-text-color); }
-  .empty, .message { padding: 32px 18px; text-align: center; color: var(--secondary-text-color); line-height: 1.6; }
+  .chip.trouble { background: var(--roleplug-error-tint); }
+  .chip.packed { background: var(--roleplug-warning-tint); }
+  @container (max-width: 600px) {
+    /* Status stays at the end of the first line; the details go under the name. */
+    button.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+    button.row .detail { grid-area: 2 / 2 / auto / -1; }
+  }
+  .empty, .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }
 
   /* The guided Add */
-  .question { max-width: 640px; margin: 0 auto; padding: 22px 24px; }
-  .progress { display: flex; gap: 4px; margin-bottom: 16px; }
-  .progress i { flex: 1; height: 4px; border-radius: 2px; background: var(--divider-color); }
+  .question { max-width: var(--roleplug-question-width); margin: 0 auto; padding: var(--ha-space-6); }
+  .progress { display: flex; gap: var(--ha-space-1); margin-bottom: var(--ha-space-4); }
+  .progress i { flex: 1; height: var(--ha-space-1); border-radius: var(--ha-border-radius-pill); background: var(--divider-color); }
   .progress i.done { background: var(--primary-color); }
-  .step { font-size: 13px; color: var(--secondary-text-color); margin: 0 0 4px; }
-  .question h2 { font-size: 22px; font-weight: 400; margin: 0 0 8px; }
-  .question > .hint { margin: 0 0 16px; }
-  .choices { display: flex; flex-direction: column; gap: 8px; }
-  .choice { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; min-height: 56px;
-            padding: 12px 14px; border-radius: 10px; border: 1px solid var(--divider-color);
+  .step { font-size: var(--ha-font-size-s); color: var(--secondary-text-color); margin: 0 0 var(--ha-space-1); }
+  .question h2 { font-size: var(--ha-font-size-xl); font-weight: var(--ha-font-weight-normal); line-height: var(--ha-line-height-condensed);
+                 margin: 0 0 var(--ha-space-2); overflow-wrap: anywhere; }
+  .question > .hint { margin: 0 0 var(--ha-space-4); }
+  .choices { display: flex; flex-direction: column; gap: var(--ha-space-2); }
+  .choice { display: flex; gap: var(--ha-space-3); align-items: center; text-align: left; width: 100%; min-height: var(--roleplug-row);
+            padding: var(--ha-space-3) var(--ha-space-4); border-radius: var(--ha-border-radius-md); border: var(--roleplug-line);
             background: transparent; color: inherit; }
   .choice:hover { background: var(--secondary-background-color); }
-  .choice.chosen { border: 2px solid var(--primary-color); padding: 11px 13px;
-                   background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.08); }
+  /* The thicker line is drawn inside, so choosing doesn't move anything. */
+  .choice.chosen { border-color: var(--primary-color); box-shadow: inset 0 0 0 var(--ha-border-width-sm) var(--primary-color);
+                   background: var(--roleplug-primary-tint); }
   .choice span { flex: 1; }
-  .choice small { display: block; font-size: 13px; color: var(--secondary-text-color); margin-top: 2px; }
-  .choice .tag { font-size: 12px; color: var(--primary-color); font-weight: 500; }
-  label.field { display: block; font-size: 14px; font-weight: 500; margin: 16px 0 6px; }
-  .day-fields { display: flex; gap: 24px; flex-wrap: wrap; }
-  .value.with-icon { display: flex; align-items: center; gap: 8px; }
-  .value.with-icon ha-icon { --mdc-icon-size: 20px; }
-  label.field input[type="checkbox"] { margin: 0 6px 0 0; }
-  .day-field select { width: auto; margin-right: 8px; }
-  input.text, select { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; font: inherit;
-                       color: var(--primary-text-color); background: var(--card-background-color);
-                       border: 1px solid var(--divider-color); border-radius: 8px; }
-  input.number { width: 90px; min-height: 40px; padding: 6px 10px; font: inherit; box-sizing: border-box;
-                 color: var(--primary-text-color); background: var(--card-background-color);
-                 border: 1px solid var(--divider-color); border-radius: 8px; }
-  .preview { font-size: 14px; color: var(--secondary-text-color); margin: 8px 0 0; }
-  .preview code { color: var(--primary-text-color); font-family: var(--code-font-family, monospace); }
-  .plug-list { border: 1px solid var(--divider-color); border-radius: 10px; max-height: 340px; overflow-y: auto; margin-top: 8px; }
-  .plug-list label { display: flex; gap: 10px; align-items: center; padding: 10px 12px; min-height: 44px;
-                     border-top: 1px solid var(--divider-color); box-sizing: border-box; cursor: pointer; }
+  .choice small { display: block; font-size: var(--ha-font-size-s); color: var(--secondary-text-color); }
+  .choice .tag { font-size: var(--ha-font-size-s); color: var(--secondary-text-color); font-weight: var(--ha-font-weight-medium); }
+  label.field { display: block; font-weight: var(--ha-font-weight-medium); margin: var(--ha-space-4) 0 var(--ha-space-2); }
+  .day-fields { display: flex; gap: 0 var(--ha-space-6); flex-wrap: wrap; }
+  .value.with-icon { display: flex; align-items: center; gap: var(--ha-space-2); }
+  .value.with-icon ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
+  label.field input[type="checkbox"] { margin: 0 var(--ha-space-1) 0 0; }
+  .day-field select { width: auto; margin-right: var(--ha-space-2); }
+  input.text, input.number, select { width: 100%; box-sizing: border-box; min-height: var(--ha-space-11); padding: var(--ha-space-2) var(--ha-space-3);
+                       font: inherit; color: var(--primary-text-color); background: var(--card-background-color);
+                       border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); }
+  input.number { width: 90px; }
+  .preview { color: var(--secondary-text-color); margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
+  .preview code { color: var(--primary-text-color); font-family: var(--ha-font-family-code); }
+  .plug-list { border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); max-height: 340px; overflow-y: auto; margin-top: var(--ha-space-2); }
+  .plug-list label { display: flex; flex-wrap: wrap; gap: 0 var(--ha-space-3); align-items: center; padding: var(--ha-space-2) var(--ha-space-3);
+                     min-height: var(--ha-space-11); border-top: var(--roleplug-line); box-sizing: border-box; cursor: pointer; }
   .plug-list label:first-child { border-top: 0; }
-  .plug-list p.group { margin: 0; padding: 8px 12px 6px; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em;
+  .plug-list p.group { margin: 0; padding: var(--ha-space-2) var(--ha-space-3); font-size: var(--ha-font-size-s); font-weight: var(--ha-font-weight-medium);
                        color: var(--secondary-text-color); background: var(--secondary-background-color); }
   .plug-list p.group + label { border-top: 0; }
-  .plug-list small { margin-left: auto; color: var(--secondary-text-color); font-family: var(--code-font-family, monospace); font-size: 12px; }
-  .threshold { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 15px; }
-  .source { font-size: 14px; color: var(--secondary-text-color); margin: 0 0 16px; }
-  .uses { margin: 4px 0 18px; padding-left: 20px; line-height: 1.7; }
-  .buttons { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
+  .plug-list small { margin-left: auto; color: var(--secondary-text-color); font-family: var(--ha-font-family-code); font-size: var(--ha-font-size-s); }
+  .threshold { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2); margin: var(--ha-space-4) 0 0; }
+  .source { color: var(--secondary-text-color); margin: 0 0 var(--ha-space-4); }
+  .uses { margin: var(--ha-space-1) 0 var(--ha-space-4); padding-left: var(--ha-space-6); }
+  .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2); margin-top: var(--ha-space-6); }
   .buttons .space { flex: 1; }
-  .summary { background: var(--secondary-background-color); border-radius: 10px; padding: 2px 16px; }
-  .summary div { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--divider-color); font-size: 15px; }
+  .summary { background: var(--secondary-background-color); border-radius: var(--ha-border-radius-md); padding: 0 var(--ha-space-4); }
+  .summary div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ha-space-3); padding: var(--ha-space-1) 0;
+                 min-height: var(--roleplug-target); border-top: var(--roleplug-line); }
   .summary div:first-child { border-top: 0; }
-  .summary .label { flex: 0 0 150px; color: var(--secondary-text-color); }
-  .summary .value { flex: 1 1 200px; min-width: 0; overflow-wrap: break-word; }
-  .summary button { padding: 0 6px; min-height: 0; }
-  .finished { text-align: center; padding: 12px 0; }
-  .explain { background: var(--secondary-background-color); border-radius: 10px; padding: 4px 16px; margin: 16px 0; line-height: 1.6; font-size: 15px; }
-  .explain ul { padding-left: 20px; margin: 4px 0; }
-  .explain code { font-family: var(--code-font-family, monospace); font-size: 13px; }
-  .explain b { font-weight: 500; }
+  .summary .label { flex: 0 0 140px; color: var(--secondary-text-color); }
+  .summary .value { flex: 1 1 160px; min-width: 0; overflow-wrap: break-word; }
+  .summary .value small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
+  .summary button { padding: 0 var(--ha-space-2); }
+  .finished { text-align: center; padding: var(--ha-space-3) 0; }
+  .explain { background: var(--secondary-background-color); border-radius: var(--ha-border-radius-md); padding: var(--ha-space-1) var(--ha-space-4);
+             margin: var(--ha-space-4) 0; overflow-wrap: anywhere; }
+  .explain ul { padding-left: var(--ha-space-6); margin: var(--ha-space-1) 0; }
+  .explain code { font-family: var(--ha-font-family-code); font-size: var(--ha-font-size-s); }
+  .explain b { font-weight: var(--ha-font-weight-medium); }
 
   /* Tabs: Virtual switches | Plugs */
-  nav.tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--divider-color);
-             background: var(--app-header-background-color, var(--primary-background-color)); }
+  nav.tabs { display: flex; gap: var(--ha-space-1); padding: 0 var(--ha-space-4); border-bottom: var(--roleplug-line);
+             background: var(--app-header-background-color); }
   nav.tabs[hidden] { display: none; }
-  nav.tabs a { padding: 12px 16px; color: var(--secondary-text-color); text-decoration: none; font-weight: 500;
-               border-bottom: 2px solid transparent; }
+  nav.tabs a { padding: var(--ha-space-3) var(--ha-space-4); color: var(--secondary-text-color); text-decoration: none;
+               font-weight: var(--ha-font-weight-medium); border-bottom: var(--ha-border-width-md) solid transparent; }
   nav.tabs a.current { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+  nav.tabs a:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); }
 
-  /* The Plugs tab: Home Assistant's table look (14px text, 12px secondary, 24px icons) */
-  .plug-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 16px; }
+  /* The Plugs tab */
+  .plug-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-3); margin: 0 0 var(--ha-space-4); }
   .plug-tools .search { flex: 1 1 240px; max-width: 360px; }
-  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
-  button.filter { border: 1px solid var(--outline-color, var(--divider-color)); background: transparent; color: var(--primary-text-color);
-                  border-radius: 8px; padding: 0 12px; height: 32px; font-size: 14px; }
-  button.filter.chosen { background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.15); border-color: transparent; }
-  .plug-table { font-size: 14px; }
-  .plug-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(200px, 2fr) 140px 96px;
-              gap: 16px; align-items: center; padding: 8px 16px; min-height: 56px; border-top: 1px solid var(--divider-color); }
-  .plug-row.headings { border-top: 0; min-height: 0; padding-top: 12px; padding-bottom: 12px;
-                       font-weight: 500; color: var(--secondary-text-color); }
-  .with-info { display: flex; align-items: center; gap: 2px; }
-  a.device-link { color: inherit; text-decoration: none; }
+  .filters { display: flex; flex-wrap: wrap; gap: var(--ha-space-2); }
+  button.filter, button.warn-pill { position: relative; min-height: var(--roleplug-pill); padding: 0 var(--ha-space-3);
+                                    border-radius: var(--ha-border-radius-pill); color: var(--primary-text-color); }
+  button.filter::after, button.warn-pill::after { content: ""; position: absolute; inset: var(--roleplug-pill-reach) 0; }
+  button.filter { border: var(--ha-border-width-sm) solid var(--outline-color); background: transparent; }
+  button.filter.chosen { background: var(--roleplug-primary-tint); border-color: transparent; }
+  .plug-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(180px, 2fr) 220px 110px;
+              gap: var(--ha-space-4); align-items: center; padding: var(--ha-space-2) var(--ha-space-4); min-height: var(--roleplug-row);
+              box-sizing: border-box; border-top: var(--roleplug-line); }
+  .plug-row.headings { border-top: 0; padding-top: 0; padding-bottom: 0; font-weight: var(--ha-font-weight-medium); color: var(--secondary-text-color); }
+  .with-info { display: flex; align-items: center; }
+  a.device-link { position: relative; color: inherit; text-decoration: none; }
+  a.device-link::after { content: ""; position: absolute; inset: calc((1lh - var(--roleplug-target)) / 2) 0; }
   a.device-link:hover { text-decoration: underline; }
-  .cell-with-icon { display: flex; align-items: center; gap: 16px; min-width: 0; }
-  .cell-with-icon ha-state-icon, .switch-link ha-icon, .use-link ha-icon { color: var(--state-icon-color, #44739e); flex: 0 0 auto; }
+  .cell-with-icon { display: flex; align-items: center; gap: var(--ha-space-4); min-width: 0; }
+  .cell-with-icon ha-state-icon { color: var(--state-icon-color); flex: 0 0 auto; }
   .two-lines { display: flex; flex-direction: column; min-width: 0; }
-  .primary { display: flex; align-items: center; gap: 8px; color: var(--primary-text-color); }
-  .secondary { color: var(--secondary-text-color); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
-  .secondary .needed { color: var(--error-color, #db4437); }
-  .stack { display: flex; flex-direction: column; gap: 4px; }
-  .switch-link { display: flex; align-items: center; gap: 8px; color: var(--primary-text-color); text-decoration: none; min-height: 28px; }
-  .switch-link ha-icon { --mdc-icon-size: 20px; }
-  .switch-link:hover span:first-of-type { text-decoration: underline; }
-  .switch-link.out-of-service > span:first-of-type, .switch-link.out-of-service ha-icon { opacity: 0.55; }
-  button.warn-pill { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 8px; padding: 0 10px; height: 28px;
-                     font-size: 13px; background: rgba(var(--rgb-warning-color, 255, 166, 0), 0.2); color: var(--primary-text-color); }
-  .chevron { font-size: 11px; }
-  .c-toggle { display: flex; align-items: center; gap: 8px; }
+  .primary { display: flex; align-items: center; gap: var(--ha-space-2); color: var(--primary-text-color); }
+  .secondary { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); overflow-wrap: anywhere; }
+  .secondary .needed { color: var(--error-color); }
+  .stack { display: flex; flex-direction: column; }
+  .switch-link { display: flex; align-items: center; gap: var(--ha-space-2); color: var(--primary-text-color); text-decoration: none;
+                 min-height: var(--roleplug-target); }
+  .switch-link ha-icon, .use-link ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
+  .switch-link:hover b { text-decoration: underline; }
+  .switch-link b { display: block; font-weight: inherit; }
+  .switch-link.out-of-service ha-icon { color: var(--secondary-text-color); }
+  button.warn-pill { display: inline-flex; align-items: center; gap: var(--ha-space-2); border: 0; text-align: left;
+                     background: var(--roleplug-warning-tint); }
+  button.warn-pill ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
+  .c-toggle { display: flex; align-items: center; gap: var(--ha-space-2); }
   .narrow-label { display: none; }
-  .plug-block { background: var(--secondary-background-color); }
-  .direct-uses { padding: 4px 16px 12px 56px; }
-  .direct-heading { display: flex; flex-direction: column; margin: 0 0 4px; }
-  .direct-heading .primary { font-weight: 500; }
-  .use-link { display: flex; align-items: center; gap: 12px; min-height: 36px; color: var(--primary-color); text-decoration: none; }
-  .use-link ha-icon { --mdc-icon-size: 20px; }
-  .plug-table.no-direct .plug-row { grid-template-columns: minmax(220px, 2fr) minmax(200px, 2fr) 96px; }
-  .column-help { margin: 0 16px 8px; font-size: 14px; }
-  .table-note { margin: 0; padding: 12px 16px; border-top: 1px solid var(--divider-color); }
-  @media (max-width: 760px) {
+  .plug-block { background: var(--secondary-background-color); border-top: var(--roleplug-line); }
+  .plug-block .plug-row { border-top: 0; }
+  .direct-uses { padding: 0 var(--ha-space-4) var(--ha-space-3) var(--ha-space-14); }
+  .direct-heading { display: flex; flex-direction: column; margin: 0 0 var(--ha-space-1); }
+  .direct-heading .primary { font-weight: var(--ha-font-weight-medium); }
+  .use-link { display: flex; align-items: center; gap: var(--ha-space-3); min-height: var(--roleplug-target); color: var(--primary-color); text-decoration: none; }
+  .plug-table.no-direct .plug-row { grid-template-columns: minmax(220px, 2fr) minmax(180px, 2fr) 110px; }
+  .column-help { margin: 0 var(--ha-space-4) var(--ha-space-2); }
+  .table-note { margin: 0; padding: var(--ha-space-3) var(--ha-space-4); border-top: var(--roleplug-line); }
+  @container (max-width: 860px) {
     /* Plug and toggle side by side; what it's assigned to and the warning beneath, lined up with the name. */
-    .plug-row { grid-template-columns: 1fr auto; grid-template-areas: "plug toggle" "assigned assigned" "direct direct"; row-gap: 4px; }
+    .plug-row, .plug-table.no-direct .plug-row { grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "plug toggle" "assigned assigned" "direct direct"; row-gap: var(--ha-space-1); }
     .plug-row .c-plug { grid-area: plug; }
     .plug-row .c-toggle { grid-area: toggle; }
-    .plug-row .c-assigned { grid-area: assigned; padding-left: 40px; }
-    .plug-row .c-direct { grid-area: direct; padding-left: 40px; }
+    .plug-row .c-assigned { grid-area: assigned; padding-left: var(--ha-space-10); }
+    .plug-row .c-direct { grid-area: direct; padding-left: var(--ha-space-10); }
     .plug-row .empty-cell { display: none; }
     .narrow-label { display: inline; }
-    .plug-row.headings { display: none; }
-    .direct-uses { padding-left: 56px; }
+    /* Only the help for Assignable stays of the headings. */
+    .plug-row.headings > [aria-hidden] { display: none; }
+    .plug-row.headings { grid-template-areas: "plug toggle"; }
+    .plug-row.headings .with-info { grid-area: toggle; }
   }
 
   /* One switch's page */
-  button.back { margin: 0 0 8px -14px; }
-  .switch-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; }
+  button.back { display: inline-flex; align-items: center; gap: var(--ha-space-2); margin: 0 0 var(--ha-space-2) calc(-1 * var(--ha-space-4)); }
+  button.back ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
+  .switch-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); margin: 0 0 var(--ha-space-6); }
   .switch-heading .title { min-width: 0; }
-  .switch-heading h2 { font-size: 28px; font-weight: 400; margin: 0; }
   .switch-heading .space { flex: 1; }
-  .note { display: flex; align-items: center; gap: 12px; background: rgba(var(--rgb-warning-color, 255, 166, 0), 0.14);
-          border-radius: 10px; padding: 6px 8px 6px 16px; margin: 0 0 16px; min-height: 40px; }
+  .note { display: flex; align-items: center; gap: var(--ha-space-3); background: var(--roleplug-warning-tint);
+          border-radius: var(--ha-border-radius-md); padding: var(--ha-space-2) var(--ha-space-2) var(--ha-space-2) var(--ha-space-4); margin: 0 0 var(--ha-space-4); }
   .note span { flex: 1; }
-  .page-columns { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-  .page-columns .column { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-  .section { padding: 16px 20px; }
-  .section h3 { font-size: 17px; font-weight: 500; margin: 0 0 4px; }
-  .section .small { font-size: 14px; margin: 10px 0 0; }
-  .line-block { border-top: 1px solid var(--divider-color); }
+  .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; }
+  .page-columns .column { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: var(--ha-space-4); }
+  .section { padding: var(--ha-space-4); }
+  .section h3 { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: 0 0 var(--ha-space-1); }
+  .section .small { margin: var(--ha-space-2) 0 0; }
+  .line-block { border-top: var(--roleplug-line); }
   .line-block:first-of-type { border-top: 0; }
-  .line-block > .explain { margin: 0 0 12px; }
-  .line { display: flex; align-items: center; gap: 12px; padding: 12px 0; min-height: 44px; }
-  .section > .line { border-top: 1px solid var(--divider-color); }
+  .line-block > .explain, .line-block > .tiles { margin: 0 0 var(--ha-space-3); }
+  .line { display: flex; align-items: center; gap: var(--ha-space-3); padding: var(--ha-space-2) 0; min-height: var(--roleplug-row); box-sizing: border-box; }
+  .section > .line { border-top: var(--roleplug-line); }
   .section > h3 + .line { border-top: 0; }
-  .line .what { flex: 1; min-width: 0; }
-  .line .what b { display: flex; align-items: center; gap: 4px; font-weight: 500; }
-  .line .what small { display: block; color: var(--secondary-text-color); font-size: 14px; margin-top: 2px; line-height: 1.4; }
-  .line .what small a, .use a { color: var(--primary-color); }
-  button.info { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
-                background: transparent; border: 0; color: var(--secondary-text-color); cursor: pointer;
-                padding: 0; width: 28px; height: 28px; margin-left: 2px; border-radius: 50%; }
-  button.info ha-icon { --mdc-icon-size: 18px; color: inherit; }
-  button.info:hover, button.info[aria-expanded="true"] { color: var(--primary-color); background: var(--secondary-background-color); }
-  button.slider { flex: 0 0 auto; width: 48px; height: 28px; border-radius: 14px; border: 0; padding: 3px;
-                  background: var(--disabled-color, #bdbdbd); display: flex; transition: background 0.15s; }
-  button.slider .knob { width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: margin 0.15s;
-                        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+  .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .line .what b { display: flex; align-items: center; font-weight: var(--ha-font-weight-medium); }
+  .line .what small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
+  .line .what small a, .use a, .explain a { color: var(--primary-color); text-decoration: none; }
+  .line .what small a:hover, .use a:hover, .explain a:hover { text-decoration: underline; }
+  button.info:hover, button.info[aria-expanded="true"] { color: var(--primary-color); }
+  button.remove { margin-right: calc(-1 * var(--ha-space-2)); }
+  button.remove:hover { color: var(--error-color); }
+  button.slider { position: relative; flex: 0 0 auto; width: var(--roleplug-toggle-width); height: var(--roleplug-toggle-height);
+                  border-radius: var(--ha-border-radius-pill); border: 0; padding: var(--roleplug-toggle-edge);
+                  background: var(--disabled-color); display: flex; transition: background var(--ha-animation-duration-fast); }
+  button.slider::after { content: ""; position: absolute; inset: var(--roleplug-toggle-reach) 0; }
+  button.slider .knob { width: var(--roleplug-toggle-knob); height: var(--roleplug-toggle-knob); border-radius: var(--ha-border-radius-circle);
+                        background: var(--text-primary-color); transition: margin var(--ha-animation-duration-fast); box-shadow: var(--ha-box-shadow-s); }
   button.slider.is-on { background: var(--primary-color); }
-  button.slider.is-on .knob { margin-left: 20px; }
+  button.slider.is-on .knob { margin-left: calc(var(--roleplug-toggle-width) - var(--roleplug-toggle-height)); }
   button.slider:disabled { opacity: 0.4; cursor: default; }
-  button.remove { background: transparent; border: 0; color: var(--secondary-text-color); font-size: 20px;
-                  width: 36px; height: 36px; border-radius: 50%; }
-  button.remove:hover { background: var(--secondary-background-color); color: var(--error-color); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-top: 8px; }
-  .tile { background: var(--secondary-background-color); border-radius: 10px; padding: 12px 14px; }
-  .tile small { display: block; color: var(--secondary-text-color); font-size: 13px; }
-  .tile b { display: block; font-size: 22px; font-weight: 400; margin-top: 4px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--ha-space-2); margin-top: var(--ha-space-2); }
+  .tile { background: var(--secondary-background-color); border-radius: var(--ha-border-radius-md); padding: var(--ha-space-3) var(--ha-space-4); }
+  .tile small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
+  .tile b { display: block; font-size: var(--ha-font-size-xl); font-weight: var(--ha-font-weight-normal); }
   .uses-list { display: flex; flex-direction: column; }
-  .use { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--divider-color); min-height: 24px; }
+  .use { display: flex; align-items: center; gap: var(--ha-space-3); border-top: var(--roleplug-line); min-height: var(--ha-space-11); }
   .use:first-child { border-top: 0; }
-  .use a { flex: 1; text-decoration: none; }
-  .use small { color: var(--secondary-text-color); font-size: 13px; }
-  .summary .value small { display: block; color: var(--secondary-text-color); font-size: 13px; }
-  .section .summary { margin-top: 4px; background: transparent; padding: 0; }
-  .section .summary .label { flex-basis: 140px; }
-  button.plain.danger { color: var(--error-color); margin-left: -14px; }
+  .use a { flex: 1; display: flex; align-items: center; min-height: var(--roleplug-target); }
+  .use small { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
+  .section .summary { background: transparent; padding: 0; }
+  button.plain.danger { color: var(--error-color); }
+  .section > .buttons > button.plain:first-child { margin-left: calc(-1 * var(--ha-space-4)); }
   button.main.danger { background: var(--error-color); }
-  .explain.danger { background: rgba(var(--rgb-error-color, 219, 68, 55), 0.1); }
-  .explain a { color: var(--primary-color); text-decoration: none; }
-  .buttons.tight { margin-top: 8px; }
-  .hint.small, .hint .small { font-size: 14px; }
+  .explain.danger { background: var(--roleplug-error-tint); }
+  .buttons.tight { margin-top: var(--ha-space-2); }
 
   /* The "running" demonstration */
-  .demo { border: 1px solid var(--divider-color); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; }
+  .demo { border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); padding: var(--ha-space-3) var(--ha-space-4); margin: 0 0 var(--ha-space-4); }
   .demo svg { width: 100%; height: auto; display: block; }
-  .demo .now { font-size: 14px; margin: 8px 0 0; min-height: 21px; }
-  .demo .now b { font-weight: 500; }
+  .demo .now { margin: var(--ha-space-2) 0 0; }
+  .demo .now b { font-weight: var(--ha-font-weight-medium); }
 `;

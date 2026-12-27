@@ -24,7 +24,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { make } from "./page-parts.js";
+import { keepFocus, make } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, chosenDates, showDates, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
@@ -295,7 +295,7 @@ export class GuidedAdd {
         }),
       ]),
     ];
-    this.element.replaceChildren(...parts.filter(Boolean));
+    keepFocus(this.element, () => this.element.replaceChildren(...parts.filter(Boolean)));
     if (TYPING_QUESTIONS.includes(this.at)) this.element.querySelector("input.text, select").focus();
   }
 
@@ -354,12 +354,12 @@ export class GuidedAdd {
         make("label", { className: "field", text: "Name", attributes: { for: "name" } }),
         nameField,
         make("p", { className: "preview" }, [document.createTextNode("Entity ID: "), preview]),
-        make("div", { className: "hint small" }, this.explain("name")),
+        make("div", { className: "hint" }, this.explain("name")),
         make("label", { className: "field", text: "Area (optional)", attributes: { for: "area" } }),
         areaField,
         make("label", { className: "field", text: "Icon (optional)", attributes: { for: "icon" } }),
         this.iconField(),
-        make("div", { className: "hint small" }, this.explain("icon")),
+        make("div", { className: "hint" }, this.explain("icon")),
       ],
     };
   }

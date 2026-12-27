@@ -25,7 +25,7 @@
  */
 
 import { GuidedAdd, answersFrom } from "./add-switch.js";
-import { NODE_RED_NOTE, goTo, infoButton, make } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, iconOnly, infoButton, keepFocus, make, makeIcon } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
@@ -44,6 +44,8 @@ const DEVICE_PAGE = "/config/devices/device/";
 const STATE_ON = "on";
 const STATE_OFF = "off";
 const ONE_PLUG = 1;
+const BACK_ICON = "mdi:arrow-left";
+const REMOVE_ICON = "mdi:close";
 const IN_SERVICE_HELP = "inService";
 const SCHEDULE_HELP = "schedule";
 const TEXT = {
@@ -107,7 +109,7 @@ export class SwitchPage {
     const d = this.details;
     this.watched = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities), ...d.plugs.map((plug) => plug.entity_id),
       ...d.plugs.flatMap((plug) => plug.shared_with.map((other) => other.in_service_entity_id))].filter(Boolean);
-    this.element.replaceChildren(...[
+    keepFocus(this.element, () => this.element.replaceChildren(...[
       this.backLink(),
       this.heading(),
       this.note(),
@@ -116,11 +118,12 @@ export class SwitchPage {
         make("div", { className: "column" }, [this.controls(), this.usedBy()]),
         make("div", { className: "column" }, [this.assignedPlugs(), d.entities.power ? this.power() : null, this.setup()]),
       ]),
-    ].filter(Boolean));
+    ].filter(Boolean)));
   }
 
   backLink() {
-    return make("button", { className: "plain back", text: "← All virtual switches", attributes: { type: "button" }, on: { click: () => goTo(LIST_PAGE) } });
+    return make("button", { className: "plain back", attributes: { type: "button" }, on: { click: () => goTo(LIST_PAGE) } },
+      [makeIcon(BACK_ICON), make("span", { text: "All virtual switches" })]);
   }
 
   heading() {
@@ -317,8 +320,7 @@ export class SwitchPage {
           shared.length ? make("small", { text: `Also used by ${shared.join(", ")}` }) : null,
         ]),
         make("span", { className: `chip ${chipClass}`, text: chipText }),
-        make("button", { className: "remove", text: "×", attributes: { type: "button", "aria-label": `Remove ${plugName} from ${d.name}` },
-          on: { click: () => this.removePlug(plug.entity_id) } }),
+        iconOnly(REMOVE_ICON, `Remove ${plugName} from ${d.name}`, () => this.removePlug(plug.entity_id), { className: "remove" }),
       ]);
     });
     return this.section("Assigned plugs", [

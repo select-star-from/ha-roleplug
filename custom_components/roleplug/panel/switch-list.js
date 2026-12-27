@@ -12,7 +12,7 @@
  *     Nothing.
  */
 
-import { goTo, make } from "./page-parts.js";
+import { goTo, keepFocus, make } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -74,6 +74,10 @@ export class SwitchList {
   }
 
   draw() {
+    keepFocus(this.list, () => this.drawList());
+  }
+
+  drawList() {
     this.list.replaceChildren();
     if (this.problem) {
       this.list.append(make("p", { className: "message", text: `Couldn't load your virtual switches: ${this.problem}` }));
@@ -92,11 +96,11 @@ export class SwitchList {
     const status = this.statusOf(virtualSwitch);
     const icon = make("ha-icon");
     icon.icon = iconOf(virtualSwitch.icon, virtualSwitch.show_as);
-    return make(
+    const row = make(
       "button",
       {
         className: "row",
-        attributes: { type: "button", role: "listitem" },
+        attributes: { type: "button" },
         on: { click: () => goTo(SWITCH_PAGE + virtualSwitch.id) },
       },
       [
@@ -109,6 +113,8 @@ export class SwitchList {
         make("span", { className: `chip ${status.look}`, text: status.label }),
       ]
     );
+    // The list item goes around the button, so screen readers announce both.
+    return make("div", { className: "row-item", attributes: { role: "listitem" } }, [row]);
   }
 
   statusOf(virtualSwitch) {
