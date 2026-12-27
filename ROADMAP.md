@@ -40,22 +40,36 @@ A Home Assistant repair issue when a plug has been offline for a while (say 2 ho
 "<virtual switch>'s <plug> is offline". It shows under Settings and clears itself when the
 plug comes back.
 
-### Groups of virtual switches
-A group such as "Christmas" that holds several virtual switches, with its own on/off,
-In service (and dates) and Automatic schedule, so one automation can run them all.
-- The group's controls sit on top of each member's: a member is in service only if both it
-  and its group are. Turning the group off never overwrites a member's own setting.
-- Turning the group on skips members that are out of service.
-- To start: no groups inside groups, and a switch belongs to one group at most. Easy to
-  loosen later, and "why is this off?" stays answerable.
+### Groups: assign virtual switches to a virtual switch
+A group needn't be a new kind of thing. "Christmas" can be an ordinary virtual switch with
+other virtual switches assigned to it, beside or instead of plugs. One automation can then
+run them all, with the In service, dates and Automatic schedule every virtual switch has.
 
-Open concerns, to settle before building:
-- **Schedules:** an automation that checks a member's Automatic schedule won't know its group
-  is paused unless that switch reports it.
-- **Out of service:** the master-switch approach above is a proposal. The alternative, the
-  group rewriting each member's setting, loses which members were already out on their own.
-- **Versus Home Assistant groups:** for plain "turn these on together", a group or label
-  already works. This is only worth it for the shared dates, service and schedule controls.
+What already fits:
+- **On and off:** a command goes to each assigned switch, which passes it to its plugs. A
+  change at a plug comes back up the same way.
+- **Shows on when:** any or all, the same choice as for plugs.
+- **Out of service:** an assigned switch that's out of service is unavailable, so it's
+  skipped like an offline plug.
+
+RolePlug blocks this today by leaving its own switches out of the plug choices.
+
+To settle before building:
+- **In service:** when "Christmas" goes out of service, do its switches go too? With the plug
+  rules as they are, no: only "Christmas" becomes unavailable. Proposal: yes. A switch is in
+  service only if both it and the switch it's assigned to are, and its own setting is never
+  overwritten. Without this, there's little here that a Home Assistant group doesn't do.
+- **Automatic schedule:** an automation that checks an assigned switch's Automatic schedule
+  won't know "Christmas" is paused, unless that switch reports it.
+- **Loops:** a switch must never contain itself, directly or through others. A Home Assistant
+  group can already be chosen as a plug, so the check has to look inside those too.
+- **The same plug twice:** if "Christmas" has a plug that one of its switches also has, the
+  shared plug rule lets only one of the two be in service. Refuse this when assigning.
+- **Energy:** if "Christmas" and its switches all track energy, the Energy dashboard could
+  count the same use twice.
+
+To start: a switch can be assigned to one other at most, and only one level deep. Easy to
+loosen later, and "why is this off?" stays answerable.
 
 ## Later
 
