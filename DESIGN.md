@@ -14,7 +14,7 @@ Use Home Assistant's variables. If a value repeats and none fits, name it at the
 | Card title | `--ha-font-size-l` 16px, medium weight |
 | Everything else | `--ha-font-size-m` 14px; `-s` 12px for entity IDs and secondary lines |
 | Corners | Cards `--ha-border-radius-lg` 12px; fields and inner boxes `-md` 8px; buttons and status chips `-pill` |
-| Page width | 1040px for lists and switch pages, 640px for a question |
+| Page width | `--ha-content-width-wide` 1280px for lists and switch pages; `-narrow` 720px for a question |
 
 Inside a group use 8px, inside a card 16px, between cards 16px, and between page sections 24px.
 

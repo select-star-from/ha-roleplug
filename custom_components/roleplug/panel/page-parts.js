@@ -77,8 +77,7 @@ export const NODE_RED_NOTE = "Node-RED flows can't be shown.";
 
 export const STYLE = `
   /* RolePlug's own sizes. Every other size is one of Home Assistant's (DESIGN.md). */
-  :host { --roleplug-page-width: 1040px; --roleplug-question-width: 640px;
-          --roleplug-target: var(--ha-space-10);         /* smallest thing to press: 40px */
+  :host { --roleplug-target: var(--ha-space-10);         /* smallest thing to press: 40px */
           --roleplug-row: var(--ha-space-14);            /* shortest row: 56px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
           --roleplug-pill: var(--ha-space-8);            /* filters and warnings: 32px, pressable to 40px */
@@ -100,7 +99,7 @@ export const STYLE = `
   .toolbar:has(+ nav[hidden]) { border-bottom: var(--app-header-border-bottom); }
   .toolbar h1 { font-size: var(--ha-font-size-xl); font-weight: var(--ha-font-weight-normal); margin: 0 0 0 var(--ha-space-2); }
   /* Narrow layouts go by the page's own width (@container), because Home Assistant's sidebar takes some of the window. */
-  main { container-type: inline-size; max-width: var(--roleplug-page-width); margin: 0 auto; padding: var(--ha-space-6) var(--ha-space-4); box-sizing: border-box; }
+  main { container-type: inline-size; max-width: var(--ha-content-width-wide); margin: 0 auto; padding: var(--ha-space-6) var(--ha-space-4); box-sizing: border-box; }
   :focus-visible { outline: var(--ha-border-width-md) solid var(--primary-color); outline-offset: var(--ha-border-width-md); }
   button { font: inherit; cursor: pointer; }
   button.main, button.plain { border: 0; border-radius: var(--ha-border-radius-pill); min-height: var(--roleplug-target);
@@ -150,7 +149,7 @@ export const STYLE = `
   .empty, .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }
 
   /* The guided Add */
-  .question { max-width: var(--roleplug-question-width); margin: 0 auto; padding: var(--ha-space-6); }
+  .question { max-width: var(--ha-content-width-narrow); margin: 0 auto; padding: var(--ha-space-6); box-sizing: border-box; }
   .progress { display: flex; gap: var(--ha-space-1); margin-bottom: var(--ha-space-4); }
   .progress i { flex: 1; height: var(--ha-space-1); border-radius: var(--ha-border-radius-pill); background: var(--divider-color); }
   .progress i.done { background: var(--primary-color); }
@@ -333,7 +332,17 @@ export const STYLE = `
 
   /* The "running" demonstration */
   .demo { border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); padding: var(--ha-space-3) var(--ha-space-4); margin: 0 0 var(--ha-space-4); }
-  .demo svg { width: 100%; height: auto; display: block; }
+  .demo .picture { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--ha-space-2) var(--ha-space-4); }
+  .demo svg { width: 100%; display: block; border-radius: var(--ha-border-radius-sm); }
+  .demo .label, .demo .key { font-size: var(--ha-font-size-s); color: var(--secondary-text-color); }
+  .demo .key { display: flex; align-items: center; gap: var(--ha-space-2); margin: var(--ha-space-2) 0 0; }
+  .demo .key i { width: var(--ha-space-6); border-top: var(--ha-border-width-sm) dashed var(--error-color); }
   .demo .now { margin: var(--ha-space-2) 0 0; }
+  @container (max-width: 600px) {
+    /* Labels above their rows, so they stay readable and the picture gets the full width. */
+    .demo .picture { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .demo .label:not(:first-child) { margin-top: var(--ha-space-2); }
+    .demo .now { min-height: 2lh; } /* its longest sentence, so nothing below it moves */
+  }
   .demo .now b { font-weight: var(--ha-font-weight-medium); }
 `;

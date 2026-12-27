@@ -15,6 +15,8 @@
  *     Nothing. The example is made up; nothing here touches a real plug.
  */
 
+import { make } from "./page-parts.js";
+
 const SVG = "http://www.w3.org/2000/svg";
 
 // The example: one afternoon, in made-up units of time.
@@ -30,55 +32,53 @@ const EXAMPLE = [
   { length: 10, watts: 0, switchedOn: false },
 ];
 const TOTAL_LENGTH = EXAMPLE.reduce((sum, part) => sum + part.length, 0);
-const TOP_OF_GRAPH_WATTS = 450;
-// Leaves room above the tallest reading for the key to the dashed line.
+const TOP_OF_GRAPH_WATTS = 340; // just above the tallest reading
 
-// Drawing sizes, in the picture's own units.
-const WIDTH = 600;
-const LABELS_WIDTH = 112;
-const GRAPH_TOP = 6;
-const GRAPH_HEIGHT = 84;
+// Drawing sizes. Across, one step is one unit of the example, stretched to the width there is.
+// Down, it's pixels. The labels and the key are ordinary text beside the drawing, so they never shrink with it.
+const GRAPH_HEIGHT = 72;
 const ROW_HEIGHT = 16;
-const SWITCH_ROW_TOP = GRAPH_TOP + GRAPH_HEIGHT + 16;
-const RUNNING_ROW_TOP = SWITCH_ROW_TOP + ROW_HEIGHT + 12;
-const HEIGHT = RUNNING_ROW_TOP + ROW_HEIGHT + 6;
-const LABEL_BASELINE_OFFSET = 12;
+const GRAPH_LINE_WIDTH = 2;
+const MARKER_WIDTH = 2;
+const DASHES = "4 4";
 const DIMMED = 0.45;
-const KEY_TOP = GRAPH_TOP + 12;
-const KEY_LINE_LENGTH = 24;
-const KEY_GAP = 6;
-const KEY_WIDTH = 230; // the key's dashes and words together, at its font size
-const KEY_LEFT = WIDTH - KEY_WIDTH;
 
 const SECONDS_FOR_ONE_PLAY = 14;
 const MILLISECONDS_PER_SECOND = 1000;
 
 export function makeRunningDemo(name) {
   const moments = workOutEachMoment();
-  const svg = svgElement("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "img",
-    "aria-label": `Example: ${name} is switched on all afternoon, but only running while its power is above ${EXAMPLE_RULE.aboveWatts} watts.` });
-
-  drawGraph(svg, moments);
-  drawRow(svg, SWITCH_ROW_TOP, "Switched on", moments, (moment) => moment.switchedOn, "var(--secondary-text-color)", DIMMED);
-  drawRow(svg, RUNNING_ROW_TOP, "Running", moments, (moment) => moment.running, "var(--primary-color)", 1);
-
-  const marker = svgElement("line", { y1: GRAPH_TOP, y2: HEIGHT, stroke: "var(--primary-text-color)", "stroke-width": 1.5 });
-  svg.append(marker);
-
-  const now = document.createElement("p");
-  now.className = "now";
-  now.setAttribute("aria-live", "off");
-
-  const element = document.createElement("div");
-  element.className = "demo";
-  element.append(svg, now);
+  const rows = [
+    { label: "Power", svg: drawGraph(moments) },
+    { label: "Switched on", svg: drawRow(moments, (moment) => moment.switchedOn, "var(--secondary-text-color)", DIMMED) },
+    { label: "Running", svg: drawRow(moments, (moment) => moment.running, "var(--primary-color)", 1) },
+  ];
+  const markers = rows.map(({ svg }) => {
+    const marker = line({ y1: 0, y2: "100%", stroke: "var(--primary-text-color)", "stroke-width": MARKER_WIDTH });
+    svg.append(marker);
+    return marker;
+  });
+  const picture = make("div", {
+    className: "picture",
+    attributes: {
+      role: "img",
+      "aria-label": `Example: ${name} is switched on all afternoon, but only running while its power is above ${EXAMPLE_RULE.aboveWatts} watts.`,
+    },
+  }, rows.flatMap(({ label, svg }) => [make("span", { className: "label", text: label }), svg]));
+  const now = make("p", { className: "now", attributes: { "aria-live": "off" } });
+  const element = make("div", { className: "demo" }, [
+    picture,
+    make("p", { className: "key" }, [make("i"), make("span", { text: `Counts as running above ${EXAMPLE_RULE.aboveWatts} W` })]),
+    now,
+  ]);
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const show = (unit) => {
     const moment = moments[Math.min(Math.floor(unit), moments.length - 1)];
-    const x = xOf(unit);
-    marker.setAttribute("x1", x);
-    marker.setAttribute("x2", x);
+    for (const marker of markers) {
+      marker.setAttribute("x1", unit);
+      marker.setAttribute("x2", unit);
+    }
     describeMoment(now, moment);
   };
   if (reducedMotion) {
@@ -115,63 +115,62 @@ function workOutEachMoment() {
   return moments;
 }
 
-function describeMoment(line, moment) {
-  line.replaceChildren();
+function describeMoment(sentence, moment) {
+  sentence.replaceChildren();
   const bold = (text) => { const b = document.createElement("b"); b.textContent = text; return b; };
   if (!moment.switchedOn) {
-    line.append("Switched off · 0 W · Running: ", bold("off"));
+    sentence.append("Switched off · 0 W · Running: ", bold("off"));
   } else if (moment.tooShortToCount) {
-    line.append(`Switched on · a brief spike to ${moment.watts} W · Running: `, bold("off"), " (too short to count)");
+    sentence.append(`Switched on · a brief spike to ${moment.watts} W · Running: `, bold("off"), " (too short to count)");
   } else if (moment.aboveTheLine && !moment.running) {
-    line.append(`Switched on · ${moment.watts} W · Running: `, bold("off"), ` until it lasts ${EXAMPLE_RULE.forUnits} seconds`);
+    sentence.append(`Switched on · ${moment.watts} W · Running: `, bold("off"), ` until it lasts ${EXAMPLE_RULE.forUnits} seconds`);
   } else if (moment.running) {
-    line.append(`Switched on · ${moment.watts} W · Running: `, bold("on"));
+    sentence.append(`Switched on · ${moment.watts} W · Running: `, bold("on"));
   } else {
-    line.append(`Switched on · ${moment.watts} W, idle · Running: `, bold("off"));
+    sentence.append(`Switched on · ${moment.watts} W, idle · Running: `, bold("off"));
   }
 }
 
 // ── Drawing ────────────────────────────────────────────────────────────────
-function xOf(unit) {
-  return LABELS_WIDTH + (unit / TOTAL_LENGTH) * (WIDTH - LABELS_WIDTH);
-}
-
 function yOf(watts) {
-  return GRAPH_TOP + GRAPH_HEIGHT - (Math.min(watts, TOP_OF_GRAPH_WATTS) / TOP_OF_GRAPH_WATTS) * GRAPH_HEIGHT;
+  return GRAPH_HEIGHT - (watts / TOP_OF_GRAPH_WATTS) * GRAPH_HEIGHT;
 }
 
-function drawGraph(svg, moments) {
-  svg.append(label("Power", GRAPH_TOP + GRAPH_HEIGHT / 2));
-  const points = moments.flatMap((moment, unit) => [`${xOf(unit)},${yOf(moment.watts)}`, `${xOf(unit + 1)},${yOf(moment.watts)}`]);
-  svg.append(svgElement("polyline", { points: points.join(" "), fill: "none", stroke: "var(--primary-color)", "stroke-width": 2 }));
-  const lineY = yOf(EXAMPLE_RULE.aboveWatts);
-  svg.append(svgElement("line", { x1: LABELS_WIDTH, x2: WIDTH, y1: lineY, y2: lineY, stroke: "var(--error-color)", "stroke-dasharray": "4 4" }));
-  // The key, above the readings: "- - - counts as running above 20 W"
-  svg.append(svgElement("line", { x1: KEY_LEFT, x2: KEY_LEFT + KEY_LINE_LENGTH, y1: KEY_TOP - 4, y2: KEY_TOP - 4, stroke: "var(--error-color)", "stroke-dasharray": "4 4" }));
-  const keyText = svgElement("text", { x: KEY_LEFT + KEY_LINE_LENGTH + KEY_GAP, y: KEY_TOP, "font-size": 12, fill: "var(--error-color)" });
-  keyText.textContent = `counts as running above ${EXAMPLE_RULE.aboveWatts} W`;
-  svg.append(keyText);
+// An empty strip as wide as the card. Stretching it doesn't thicken its lines (see line and drawGraph).
+function strip(height) {
+  return svgElement("svg", { viewBox: `0 0 ${TOTAL_LENGTH} ${height}`, height, preserveAspectRatio: "none" });
 }
 
-function drawRow(svg, top, title, moments, isOn, colour, opacity) {
-  svg.append(label(title, top + ROW_HEIGHT / 2));
-  svg.append(svgElement("rect", { x: LABELS_WIDTH, y: top, width: WIDTH - LABELS_WIDTH, height: ROW_HEIGHT, rx: 3, fill: "var(--divider-color)" }));
+function line(attributes) {
+  return svgElement("line", { "vector-effect": "non-scaling-stroke", ...attributes });
+}
+
+function drawGraph(moments) {
+  const svg = strip(GRAPH_HEIGHT);
+  const points = moments.flatMap((moment, unit) => [`${unit},${yOf(moment.watts)}`, `${unit + 1},${yOf(moment.watts)}`]);
+  const ruleY = yOf(EXAMPLE_RULE.aboveWatts);
+  svg.append(
+    svgElement("polyline", { points: points.join(" "), fill: "none", stroke: "var(--primary-color)", "stroke-width": GRAPH_LINE_WIDTH, "vector-effect": "non-scaling-stroke" }),
+    line({ x1: 0, x2: TOTAL_LENGTH, y1: ruleY, y2: ruleY, stroke: "var(--error-color)", "stroke-dasharray": DASHES }),
+  );
+  return svg;
+}
+
+// A bar for each stretch of time when isOn is true.
+function drawRow(moments, isOn, color, opacity) {
+  const svg = strip(ROW_HEIGHT);
+  svg.append(svgElement("rect", { width: TOTAL_LENGTH, height: ROW_HEIGHT, fill: "var(--divider-color)" }));
   let start = null;
   moments.forEach((moment, unit) => {
     if (isOn(moment) && start === null) start = unit;
     const endsHere = start !== null && (!isOn(moment) || unit === moments.length - 1);
     if (endsHere) {
       const end = isOn(moment) ? unit + 1 : unit;
-      svg.append(svgElement("rect", { x: xOf(start), y: top, width: xOf(end) - xOf(start), height: ROW_HEIGHT, rx: 3, fill: colour, opacity }));
+      svg.append(svgElement("rect", { x: start, width: end - start, height: ROW_HEIGHT, fill: color, opacity }));
       start = null;
     }
   });
-}
-
-function label(text, middleY) {
-  const element = svgElement("text", { x: 0, y: middleY + LABEL_BASELINE_OFFSET / 2 - 1, "font-size": 13, fill: "var(--secondary-text-color)" });
-  element.textContent = text;
-  return element;
+  return svg;
 }
 
 function svgElement(tag, attributes) {
