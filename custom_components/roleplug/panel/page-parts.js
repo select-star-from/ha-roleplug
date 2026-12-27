@@ -28,6 +28,20 @@ export function goTo(path) {
   window.dispatchEvent(new CustomEvent("location-changed"));
 }
 
+const INFO_ICON = "mdi:information-outline";
+
+// The round button beside a label that opens its explanation. Home Assistant's own help icon,
+// so it looks the same in every font. open: whether the explanation is showing now.
+export function infoButton(label, open, toggle) {
+  const icon = make("ha-icon");
+  icon.icon = INFO_ICON;
+  return make("button", {
+    className: "info",
+    attributes: { type: "button", "aria-label": `About ${label}`, "aria-expanded": String(open) },
+    on: { click: toggle },
+  }, [icon]);
+}
+
 // Said wherever automations and scripts are listed and Node-RED is set up: its flows live inside Node-RED.
 export const NODE_RED_NOTE = "Node-RED flows can't be shown.";
 
@@ -213,8 +227,10 @@ export const STYLE = `
   .line .what b { display: flex; align-items: center; gap: 4px; font-weight: 500; }
   .line .what small { display: block; color: var(--secondary-text-color); font-size: 14px; margin-top: 2px; line-height: 1.4; }
   .line .what small a, .use a { color: var(--primary-color); }
-  button.info { background: transparent; border: 0; color: var(--secondary-text-color); font-size: 16px; line-height: 1;
-                padding: 4px; min-width: 28px; min-height: 28px; border-radius: 50%; }
+  button.info { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+                background: transparent; border: 0; color: var(--secondary-text-color); cursor: pointer;
+                padding: 0; width: 28px; height: 28px; margin-left: 2px; border-radius: 50%; }
+  button.info ha-icon { --mdc-icon-size: 18px; color: inherit; }
   button.info:hover, button.info[aria-expanded="true"] { color: var(--primary-color); background: var(--secondary-background-color); }
   button.slider { flex: 0 0 auto; width: 48px; height: 28px; border-radius: 14px; border: 0; padding: 3px;
                   background: var(--disabled-color, #bdbdbd); display: flex; transition: background 0.15s; }

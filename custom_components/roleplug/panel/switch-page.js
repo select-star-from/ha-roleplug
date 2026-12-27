@@ -6,7 +6,7 @@
  *     Note        only when there are no plugs (offline plugs show in Assigned plugs)
  *     Controls    In service, and its dates if it has any (first day, last day, next
  *                 change); the switch itself; Automatic schedule (if it has one),
- *                 with which automations check it. ⓘ opens the full explanation,
+ *                 with which automations check it. The (i) button opens the full explanation,
  *                 the same words as everywhere else (texts.js).
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
  *     Power       watts now, Running, energy total (whichever it tracks)
@@ -25,7 +25,7 @@
  */
 
 import { GuidedAdd, answersFrom } from "./add-switch.js";
-import { NODE_RED_NOTE, goTo, make } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, infoButton, make } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
@@ -162,7 +162,7 @@ export class SwitchPage {
     return make("section", { className: "card section" }, [make("h3", { text: title }), ...children]);
   }
 
-  // One control: label (and ⓘ), a line saying what it does, and the toggle.
+  // One control: label (and its help button), a line saying what it does, and the toggle.
   line(label, explanation, control, { help = null, extra = null } = {}) {
     const open = help && this.helpOpen === help;
     return make("div", { className: "line-block" }, [
@@ -180,11 +180,7 @@ export class SwitchPage {
 
   helpButton(label, help) {
     const open = this.helpOpen === help;
-    return make("button", {
-      className: "info", text: "ⓘ",
-      attributes: { type: "button", "aria-label": `About ${label}`, "aria-expanded": String(open) },
-      on: { click: () => { this.helpOpen = open ? null : help; this.draw(); } },
-    });
+    return infoButton(label, open, () => { this.helpOpen = open ? null : help; this.draw(); });
   }
 
   helpText(help) {

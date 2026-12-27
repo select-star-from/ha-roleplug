@@ -21,7 +21,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, goTo, make } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, infoButton, make } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -124,8 +124,7 @@ export class PlugList {
       anyDirect ? make("span", { text: "Switched directly" }) : null,
       make("span", { className: "with-info" }, [
         document.createTextNode("Assignable"),
-        make("button", { className: "info", text: "ⓘ", attributes: { type: "button", "aria-label": "About Assignable", "aria-expanded": String(this.explaining) },
-          on: { click: () => { this.explaining = !this.explaining; this.draw(); } } }),
+        infoButton("Assignable", this.explaining, () => { this.explaining = !this.explaining; this.draw(); }),
       ]),
     ]);
   }
