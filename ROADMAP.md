@@ -3,26 +3,12 @@
 Ideas for where RolePlug goes next, roughly in the order they're planned. Nothing here is
 promised; it's a list to choose from.
 
-## Built, not released yet
+## Released
 
-### In service by date
-An optional date range on a virtual switch, such as 1 December to 6 January, every year.
-On the first day it goes in service (taking any switch that shares its plugs out of service,
-the same as **Put in service**); the day after the last day it goes out of service.
-- Only the two dates act. Turning In service on or off by hand in between is respected until
-  the next date comes round.
-- A date missed while Home Assistant was off is caught up when it starts again.
-- Shared plugs hand over on their own: Christmas Lights until 6 January, Valentine's Lights
-  from 1 February.
-- A first day only, a last day only, or both. 29 February falls on 1 March in other years.
-- Shown on the switch's page with the next change; set with Change under Setup, or Reconfigure.
+- **0.3.0:** the first release, including In service by date and several power sensors
+  added together.
 
 ## Next
-
-### First numbered beta
-Tag a GitHub release whose version matches `manifest.json` (for example `v0.3.0-beta.1`),
-with release notes, so HACS shows a version number and what's new instead of a commit hash.
-Testers see it with HACS's **Show beta versions**.
 
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,
