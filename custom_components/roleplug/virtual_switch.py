@@ -132,17 +132,18 @@ class VirtualSwitch:
         self._power_total_changed()
 
     def _power_total_changed(self) -> None:
-        now = read_clock()
         self.watts = add_up_watts(list(self.sensor_watts.values()))
-        self.running_rule.new_reading(self.watts, now)
-        self._count_energy(now)
-        self._recheck_running_later(now)
+        self._update_running_and_energy()
         self._refresh_entities()
 
-    def _count_energy(self, now: float) -> None:
-        """Called when the power changes and when In service changes, so the total stops and
-        starts at that very moment, even if the plug sends no new reading."""
-        self.energy.new_reading(watts_to_count(self.watts, self.in_service), now)
+    def _update_running_and_energy(self) -> None:
+        """Called when the power changes and when In service changes, so both stop and start
+        at that very moment, even if the plug sends no new reading."""
+        now = read_clock()
+        watts = watts_to_count(self.watts, self.in_service)
+        self.running_rule.new_reading(watts, now)
+        self.energy.new_reading(watts, now)
+        self._recheck_running_later(now)
 
     def _recheck_running_later(self, now: float) -> None:
         """If power is up but not for long enough yet, look again once the delay has passed,
@@ -195,7 +196,7 @@ class VirtualSwitch:
                     },
                 )
         self.in_service = in_service
-        self._count_energy(read_clock())
+        self._update_running_and_energy()
         self._refresh_entities()
 
     def put_in_service(self) -> None:
@@ -214,7 +215,7 @@ class VirtualSwitch:
         self.in_service = should_start_in_service(
             self.plugs, summaries_of_other_switches(self.hass, self.switch_id)
         )
-        self._count_energy(read_clock())
+        self._update_running_and_energy()
         self._refresh_entities()
 
     def restore_in_service(self, was_in_service: bool) -> None:
