@@ -8,6 +8,7 @@ WHAT THIS DOES
     once: a restart doesn't undo In service being changed by hand, and a date
     missed while Home Assistant was off is caught up when it starts.
     Changing the dates forgets the last change, so the new dates act at once.
+    A switch may have a first day, a last day, or both.
 READS
     Each switch's two dates, today's local date, RolePlug's own storage file.
 WRITES
@@ -74,11 +75,17 @@ def changes_made(hass: HomeAssistant) -> ChangesMade:
     return hass.data[CHANGES_MADE]
 
 
-def dates_of(virtual_switch: VirtualSwitch) -> str | None:
-    """"12-01/01-06", or None for a switch without dates."""
-    starts = virtual_switch.settings.get(IN_SERVICE_FROM)
-    ends = virtual_switch.settings.get(IN_SERVICE_UNTIL)
-    return f"{starts}/{ends}" if starts and ends else None
+DATES_SEPARATOR = "/"
+
+
+def dates_of(virtual_switch: VirtualSwitch) -> tuple[str | None, str | None]:
+    """(first day, last day): either may be None."""
+    return virtual_switch.settings.get(IN_SERVICE_FROM), virtual_switch.settings.get(IN_SERVICE_UNTIL)
+
+
+def dates_key(starts: str | None, ends: str | None) -> str:
+    """How the dates are remembered with the last change: "12-01/01-06", "12-01/", "/01-06"."""
+    return f"{starts or ''}{DATES_SEPARATOR}{ends or ''}"
 
 
 async def make_due_changes(hass: HomeAssistant, virtual_switches: Iterable[VirtualSwitch]) -> None:
@@ -86,13 +93,16 @@ async def make_due_changes(hass: HomeAssistant, virtual_switches: Iterable[Virtu
     today = dt_util.now().date()
     due = []
     for virtual_switch in virtual_switches:
-        dates = dates_of(virtual_switch)
-        if dates is None:
+        starts, ends = dates_of(virtual_switch)
+        if not starts and not ends:
             continue
-        starts, ends = dates.split("/")
+        dates = dates_key(starts, ends)
         change = change_due(today, starts, ends, changes_made(hass).made_on(virtual_switch.switch_id, dates))
         if change:
             due.append((virtual_switch, dates, change))
+        elif changes_made(hass).made_on(virtual_switch.switch_id, dates) is None:
+            # Just set, and nothing to do yet: start counting from today.
+            await changes_made(hass).remember(virtual_switch.switch_id, dates, today)
     for virtual_switch, dates, change in sorted(due, key=lambda each: each[2].in_service):
         if change.in_service:
             virtual_switch.put_in_service()

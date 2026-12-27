@@ -4,7 +4,8 @@
  * WHAT THIS DOES
  *     Heading     name, entity ID, state, and the way to its device page
  *     Note        only when there are no plugs (offline plugs show in Assigned plugs)
- *     Controls    the switch itself; In service; Automatic schedule (if it has one),
+ *     Controls    the switch itself; In service, and its dates if it has any (first
+ *                 day, last day, next change); Automatic schedule (if it has one),
  *                 with which automations check it. ⓘ opens the full explanation,
  *                 the same words as everywhere else (texts.js).
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
@@ -25,8 +26,15 @@
 
 import { GuidedAdd, answersFrom } from "./add-switch.js";
 import { NODE_RED_NOTE, goTo, make } from "./page-parts.js";
-import { SHOW_AS_LIGHT, showDates, summaryRows } from "./setup-summary.js";
+import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
+
+const YEAR_AND_DASH = "2027-".length; // "2027-01-07" -> "01-07"
+
+// A labelled figure: Power now 312 W, Goes out of service 7 Jan.
+function tile(label, value) {
+  return make("div", { className: "tile" }, [make("small", { text: label }), make("b", { text: value })]);
+}
 
 const SWITCH_DETAILS = "roleplug/switch";
 const UPDATE_SWITCH = "roleplug/update_switch";
@@ -36,8 +44,6 @@ const DEVICE_PAGE = "/config/devices/device/";
 const STATE_ON = "on";
 const STATE_OFF = "off";
 const ONE_PLUG = 1;
-const LIGHT_ICON = "mdi:lightbulb";
-const SWITCH_ICON = "mdi:toggle-switch-variant";
 const IN_SERVICE_HELP = "inService";
 const SCHEDULE_HELP = "schedule";
 const TEXT = {
@@ -120,7 +126,7 @@ export class SwitchPage {
   heading() {
     const d = this.details;
     const icon = make("ha-icon");
-    icon.icon = d.icon || (d.show_as === SHOW_AS_LIGHT ? LIGHT_ICON : SWITCH_ICON);
+    icon.icon = iconOf(d.icon, d.show_as);
     const now = this.state(d.entity_id);
     const [chipClass, chipText] = !this.inService() ? ["packed", "Out of service"]
       : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["problem", "Unavailable"];
@@ -204,7 +210,8 @@ export class SwitchPage {
       this.line("On / off", why, this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON), { disabled: Boolean(why) })),
       this.line("In service", "Off: shows as Unavailable and ignores all commands.",
         this.slider(inService, "In service", () => (inService ? this.turn(d.in_service_entity_id, false) : this.askToPutInService())),
-        { help: IN_SERVICE_HELP, extra: this.byDate() }),
+        { help: IN_SERVICE_HELP }),
+      this.serviceDates(),
     ];
     if (this.confirmingSwap) lines.push(this.swapQuestion());
     const schedule = d.entities.automatic_schedule;
@@ -217,10 +224,23 @@ export class SwitchPage {
     return this.section("Controls", lines);
   }
 
-  // "By date: 1 Dec to 6 Jan", when In service follows dates.
-  byDate() {
-    const s = this.details.settings;
-    return s.in_service_from ? make("small", { text: `By date: ${showDates(s.in_service_from, s.in_service_until)}` }) : null;
+  // In service by date, when set: first day, last day and the next change, as tiles.
+  // Changed under Setup. The next change comes worked out (panel_api.py), never guessed here.
+  serviceDates() {
+    const { in_service_from: starts, in_service_until: ends } = this.details.settings;
+    if (!starts && !ends) return null;
+    const next = this.details.next_date_change;
+    const tiles = [
+      tile("First day", starts ? showDay(starts) : "None"),
+      tile("Last day", ends ? showDay(ends) : "None"),
+    ];
+    if (next) tiles.push(tile(next.in_service ? "Goes in service" : "Goes out of service", showDay(next.day.slice(YEAR_AND_DASH))));
+    return make("div", { className: "line-block" }, [
+      make("div", { className: "line" }, [
+        make("div", { className: "what" }, [make("b", { text: "In service by date" }), make("small", { text: "Every year. Changed under Setup." })]),
+      ]),
+      make("div", { className: "tiles" }, tiles),
+    ]);
   }
 
   checkedBy() {
@@ -332,7 +352,6 @@ export class SwitchPage {
       const found = this.hass.states[entityId];
       return found ? `${found.state} ${found.attributes.unit_of_measurement || ""}`.trim() : "no reading yet";
     };
-    const tile = (label, value) => make("div", { className: "tile" }, [make("small", { text: label }), make("b", { text: value })]);
     const tiles = [tile("Power now", reading(power))];
     if (running) tiles.push(tile("Running", this.state(running) === STATE_ON ? "Yes" : "No"));
     if (energy) tiles.push(tile("Energy used", reading(energy)));

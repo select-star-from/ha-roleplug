@@ -461,5 +461,6 @@ async def test_page_saves_in_service_by_date(hass: HomeAssistant, hass_ws_client
     assert reply["result"] == {"saved": True}
     details = (await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=switch_id))["result"]
     assert details["settings"][IN_SERVICE_FROM] == "06-01"
-    reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={IN_SERVICE_FROM: "02-29"})
-    assert reply["result"]["problems"] == {IN_SERVICE_FROM: "season_date_not_every_year"}
+    assert set(details["next_date_change"]) == {"day", "in_service"}
+    reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=switch_id, settings={IN_SERVICE_FROM: "02-30"})
+    assert reply["result"]["problems"] == {IN_SERVICE_FROM: "season_date_not_a_day"}

@@ -24,7 +24,7 @@
 
 import { make } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
-import { DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, showDates, summaryRows } from "./setup-summary.js";
+import { DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, chosenDates, showDates, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
 const ADD_CHOICES = "roleplug/add_choices";
@@ -56,8 +56,8 @@ const PROBLEMS = {
   name_is_empty: { message: "Give it a name.", step: "name" },
   name_is_taken: { message: "Another virtual switch already has this name. Try another.", step: "name" },
   no_power_sensor_chosen: { message: "Choose the power sensor, or answer No to running and energy use.", step: "pickSensor" },
-  season_needs_both_dates: { message: "Choose both the first and the last day.", step: "season" },
-  season_date_not_every_year: { message: "29 February only comes every fourth year. Choose 28 February or 1 March.", step: "season" },
+  season_needs_a_date: { text: "error.season_needs_a_date", step: "season" },
+  season_date_not_a_day: { text: "error.season_date_not_a_day", step: "season" },
   plug_is_in_service_elsewhere: { message: "{names} is in service on one of these plugs, and only one virtual switch can be in service on a plug.", step: "plugs" },
 };
 
@@ -90,9 +90,13 @@ export function answersFrom(details) {
   };
 }
 
-// The dates as answers; a switch without dates is offered 1 December to 6 January to start from.
+// The dates as answers. A switch without dates is offered both, 1 December to 6 January, to start from.
 function seasonAnswers(starts, ends) {
-  return { seasonOn: Boolean(starts), seasonFrom: starts || DECEMBER_FIRST, seasonUntil: ends || JANUARY_SIXTH, wantsSeason: false };
+  const none = !starts && !ends;
+  return {
+    seasonOn: !none, seasonUsesFrom: Boolean(starts) || none, seasonUsesUntil: Boolean(ends) || none,
+    seasonFrom: starts || DECEMBER_FIRST, seasonUntil: ends || JANUARY_SIXTH, wantsSeason: false,
+  };
 }
 
 export class GuidedAdd {
@@ -191,6 +195,7 @@ export class GuidedAdd {
     if (step === "running" && a.trackRunning === null) return "Pick Yes or No.";
     if (step === "energy" && a.trackEnergy === null) return "Pick Yes or No.";
     if (step === "schedule" && a.schedule === null) return "Pick Yes or No.";
+    if (step === "season" && a.seasonOn && !a.seasonUsesFrom && !a.seasonUsesUntil) return this.problemText("season_needs_a_date");
     return "";
   }
 
@@ -476,20 +481,26 @@ export class GuidedAdd {
 
   ask_season() {
     const a = this.answers;
-    // One date as a day and a month (no year: it's every year). key: seasonFrom or seasonUntil.
-    const dayField = (id, label, key) => {
+    // One date as a day and a month (no year: it's every year), and whether it's used.
+    // key: seasonFrom or seasonUntil; uses: seasonUsesFrom or seasonUsesUntil.
+    const dayField = (id, label, key, uses) => {
       const [month, day] = a[key].split("-").map(Number);
       const keep = (newMonth, newDay) => {
         a[key] = `${String(newMonth).padStart(2, "0")}-${String(Math.min(newDay, DAYS_IN_MONTH[newMonth - 1])).padStart(2, "0")}`;
       };
       const now = () => a[key].split("-").map(Number);
+      const off = !a[uses];
       return make("div", { className: "day-field" }, [
-        make("label", { className: "field", text: label, attributes: { for: `${id}-day` } }),
-        make("select", { attributes: { id: `${id}-day`, "aria-label": `${label}: day` },
+        make("label", { className: "field" }, [
+          make("input", { attributes: { type: "checkbox", id: `${id}-uses`, checked: a[uses] },
+            on: { change: (event) => { a[uses] = event.target.checked; this.problem = ""; this.draw(); } } }),
+          document.createTextNode(` ${label}`),
+        ]),
+        make("select", { attributes: { id: `${id}-day`, "aria-label": `${label}: day`, disabled: off },
           on: { change: (event) => { keep(now()[0], Number(event.target.value)); this.redrawSeasonChoice(); } } },
           Array.from({ length: DAYS_IN_MONTH[month - 1] }, (_, index) => index + FIRST_DAY).map((value) =>
             make("option", { text: String(value), attributes: { value, selected: value === day } }))),
-        make("select", { attributes: { id: `${id}-month`, "aria-label": `${label}: month` },
+        make("select", { attributes: { id: `${id}-month`, "aria-label": `${label}: month`, disabled: off },
           on: { change: (event) => { keep(Number(event.target.value), now()[1]); this.draw(); } } }, // the month decides the days offered
           MONTHS.map((name, index) => make("option", { text: name, attributes: { value: index + 1, selected: index + 1 === month } }))),
       ]);
@@ -499,11 +510,11 @@ export class GuidedAdd {
       parts: [
         make("div", { className: "explain" }, this.explain("season", { name: this.name })),
         this.yesOrNo(a.seasonOn, (value) => { a.seasonOn = value; },
-          { title: "Yes, on these dates", detail: showDates(a.seasonFrom, a.seasonUntil) },
+          { title: "Yes, on these dates", detail: this.seasonInWords() },
           { title: "No, only by hand", detail: "In service is changed with its toggle or by automations" }),
         a.seasonOn ? make("div", { className: "day-fields" }, [
-          dayField("from", "First day", "seasonFrom"),
-          dayField("until", "Last day", "seasonUntil"),
+          dayField("from", "First day: goes in service", "seasonFrom", "seasonUsesFrom"),
+          dayField("until", "Last day: out of service the day after", "seasonUntil", "seasonUsesUntil"),
         ]) : null,
       ],
     };
@@ -512,7 +523,19 @@ export class GuidedAdd {
   // The Yes button shows the dates: keep it current while they're picked.
   redrawSeasonChoice() {
     const detail = this.element.querySelector("button.choice.chosen small");
-    if (detail && this.answers.seasonOn) detail.textContent = showDates(this.answers.seasonFrom, this.answers.seasonUntil);
+    if (detail && this.answers.seasonOn) detail.textContent = this.seasonInWords();
+  }
+
+  seasonInWords() {
+    const [starts, ends] = chosenDates({ ...this.answers, seasonOn: true });
+    return starts || ends ? showDates(starts, ends) : "Choose a date below";
+  }
+
+  // A problem's words: the forms' own (strings.json) where the page has no words of its own.
+  problemText(key) {
+    const known = PROBLEMS[key];
+    if (!known) return key;
+    return known.text ? this.texts[known.text] || key : known.message;
   }
 
   ask_summary() {
@@ -548,13 +571,14 @@ export class GuidedAdd {
     if (a.area) settings.area = a.area;
     if (a.icon) settings.icon = a.icon;
     if (usesPower) settings.power_sensor = a.powerSensor;
-    if (a.seasonOn) Object.assign(settings, { in_service_from: a.seasonFrom, in_service_until: a.seasonUntil });
+    const [starts, ends] = chosenDates(a);
+    if (starts) settings.in_service_from = starts;
+    if (ends) settings.in_service_until = ends;
     try {
       const reply = await this.hass.callWS({ type: ADD_SWITCH, settings });
       if (reply.problems) {
         const [first] = Object.values(reply.problems);
-        const known = PROBLEMS[first];
-        this.problem = known ? known.message : first;
+        this.problem = this.problemText(first);
         return this.draw();
       }
       this.created = { name: settings.name, entityId: this.entityId() };
@@ -581,8 +605,8 @@ export class GuidedAdd {
       running_above_watts: a.aboveWatts,
       running_for_seconds: a.forSeconds,
       schedule_switch: Boolean(a.schedule),
-      in_service_from: a.seasonOn ? a.seasonFrom : null,
-      in_service_until: a.seasonOn ? a.seasonUntil : null,
+      in_service_from: chosenDates(a)[0],
+      in_service_until: chosenDates(a)[1],
     };
     this.inTheWay = [];
     try {
@@ -591,7 +615,7 @@ export class GuidedAdd {
         const [first] = Object.values(reply.problems);
         const known = PROBLEMS[first];
         this.inTheWay = reply.in_the_way || [];
-        this.problem = known ? known.message.replace("{names}", this.inTheWayNames()) : first;
+        this.problem = this.problemText(first).replace("{names}", this.inTheWayNames());
         if (known) this.at = known.step;
         return this.draw();
       }

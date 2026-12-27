@@ -14,7 +14,8 @@ the same as **Put in service**); the day after the last day it goes out of servi
 - A date missed while Home Assistant was off is caught up when it starts again.
 - Shared plugs hand over on their own: Christmas Lights until 6 January, Valentine's Lights
   from 1 February.
-- Set with Change on the switch's page, or under Reconfigure.
+- A first day only, a last day only, or both. 29 February falls on 1 March in other years.
+- Shown on the switch's page with the next change; set with Change under Setup, or Reconfigure.
 
 ## Next
 

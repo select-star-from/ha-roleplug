@@ -96,3 +96,14 @@ async def test_changing_the_dates_acts_on_the_new_ones(hass: HomeAssistant, free
     christmas = await create_switch(hass, CHRISTMAS, [LEDS], **CHRISTMAS_DATES)
     await change_switch(hass, christmas, **VALENTINES_DATES)
     assert in_service(hass, CHRISTMAS_IN_SERVICE) == STATE_OFF
+
+
+async def test_with_only_a_last_day_it_goes_out_of_service_the_day_after(hass: HomeAssistant, freezer):
+    freezer.move_to(local_time(NEXT_YEAR, JANUARY, SIXTH, NOON))
+    await add_fake_plugs(hass, LEDS)
+    await create_switch(hass, CHRISTMAS, [LEDS], **{IN_SERVICE_UNTIL: CHRISTMAS_DATES[IN_SERVICE_UNTIL]})
+    assert in_service(hass, CHRISTMAS_IN_SERVICE) == STATE_ON
+    freezer.move_to(local_time(NEXT_YEAR, JANUARY, SEVENTH, MIDNIGHT, SECOND_AFTER_MIDNIGHT))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert in_service(hass, CHRISTMAS_IN_SERVICE) == STATE_OFF

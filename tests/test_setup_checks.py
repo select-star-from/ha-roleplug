@@ -9,8 +9,9 @@ from custom_components.roleplug.setup_checks import (
     check_power,
     check_season,
     check_shared_plugs,
-    SEASON_DATE_NOT_EVERY_YEAR,
-    SEASON_NEEDS_BOTH_DATES,
+    SEASON_DATE_NOT_A_DAY,
+    SEASON_NEEDS_A_DATE,
+    check_season_answer,
 )
 from custom_components.roleplug.plug_sharing import OtherSwitch
 
@@ -66,14 +67,23 @@ def test_neither_needs_nothing():
 
 CHRISTMAS_STARTS = "12-01"
 CHRISTMAS_ENDS = "01-06"
-NOT_A_DAY = "02-29"
+NOT_A_DAY = "02-30"
+LEAP_DAY = "02-29"
 
 
-def test_in_service_by_date_needs_both_dates_or_neither():
+def test_in_service_by_date_takes_one_date_both_or_neither():
     assert check_season(None, None) == {}
     assert check_season(CHRISTMAS_STARTS, CHRISTMAS_ENDS) == {}
-    assert check_season(CHRISTMAS_STARTS, None) == {"in_service_until": SEASON_NEEDS_BOTH_DATES}
+    assert check_season(CHRISTMAS_STARTS, None) == {}
+    assert check_season(None, CHRISTMAS_ENDS) == {}
+    assert check_season(LEAP_DAY, None) == {}
 
 
-def test_in_service_by_date_refuses_a_day_that_doesnt_come_every_year():
-    assert check_season(NOT_A_DAY, CHRISTMAS_ENDS) == {"in_service_from": SEASON_DATE_NOT_EVERY_YEAR}
+def test_in_service_by_date_refuses_a_day_that_doesnt_exist():
+    assert check_season(NOT_A_DAY, CHRISTMAS_ENDS) == {"in_service_from": SEASON_DATE_NOT_A_DAY}
+
+
+def test_turning_in_service_by_date_on_needs_at_least_one_date():
+    assert check_season_answer(True, None, None) == {"in_service_from": SEASON_NEEDS_A_DATE}
+    assert check_season_answer(True, None, CHRISTMAS_ENDS) == {}
+    assert check_season_answer(False, None, None) == {}

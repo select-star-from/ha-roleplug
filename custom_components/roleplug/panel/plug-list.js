@@ -22,6 +22,7 @@
  */
 
 import { NODE_RED_NOTE, goTo, make } from "./page-parts.js";
+import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
 const SET_ASSIGNABLE = "roleplug/set_assignable";
@@ -30,9 +31,6 @@ const DEVICE_PAGE = "/config/devices/device/";
 const ONLINE = ["on", "off"];
 const STATE_OFF = "off";
 const ONE = 1;
-const SHOW_AS_LIGHT = "light";
-const LIGHT_ICON = "mdi:lightbulb";
-const SWITCH_ICON = "mdi:toggle-switch-variant";
 const AUTOMATION_ICON = "mdi:robot";
 const SCRIPT_ICON = "mdi:script-text";
 const SCRIPT = "script";
@@ -186,7 +184,7 @@ export class PlugList {
     return make("span", { className: "c-assigned stack" }, plug.switches.map((owner) => {
       const outOfService = this.hass.states[owner.in_service_entity_id]?.state === STATE_OFF;
       const icon = make("ha-icon");
-      icon.icon = owner.icon || (owner.show_as === SHOW_AS_LIGHT ? LIGHT_ICON : SWITCH_ICON);
+      icon.icon = iconOf(owner.icon, owner.show_as);
       return make("a", {
         className: `switch-link ${outOfService ? "out-of-service" : ""}`,
         attributes: { href: SWITCH_PAGE + owner.id },

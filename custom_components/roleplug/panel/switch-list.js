@@ -13,12 +13,10 @@
  */
 
 import { goTo, make } from "./page-parts.js";
+import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
 const SWITCH_PAGE = "/roleplug/switch/";
-const LIGHT_ICON = "mdi:lightbulb";
-const SWITCH_ICON = "mdi:toggle-switch-variant";
-const SHOW_AS_LIGHT = "light";
 
 const STATE_ON = "on";
 const STATE_OFF = "off";
@@ -93,7 +91,7 @@ export class SwitchList {
   drawRow(virtualSwitch) {
     const status = this.statusOf(virtualSwitch);
     const icon = make("ha-icon");
-    icon.icon = virtualSwitch.icon || (virtualSwitch.show_as === SHOW_AS_LIGHT ? LIGHT_ICON : SWITCH_ICON);
+    icon.icon = iconOf(virtualSwitch.icon, virtualSwitch.show_as);
     return make(
       "button",
       {

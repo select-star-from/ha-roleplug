@@ -172,17 +172,19 @@ async def test_turning_in_service_by_date_off_forgets_the_dates(hass: HomeAssist
     assert IN_SERVICE_UNTIL not in settings_of(hass, porch)
 
 
-async def test_in_service_by_date_refuses_29_february(hass: HomeAssistant):
+async def test_in_service_by_date_can_have_only_a_first_day_even_29_february(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A)
     porch = await create_switch(hass, PORCH, [PLUG_A])
     result = await open_section(hass, porch, SEASON)
-    result = await answer(hass, result, {IN_SERVICE_BY_DATE: True, IN_SERVICE_FROM: PICKED_LEAP_DAY, IN_SERVICE_UNTIL: PICKED_END})
-    assert result["errors"] == {IN_SERVICE_FROM: "season_date_not_every_year"}
+    await answer(hass, result, {IN_SERVICE_BY_DATE: True, IN_SERVICE_FROM: PICKED_LEAP_DAY})
+    await hass.async_block_till_done()
+    assert settings_of(hass, porch)[IN_SERVICE_FROM] == "02-29"
+    assert IN_SERVICE_UNTIL not in settings_of(hass, porch)
 
 
-async def test_in_service_by_date_needs_both_dates(hass: HomeAssistant):
+async def test_in_service_by_date_needs_at_least_one_date(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A)
     porch = await create_switch(hass, PORCH, [PLUG_A])
     result = await open_section(hass, porch, SEASON)
-    result = await answer(hass, result, {IN_SERVICE_BY_DATE: True, IN_SERVICE_FROM: PICKED_START})
-    assert result["errors"] == {IN_SERVICE_UNTIL: "season_needs_both_dates"}
+    result = await answer(hass, result, {IN_SERVICE_BY_DATE: True})
+    assert result["errors"] == {IN_SERVICE_FROM: "season_needs_a_date"}

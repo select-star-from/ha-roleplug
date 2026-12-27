@@ -21,8 +21,15 @@ export const LIGHTS = "lights";
 export const SHOW_AS_LIGHT = "light";
 const ONE_PLUG = 1;
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-export const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // no 29 February: it doesn't come every year
+export const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // 29 February falls on 1 March in other years (season_dates.py)
 const SHORT_MONTH = 3;
+const LIGHT_ICON = "mdi:lightbulb";
+const SWITCH_ICON = "mdi:toggle-switch-variant";
+
+// The icon a virtual switch shows: its own, or Home Assistant's standard one for a light or a switch.
+export function iconOf(icon, showAs) {
+  return icon || (showAs === SHOW_AS_LIGHT ? LIGHT_ICON : SWITCH_ICON);
+}
 
 // "12-01" (as saved) -> "1 Dec"
 export function showDay(saved) {
@@ -30,9 +37,10 @@ export function showDay(saved) {
   return `${day} ${MONTHS[month - 1].slice(0, SHORT_MONTH)}`;
 }
 
-// In service by date, in words: "1 Dec to 6 Jan".
+// In service by date, in words: "1 Dec to 6 Jan", "From 1 Dec", "Until 6 Jan".
 export function showDates(starts, ends) {
-  return `${showDay(starts)} to ${showDay(ends)}`;
+  if (starts && ends) return `${showDay(starts)} to ${showDay(ends)}`;
+  return starts ? `From ${showDay(starts)}` : `Until ${showDay(ends)}`;
 }
 
 /*
@@ -53,7 +61,7 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
     row("Name", a.name.trim(), "name"),
     row("Shows as", look.showAs === SHOW_AS_LIGHT ? "Light" : "Switch", created ? null : "kind", created ? "Fixed when created" : look.entityId),
     row("Area", look.areaName || "No area", "name"),
-    row("Icon", a.icon || "Standard", "name"),
+    iconRow(a.icon, look.showAs, () => change("name")),
   ];
   if (!withoutPlugs) rows.push(row("Plugs", a.plugs.length ? a.plugs.map(look.friendlyName).join(", ") : "None yet", "plugs"));
   if (a.plugs.length > ONE_PLUG) rows.push(row("Counts as on", a.showsOnWhen === SHOWS_ON_WHEN_ALL ? "When every plug is on" : "When any plug is on", "onWhen"));
@@ -70,8 +78,26 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
     ]));
   }
   rows.push(row("Automatic schedule", a.schedule ? "Added" : "Not added", "schedule"));
-  rows.push(row("In service by date", a.seasonOn ? `${showDates(a.seasonFrom, a.seasonUntil)}, every year` : "Off", "season"));
+  const [starts, ends] = chosenDates(a);
+  rows.push(row("In service by date", starts || ends ? `${showDates(starts, ends)}, every year` : "Off", "season"));
   return make("div", { className: "summary" }, rows);
+}
+
+// Icon: the icon itself and its name, "(standard)" when it's Home Assistant's own.
+function iconRow(icon, showAs, change) {
+  const shown = make("ha-icon");
+  shown.icon = iconOf(icon, showAs);
+  return make("div", {}, [
+    make("span", { className: "label", text: "Icon" }),
+    make("span", { className: "value with-icon" }, [shown, document.createTextNode(icon ? shown.icon : `${shown.icon} (standard)`)]),
+    make("button", { className: "plain", text: "Change", attributes: { type: "button", "aria-label": "Change Icon" }, on: { click: change } }),
+  ]);
+}
+
+// The dates the answers come to: [first day, last day], each "MM-DD" or null.
+export function chosenDates(a) {
+  if (!a.seasonOn) return [null, null];
+  return [a.seasonUsesFrom ? a.seasonFrom : null, a.seasonUsesUntil ? a.seasonUntil : null];
 }
 
 // Why there's no Running or Energy: "Not available: Plug 04 doesn't report power".
