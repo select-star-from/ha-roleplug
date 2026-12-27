@@ -75,7 +75,7 @@ custom_components/roleplug/
   icons.json*                icons for In service, Automatic schedule, Running and the action
   services.yaml*             the "Put in service" action's fields
 
-  SIDEBAR PAGE
+  SIDEBAR PAGE (how it should look and read: DESIGN.md)
   panel.py                   adds the RolePlug page to the sidebar (admins) and serves its files
   panel_api.py               what the page asks for: the list, one switch, the Add choices, the texts,
                              the Plugs tab; adds or changes a switch; sets whether a plug is assignable

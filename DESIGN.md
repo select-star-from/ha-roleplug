@@ -1,0 +1,62 @@
+# RolePlug panel design brief
+
+The panel should look like a page Home Assistant shipped. When this brief doesn't cover something, copy the nearest Home Assistant settings page, then follow Material Design 3.
+
+## Values
+
+Use Home Assistant's variables. If a value repeats and none fits, name it at the top of `STYLE` in `panel/page-parts.js`.
+
+| Purpose | Use |
+|---|---|
+| Spacing | `--ha-space-1` 4px, `-2` 8px, `-3` 12px, `-4` 16px, `-6` 24px, `-8` 32px |
+| Page title | `--ha-font-size-3xl` 28px, normal weight |
+| Question or toolbar title | `--ha-font-size-xl` 20px, normal weight |
+| Card title | `--ha-font-size-l` 16px, medium weight |
+| Everything else | `--ha-font-size-m` 14px; `-s` 12px for entity IDs and secondary lines |
+| Corners | Cards `--ha-border-radius-lg` 12px; fields and inner boxes `-md` 8px; buttons and status chips `-pill` |
+| Page width | 1040px for lists and switch pages, 640px for a question |
+
+Inside a group use 8px, inside a card 16px, between cards 16px, and between page sections 24px.
+
+## Color
+
+Use theme variables only, so light, dark and custom themes all work.
+
+- **Primary:** the main action, links, the current tab, and On.
+- **Warning:** out of service, or needs attention.
+- **Error:** unavailable, failed, or Delete.
+- **Gray:** Off and secondary text.
+
+Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1).
+
+## Components
+
+- **Home Assistant elements:** use only `ha-icon`, `ha-state-icon` and `ha-menu-button` freely. Others may not be loaded on a custom page, so check first and provide a fallback, as the icon picker does.
+- **Buttons:** one filled button per view or open question. All others are plain text buttons.
+- **Rows:** 56px minimum. If a row opens something, the whole row is the target.
+- **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.
+- **Icons:** Material Design Icons through `ha-icon`, never text symbols such as ⓘ, ⚠ or ×.
+- **Toggles:** apply immediately, with no Save button.
+- **Confirmations:** ask in place, next to the control. Ask only before deleting or when another switch is affected.
+- **Help:** one short line at most. Put longer explanations behind the info button, using the text in `strings.json`.
+
+## Words
+
+- Use these terms everywhere: virtual switch, plug, assigned, in service, out of service, automatic schedule.
+- **Remove** takes a plug off a switch and can be redone. **Delete** is permanent.
+- Buttons name the action and the thing: "Delete Porch Lights".
+- Errors say what failed and, where possible, what to do next.
+- Use sentence case and American spelling, as Home Assistant does.
+
+## Every screen must handle
+
+- Loading, empty, failed, and plug offline
+- A phone at 375px wide, with no sideways scrolling. Use `@container`, not `@media`: Home Assistant's sidebar takes some of the window
+- Light and dark themes
+- Long names and ten or more plugs
+- Keyboard use, with visible focus and targets of at least 40px, except links inside a sentence. Redraw through `keepFocus()`
+- Reduced motion
+
+## Before showing a design
+
+Screenshot the changed screen on desktop and phone, in light and dark. Check it against this page, fix what fails, and then show it with a list of anything still unresolved.
