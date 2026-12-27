@@ -102,16 +102,18 @@ above it, such as "Christmas > Outdoor lights > Porch lights".
 either way. The other way round, a switch with a plug "Christmas" already has is grayed out with
 "Porch plug is already in Christmas". Like loops, this is checked again when saving.
 
+**A group can have its own energy total**, so you can see what "Christmas" cost this year. It adds up
+the power of its own plugs and of the switches in it. Turning it on shows a note: "Already counted
+in Porch Lights and Tree. Add either Christmas or its switches to the Energy dashboard, not both."
+
+**A switch can be in several groups**, such as "Christmas" and "All downstairs", with both in service
+at once. The rule that only one can be in service stays for unrelated switches that share a plug.
+Any group whose answer is yes can take the switch out of service or pause it. Its page says which
+one did, so "why is this off?" stays answerable.
+
 To settle before building:
 - **In service exceptions (parked):** can one switch be put back in service while its group is
   out, the way it can run while its group is paused?
-- **Energy:** if "Christmas" and its switches all track energy, the Energy dashboard could
-  count the same use twice.
-- **Several groups:** a switch may belong to both "Christmas" and "All downstairs". The shared
-  plug rule would let only one of those be in service, so it can't apply to assigned switches.
-
-If a switch is in several groups, any of them whose answer is yes can take it out of service or
-pause it. Its page says which one did, so "why is this off?" stays answerable.
 
 ## Later
 
