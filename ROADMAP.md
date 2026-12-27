@@ -21,6 +21,18 @@ On a switch's page: "On at sunset, off at 23:00". It creates an ordinary Home As
 automation that already checks the switch's Automatic schedule, so pausing the schedule
 works straight away.
 
+### Clearer name for the Automatic schedule switch
+Something like **Pause automations**. The switch is only a handle that automations check, so
+its name shouldn't promise more than that. Put the two questions (In service: is this role in
+use at all? Automatic schedule: should automations run it right now?) at the top of each
+switch's ⓘ explanation.
+
+### Automations that ignore the Automatic schedule
+On a switch's page: "These automations switch Christmas Lights but don't check its Automatic
+schedule", so pausing wouldn't stop them. Perhaps one click adds the check to an automation.
+Open concern: changing someone's automation is risky, so it would need a clear preview of the
+change and an easy way to undo it.
+
 ### Warn about offline plugs
 A Home Assistant repair issue when a plug has been offline for a while (say 2 hours):
 "<virtual switch>'s <plug> is offline". It shows under Settings and clears itself when the

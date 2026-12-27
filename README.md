@@ -52,7 +52,13 @@ so they never fight over the plug.
 ## Putting a switch away, and pausing a schedule
 
 Every virtual switch has an **In service** switch. You can also add an **Automatic schedule**
-switch. They're easy to mix up:
+switch. They're easy to mix up. Each answers a different question:
+
+- **In service:** is this role in use at all right now? It follows the calendar or the hardware,
+  such as Christmas Lights in February, or a plug that another role is using. Out of service, the
+  virtual switch is unavailable and ignores every command, even yours.
+- **Automatic schedule:** should your automations run it right now? It's for one-off pauses,
+  such as a holiday, a party or a sick day. You can still switch it by hand.
 
 | | In service | Automatic schedule |
 |---|---|---|
