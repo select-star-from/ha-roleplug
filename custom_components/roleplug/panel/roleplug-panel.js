@@ -3,6 +3,8 @@
  *
  * WHAT THIS DOES
  *     Holds the page together: the title bar, and which view is showing.
+ *     The title bar also links to RolePlug's Marketplace entry (only when
+ *     Home Assistant's Marketplace is set up) and to its integration page.
  *         /roleplug              the list of virtual switches   (switch-list.js)
  *         /roleplug/plugs        the same from each plug's side  (plug-list.js)
  *         /roleplug/add          the guided Add                  (add-switch.js)
@@ -11,14 +13,15 @@
  *     Each view is its own web address, so the browser's Back button works.
  * READS
  *     What Home Assistant hands every sidebar page: hass (states and the
- *     connection), narrow (small screen) and route (which address).
+ *     connection), narrow (small screen) and route (which address). Whether
+ *     the Marketplace is set up comes from hass.config.components.
  * WRITES
  *     Nothing itself.
  *
  * Plain JavaScript, no build step: Home Assistant loads these files as they are.
  */
 
-import { STYLE, goTo, make } from "./page-parts.js";
+import { STYLE, goTo, make, makeIcon } from "./page-parts.js";
 import { SwitchList } from "./switch-list.js";
 import { GuidedAdd } from "./add-switch.js";
 import { SwitchPage } from "./switch-page.js";
@@ -31,6 +34,12 @@ const PLUGS_ADDRESS = "/plugs";
 const LIST = "list";
 const ADD = "add";
 const PLUGS = "plugs";
+// The Marketplace (HACS before Home Assistant 2026.11) has no page address of its own to link to, so it's a My Home Assistant link,
+// which opens RolePlug's entry in the person's own Home Assistant.
+const MARKETPLACE = "marketplace";
+const MARKETPLACE_LINK = "https://my.home-assistant.io/redirect/marketplace_repository/"
+  + "?owner=select-star-from&repository=ha-roleplug&category=integration";
+const SETTINGS_ADDRESS = "/config/integrations/integration/roleplug";
 const TABS = [
   { view: LIST, label: "Virtual switches", address: PAGE_ADDRESS },
   { view: PLUGS, label: "Plugs", address: PAGE_ADDRESS + PLUGS_ADDRESS },
@@ -48,6 +57,7 @@ class RolePlugPanel extends HTMLElement {
     this._hass = hass;
     if (!this.main) this.drawFrame();
     this.menuButton.hass = hass;
+    this.marketplaceLink.hidden = !hass.config.components.includes(MARKETPLACE);
     if (this.view) this.view.update(hass);
     this.show();
   }
@@ -71,7 +81,15 @@ class RolePlugPanel extends HTMLElement {
   drawFrame() {
     this.shadowRoot.replaceChildren(
       make("style", { text: STYLE }),
-      make("div", { className: "toolbar" }, [make("ha-menu-button"), make("h1", { text: "RolePlug" })]),
+      make("div", { className: "toolbar" }, [
+        make("ha-menu-button"),
+        make("h1", { text: "RolePlug" }),
+        make("div", { className: "toolbar-links" }, [
+          toolbarLink("mdi:storefront-outline", "Marketplace", MARKETPLACE_LINK, { attributes: { target: "_blank", rel: "noopener" } }),
+          toolbarLink("mdi:cog-outline", "Integration settings", SETTINGS_ADDRESS,
+            { on: { click: (event) => { event.preventDefault(); goTo(SETTINGS_ADDRESS); } } }),
+        ]),
+      ]),
       make("nav", { className: "tabs", attributes: { "aria-label": "RolePlug" } }),
       make("main")
     );
@@ -79,6 +97,7 @@ class RolePlugPanel extends HTMLElement {
     this.menuButton = this.shadowRoot.querySelector("ha-menu-button");
     this.menuButton.narrow = this._narrow;
     this.main = this.shadowRoot.querySelector("main");
+    this.marketplaceLink = this.shadowRoot.querySelector(".toolbar-links a");
   }
 
   show() {
@@ -106,6 +125,12 @@ class RolePlugPanel extends HTMLElement {
       on: { click: (event) => { event.preventDefault(); goTo(tab.address); } },
     })));
   }
+}
+
+// A quiet link in the title bar: icon and words, or the icon alone on a narrow page,
+// where the words stay for screen readers.
+function toolbarLink(iconName, label, href, { attributes = {}, on = {} } = {}) {
+  return make("a", { attributes: { href, ...attributes }, on }, [makeIcon(iconName), make("span", { text: label })]);
 }
 
 customElements.define("roleplug-panel", RolePlugPanel);

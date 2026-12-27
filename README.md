@@ -14,7 +14,7 @@ RolePlug gives each role its own **virtual switch** (or light) in Home Assistant
 dashboards and voice assistants talk to the virtual switch. When a plug dies, moves or gets
 swapped, you change the plugs behind it and nothing else needs to know.
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=select-star-from&repository=ha-roleplug&category=integration)
+[![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=select-star-from&repository=ha-roleplug&category=integration)
 
 ## Why use it?
 
@@ -102,8 +102,9 @@ checks a switch that no longer exists will never go ahead.
 
 ## Get started
 
-1. Click **Open in HACS** above (or in HACS: *Custom repositories* → add this repository as an
-   *Integration*), install **RolePlug**, and restart Home Assistant.
+1. Click **Open in the Marketplace** above (or in **Settings → Marketplace**, choose **Add from
+   link** and enter `select-star-from/ha-roleplug`), install **RolePlug**, and restart Home
+   Assistant. The Marketplace was called HACS before Home Assistant 2026.11.
 2. Go to **Settings → Devices & services → Add integration → RolePlug**. This installs RolePlug once;
    it doesn't create a switch yet.
 3. Open **RolePlug** in the sidebar and choose **Add virtual switch**. It asks what the switch

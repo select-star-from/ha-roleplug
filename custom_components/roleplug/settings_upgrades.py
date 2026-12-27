@@ -3,7 +3,7 @@
 WHAT THIS DOES
     Each upgrade takes one switch's saved settings and returns them in today's shape.
     __init__.py runs them once, when Home Assistant loads an older RolePlug entry,
-    so an update arrives through HACS with nothing to delete or set up again.
+    so an update arrives through the Marketplace with nothing to delete or set up again.
 READS
     One switch's saved settings.
 WRITES

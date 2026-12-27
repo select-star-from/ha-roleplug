@@ -98,6 +98,18 @@ export const STYLE = `
              color: var(--app-header-text-color); }
   .toolbar:has(+ nav[hidden]) { border-bottom: var(--app-header-border-bottom); }
   .toolbar h1 { font-size: var(--ha-font-size-xl); font-weight: var(--ha-font-weight-normal); margin: 0 0 0 var(--ha-space-2); }
+  .toolbar { container-type: inline-size; }
+  .toolbar-links { display: flex; gap: var(--ha-space-1); margin-left: auto; }
+  .toolbar-links a { display: inline-flex; align-items: center; justify-content: center; gap: var(--ha-space-2);
+                     min-width: var(--roleplug-target); min-height: var(--roleplug-target); box-sizing: border-box;
+                     padding: 0 var(--ha-space-3); border-radius: var(--ha-border-radius-pill); color: inherit; text-decoration: none; }
+  .toolbar-links a:hover { background: var(--secondary-background-color); }
+  .toolbar-links a[hidden] { display: none; }
+  .toolbar-links ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
+  @container (max-width: 600px) {
+    .toolbar-links a { padding: 0; }
+    .toolbar-links span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
   /* Narrow layouts go by the page's own width (@container), because Home Assistant's sidebar takes some of the window. */
   main { container-type: inline-size; max-width: var(--ha-content-width-wide); margin: 0 auto; padding: var(--ha-space-6) var(--ha-space-4); box-sizing: border-box; }
   :focus-visible { outline: var(--ha-border-width-md) solid var(--primary-color); outline-offset: var(--ha-border-width-md); }
