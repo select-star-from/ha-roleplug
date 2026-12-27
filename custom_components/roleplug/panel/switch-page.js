@@ -356,7 +356,7 @@ export class SwitchPage {
     return this.section("Power", [make("div", { className: "tiles" }, tiles)]);
   }
 
-  // Never a plain "No" when it can't be known: the sensor is unavailable then.
+  // Never a plain "No" when the switch is put away, or when there is no power reading to go by.
   runningNow(running) {
     if (!this.inService()) return "Out of service";
     return { [STATE_ON]: "Yes", [STATE_OFF]: "No" }[this.state(running)] || "no reading yet";

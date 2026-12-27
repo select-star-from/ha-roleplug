@@ -4,6 +4,8 @@ WHAT THIS DOES
     Shows whether the appliance is running, by the rule in power_monitoring.py.
 """
 
+from typing import Any
+
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -12,6 +14,9 @@ from . import RolePlugEntry
 from .device import VirtualSwitchEntity, add_entities_for_each_switch
 from .device_contents import RUNNING, entities_this_switch_needs
 from .virtual_switch import VirtualSwitch
+
+OUT_OF_SERVICE = "out_of_service"
+"""Automations can check this, so putting a switch away doesn't look like the appliance finishing."""
 
 
 async def async_setup_entry(
@@ -39,11 +44,15 @@ class RunningSensor(VirtualSwitchEntity, BinarySensorEntity):
 
     @property
     def available(self) -> bool:
-        """Unknown power means unknown running: say so rather than guess "no".
-        Out of service is unavailable too, like the switch itself. "Off" would look as if the
-        appliance had just finished, and set off automations that wait for that."""
-        return self.virtual_switch.in_service and self.virtual_switch.watts is not None
+        """Unknown power means unknown running: say so rather than guess "no"."""
+        return self.virtual_switch.watts is not None
 
     @property
     def is_on(self) -> bool:
         return self.virtual_switch.running
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Off because it finished, or because the switch was put away? Not "unavailable" for the
+        second: that sets off people's "a device has dropped out" automations."""
+        return {OUT_OF_SERVICE: not self.virtual_switch.in_service}

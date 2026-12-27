@@ -74,6 +74,17 @@ simply do nothing. They don't fail and don't need editing. Nothing is deleted: t
 settings, history and energy total all come back when you turn it on again. A plug shared with
 another switch is then free for that one.
 
+While a switch is out of service, its *Running* sensor is off. For "tell me when the washing machine
+has finished", add this check, so putting the switch away while it's running doesn't count as finished:
+
+```yaml
+conditions:
+  - condition: state
+    entity_id: binary_sensor.washing_machine_running
+    attribute: out_of_service
+    state: false
+```
+
 **In service by date.** A switch can follow dates every year: a first day, a last day, or both,
 such as 1 December to 6 January. On the first day it goes in service (any switch sharing its
 plugs goes out of service); the day after the last day it goes out. Only those days act, so In
