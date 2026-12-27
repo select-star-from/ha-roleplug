@@ -54,11 +54,14 @@ What already fits:
 
 RolePlug blocks this today by leaving its own switches out of the plug choices.
 
+**In service is the user's choice.** When switches are assigned to "Christmas", it asks: when
+Christmas goes out of service, should its switches go too?
+- **Yes**, for putting things away together, such as Christmas. A switch is then in service only
+  if both it and "Christmas" are. Its own setting is never overwritten.
+- **No**, for convenience, such as "All downstairs". Only "All downstairs" becomes unavailable.
+  This is the default, as it's how plugs already work.
+
 To settle before building:
-- **In service:** when "Christmas" goes out of service, do its switches go too? With the plug
-  rules as they are, no: only "Christmas" becomes unavailable. Proposal: yes. A switch is in
-  service only if both it and the switch it's assigned to are, and its own setting is never
-  overwritten. Without this, there's little here that a Home Assistant group doesn't do.
 - **Automatic schedule:** an automation that checks an assigned switch's Automatic schedule
   won't know "Christmas" is paused, unless that switch reports it.
 - **Loops:** a switch must never contain itself, directly or through others. A Home Assistant
@@ -67,9 +70,11 @@ To settle before building:
   shared plug rule lets only one of the two be in service. Refuse this when assigning.
 - **Energy:** if "Christmas" and its switches all track energy, the Energy dashboard could
   count the same use twice.
+- **Several groups:** a switch may belong to both "Christmas" and "All downstairs". The shared
+  plug rule would let only one of those be in service, so it can't apply to assigned switches.
 
-To start: a switch can be assigned to one other at most, and only one level deep. Easy to
-loosen later, and "why is this off?" stays answerable.
+To start: only one level deep, and at most one of a switch's groups can take it out of service.
+Easy to loosen later, and "why is this off?" stays answerable.
 
 ## Later
 
