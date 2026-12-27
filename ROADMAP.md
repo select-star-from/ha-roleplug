@@ -97,11 +97,14 @@ then go round forever.
 With those checks, groups can contain groups to any depth. A switch's page shows the whole chain
 above it, such as "Christmas > Outdoor lights > Porch lights".
 
+**No plug twice in one chain.** If Porch Lights is in "Christmas", its plug can't also be assigned to
+"Christmas" directly: it's grayed out with "Already in Porch Lights", as "Christmas" controls it
+either way. The other way round, a switch with a plug "Christmas" already has is grayed out with
+"Porch plug is already in Christmas". Like loops, this is checked again when saving.
+
 To settle before building:
 - **In service exceptions (parked):** can one switch be put back in service while its group is
   out, the way it can run while its group is paused?
-- **The same plug twice:** if "Christmas" has a plug that one of its switches also has, the
-  shared plug rule lets only one of the two be in service. Refuse this when assigning.
 - **Energy:** if "Christmas" and its switches all track energy, the Energy dashboard could
   count the same use twice.
 - **Several groups:** a switch may belong to both "Christmas" and "All downstairs". The shared
