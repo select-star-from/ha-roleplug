@@ -307,6 +307,18 @@ async def test_an_edit_that_causes_sharing_takes_neither_out_of_service(hass: Ho
     assert [other["name"] for other in details["plugs"][0]["shared_with"]] == [VALENTINES]
 
 
+async def test_a_switch_sharing_through_an_edited_group_can_still_be_renamed(hass: HomeAssistant, hass_ws_client):
+    """The page sends every setting when saving. Only new plugs are checked, not the ones it has."""
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A, PLUG_B)
+    group = await add_group(hass, GROUP, [PLUG_B])
+    christmas = await create_switch(hass, CHRISTMAS, [GROUP])
+    await create_switch(hass, VALENTINES, [PLUG_A])
+    await change_group(hass, group, [PLUG_A, PLUG_B])
+    reply = await ask(hass, hass_ws_client, UPDATE_SWITCH, switch_id=christmas, settings={"name": "Xmas", PLUGS: [GROUP]})
+    assert reply["result"] == {"saved": True}
+
+
 async def test_a_restart_still_never_brings_back_two_on_the_same_assigned_plug(hass: HomeAssistant):
     mock_restore_cache(hass, [State(CHRISTMAS_IN_SERVICE, STATE_ON), State(VALENTINES_IN_SERVICE, STATE_ON)])
     await add_fake_plugs(hass, PLUG_A)

@@ -353,9 +353,11 @@ def update_switch(
     others = summaries_of_other_switches(hass, switch_id)
     me = running_switch_of(hass, switch_id)
     real_plugs = plugs_for_sharing(hass, settings[PLUGS])
+    # The plugs it has already may clash if a group was edited; that mustn't stop a new name being saved.
+    plugs_changed = set(settings[PLUGS]) != set(saved.data.get(PLUGS, []))
     problems = {
         **check_basics(settings[NAME], names_of_other_switches(hass, switch_id)),
-        **check_shared_plugs(real_plugs, bool(me and me.in_service), others),
+        **(check_shared_plugs(real_plugs, bool(me and me.in_service), others) if plugs_changed else {}),
         **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS)),
         **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
     }
