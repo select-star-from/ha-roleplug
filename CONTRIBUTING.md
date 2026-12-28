@@ -141,6 +141,7 @@ tests/
   test_season_dates.py                                       logic, no Home Assistant needed
   test_season_watch.py       end to end: a switch puts itself in and out of service by date
   test_code_rules.py         the rules on this page that a test can check, no Home Assistant needed
+  test_fuzz_logic.py         made-up input for the logic files, no Home Assistant needed
   test_look_inside.py  test_loop_guard.py                    logic, no Home Assistant needed
   test_switch_tree.py                                        logic, no Home Assistant needed
   test_switches_in_switches.py  end to end: virtual switches assigned to a virtual switch
@@ -162,10 +163,10 @@ tests/
 
 ## Running the tests
 
-Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in well under a second:
+Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in a few seconds:
 
 ```
-pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_code_rules.py
+pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_code_rules.py tests/test_fuzz_logic.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):

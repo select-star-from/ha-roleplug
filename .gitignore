@@ -10,3 +10,4 @@ htmlcov/
 .vscode/
 .idea/
 node_modules/
+.hypothesis/
