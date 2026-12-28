@@ -135,6 +135,12 @@ checks a switch that no longer exists will never go ahead.
 
 Requires Home Assistant 2026.12 or newer.
 
+## Using plugs safely
+
+Every smart plug has a maximum load, and RolePlug doesn't know what it is or check it. You're
+responsible for following the manufacturer's instructions and limits for your plugs and for
+whatever you plug into them.
+
 ## Contributing
 
 Bug reports and ideas are welcome in [Issues](https://github.com/select-star-from/ha-roleplug/issues).
