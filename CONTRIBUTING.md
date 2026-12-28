@@ -115,6 +115,8 @@ custom_components/roleplug/
   put_in_service_action.py   the "Put in service" action for automations
   switch_state.py            on / off / unavailable from the plugs, "any" or "all", and In service  (pure)
   plug_commands.py           turns plugs on or off using each plug's own type (switch, light, fan)
+  season_dates.py            in service by date: which day changes what                          (pure)
+  season_watch.py            in service by date: makes those changes at midnight, and after a restart
   power_monitoring.py        the "running" rule, and energy that carries over a plug swap           (pure)
   device_contents.py         which entities the device holds, from the settings                     (pure)
   device.py                  one HA device per switch; the base all its entities share; its area
@@ -136,6 +138,9 @@ tests/
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
   test_translations.py       en.json is strings.json with the shared texts filled in
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
+  test_season_dates.py                                       logic, no Home Assistant needed
+  test_season_watch.py       end to end: a switch puts itself in and out of service by date
+  test_code_rules.py         the rules on this page that a test can check, no Home Assistant needed
   test_look_inside.py  test_loop_guard.py                    logic, no Home Assistant needed
   test_switch_tree.py                                        logic, no Home Assistant needed
   test_switches_in_switches.py  end to end: virtual switches assigned to a virtual switch
@@ -150,6 +155,8 @@ tests/
   test_switch_usage.py       automations and scripts that use a switch; noticing Node-RED
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
+  conftest.py                lets the test harness load RolePlug
+  plug_devices.py            helper: a plug's device with its own power sensors
   roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
 ```
 
@@ -158,7 +165,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in well under a second:
 
 ```
-pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py
+pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_code_rules.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):
@@ -167,3 +174,21 @@ All tests need Home Assistant's test harness, which only runs on Linux (on Windo
 pip install -r requirements_test.txt
 pytest
 ```
+
+## Checks that aren't tests
+
+Ruff checks the Python and ESLint checks the page's JavaScript, for likely mistakes rather than layout.
+They run on every push, like the tests. To run them yourself:
+
+```
+pip install -r requirements_lint.txt
+ruff check .        (ruff check . --fix  repairs the simple ones)
+
+npm ci
+npm run lint
+```
+
+The packages in `package.json` are only for this; the page itself uses none.
+
+`tests/test_code_rules.py` checks this project's own rules. When the same mistake turns up twice, add a
+rule there, with a message that says what to do instead.
