@@ -42,6 +42,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry, device_registry
 from homeassistant.helpers import config_validation as cv
 
+from .assign_choices import assign_choices, describe_chains_above, only_existing
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
     ENERGY,
@@ -52,18 +53,8 @@ from .device_contents import (
     THE_SWITCH,
     platform_of_the_switch,
 )
-
-from .node_red import node_red_is_set_up
-from .plug_choices import plug_choices, plugs_on_offer
-from .assign_choices import assign_choices, describe_chains_above, only_existing
-from .plug_overview import describe_every_plug
 from .group_members import is_group, plugs_for_sharing
-from .real_plugs import leads_back_to
-from .saved_schedules import PAUSE_EXCEPTIONS, PAUSE_SWITCHES, saved_schedules
-from .shared_texts import shared_texts
-from .plug_sharing import switches_sharing_plugs, switches_to_take_out_of_service
-from .save_switch import ADDING_A_NEW_SWITCH, CLEARABLE, Problems, problems_with, save_changes, settings_with
-from .switch_usage import automations_and_scripts_using
+from .node_red import node_red_is_set_up
 from .other_virtual_switches import (
     entity_id_of,
     name_of,
@@ -73,16 +64,29 @@ from .other_virtual_switches import (
     saved_switches,
     summaries_of_other_switches,
 )
+from .plug_choices import plug_choices, plugs_on_offer
+from .plug_overview import describe_every_plug
 from .plug_power_sensors import power_sensors_of_plugs
+from .plug_sharing import switches_sharing_plugs, switches_to_take_out_of_service
+from .real_plugs import leads_back_to
+from .save_switch import (
+    ADDING_A_NEW_SWITCH,
+    CLEARABLE,
+    Problems,
+    problems_with,
+    save_changes,
+    settings_with,
+)
+from .saved_schedules import PAUSE_EXCEPTIONS, PAUSE_SWITCHES, saved_schedules
 from .settings_keys import (
-    IN_SERVICE_FROM,
-    IN_SERVICE_UNTIL,
     AREA,
     DEFAULT_SETTINGS,
     DOMAIN,
     HIGHEST_RUNNING_ABOVE_WATTS,
     HIGHEST_RUNNING_FOR_SECONDS,
     ICON,
+    IN_SERVICE_FROM,
+    IN_SERVICE_UNTIL,
     LOWEST_RUNNING_ABOVE_WATTS,
     LOWEST_RUNNING_FOR_SECONDS,
     NAME,
@@ -102,6 +106,8 @@ from .settings_keys import (
     VIRTUAL_SWITCHES,
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
+from .shared_texts import shared_texts
+from .switch_usage import automations_and_scripts_using
 
 LIST_SWITCHES = f"{DOMAIN}/switches"
 SWITCH_DETAILS = f"{DOMAIN}/switch"

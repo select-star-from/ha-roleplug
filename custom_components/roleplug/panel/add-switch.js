@@ -179,7 +179,7 @@ export class GuidedAdd {
     const about = this.editing ? { switch_id: this.editing.details.id } : {};
     try {
       this.fit = await this.hass.callWS({ type: ASSIGN_CHOICES, ...about, plugs: a.plugs, virtual_switches: a.virtualSwitches });
-    } catch (error) {
+    } catch {
       this.fit.plugs_already_in = {};
     }
   }
@@ -281,7 +281,7 @@ export class GuidedAdd {
     try {
       const reply = await this.hass.callWS({ type: PLUG_POWER_SENSORS, plugs: this.answers.plugs });
       this.foundSensors = reply.sensors;
-    } catch (error) {
+    } catch {
       this.foundSensors = [];
     }
   }

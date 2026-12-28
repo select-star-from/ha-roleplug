@@ -1,6 +1,12 @@
 """Behaviour tests for group_pausing.py: pausing a group pauses the switches in it."""
 
-from custom_components.roleplug.group_pausing import Schedule, question_before_pausing, turn_off, turn_on, work_out
+from custom_components.roleplug.group_pausing import (
+    Schedule,
+    question_before_pausing,
+    turn_off,
+    turn_on,
+    work_out,
+)
 
 CHRISTMAS, OUTDOOR, TREE, PORCH = "christmas", "outdoor", "tree", "porch"
 MEMBERS = {CHRISTMAS: [TREE, OUTDOOR], OUTDOOR: [PORCH], TREE: [], PORCH: []}

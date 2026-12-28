@@ -27,6 +27,7 @@ from homeassistant.helpers.selector import (
     TextSelector,
 )
 
+from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
 from .settings_keys import (
     AREA,
     HIGHEST_RUNNING_ABOVE_WATTS,
@@ -39,8 +40,6 @@ from .settings_keys import (
     LOWEST_RUNNING_FOR_SECONDS,
     NAME,
     PLUGS,
-    TRACK_ENERGY,
-    TRACK_RUNNING,
     POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
@@ -50,9 +49,10 @@ from .settings_keys import (
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_CHOICES,
     SWITCHABLE_PLUG_DOMAINS,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
     VIRTUAL_SWITCHES,
 )
-from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
 
 WHOLE_NUMBERS = 1
 NO_BLOCKER = {"plug": "", "other_switch": "", "this_switch": ""}

@@ -1,19 +1,19 @@
 """Behaviour tests for setup_checks.py: the guardrails the forms use."""
 
+from custom_components.roleplug.plug_sharing import OtherSwitch
 from custom_components.roleplug.setup_checks import (
     NAME_IS_EMPTY,
     NAME_IS_TAKEN,
     NO_POWER_SENSOR_CHOSEN,
     PLUG_IS_IN_SERVICE_ELSEWHERE,
+    SEASON_DATE_NOT_A_DAY,
+    SEASON_NEEDS_A_DATE,
     check_basics,
     check_power,
     check_season,
-    check_shared_plugs,
-    SEASON_DATE_NOT_A_DAY,
-    SEASON_NEEDS_A_DATE,
     check_season_answer,
+    check_shared_plugs,
 )
-from custom_components.roleplug.plug_sharing import OtherSwitch
 
 PORCH = "Porch Lights"
 PLUG_A = "switch.plug_a"

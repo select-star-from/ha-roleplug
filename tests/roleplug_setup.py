@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.roleplug.config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
 from custom_components.roleplug.settings_keys import (
     DEFAULT_SETTINGS,
     DOMAIN,
@@ -23,7 +24,6 @@ from custom_components.roleplug.settings_keys import (
     SHOW_AS_SWITCH,
     VIRTUAL_SWITCH,
 )
-from custom_components.roleplug.config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
 
 MENU_CHOICE = "next_step_id"
 """What Home Assistant sends when a menu item is picked."""

@@ -29,9 +29,9 @@ from .device_contents import entities_this_switch_needs, unique_id_for
 from .panel import add_panel, remove_panel, serve_panel_files
 from .panel_api import register_panel_api
 from .plug_choices import load_plug_choices, plug_choices
+from .put_in_service_action import register_put_in_service_action
 from .saved_schedules import load_saved_schedules, saved_schedules
 from .season_watch import changes_made, follow_season_dates, load_changes_made
-from .put_in_service_action import register_put_in_service_action
 from .settings_keys import DOMAIN, VIRTUAL_SWITCH
 from .settings_upgrades import upgrade_settings
 from .virtual_switch import VirtualSwitch

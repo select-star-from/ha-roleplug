@@ -15,6 +15,8 @@ from homeassistant.util import slugify
 from .device_contents import AUTOMATIC_SCHEDULE, ENTITY_PLATFORM_OF
 from .form_sections import basics_section, extras_section, plugs_section
 from .plug_choices import hidden_from_plug_picker
+from .plug_power_sensors import suggested_power_sensors
+from .save_switch import ADDING_A_NEW_SWITCH, NO_PROBLEMS, problems_with
 from .settings_keys import (
     DEFAULT_SETTINGS,
     NAME,
@@ -22,8 +24,6 @@ from .settings_keys import (
     SHOW_AS,
     SHOW_AS_SWITCH,
 )
-from .plug_power_sensors import suggested_power_sensors
-from .save_switch import ADDING_A_NEW_SWITCH, NO_PROBLEMS, problems_with
 from .shared_texts import shared_texts
 
 SCHEDULE_PLATFORM = ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE]

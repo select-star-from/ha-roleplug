@@ -5,7 +5,11 @@ from homeassistant.core import HomeAssistant, State
 from pytest_homeassistant_custom_component.common import mock_restore_cache
 
 from custom_components.roleplug.panel_api import PAUSE, PAUSE_QUESTION
-from custom_components.roleplug.settings_keys import PLUGS, SCHEDULE_SWITCH, VIRTUAL_SWITCHES
+from custom_components.roleplug.settings_keys import (
+    PLUGS,
+    SCHEDULE_SWITCH,
+    VIRTUAL_SWITCHES,
+)
 
 from .fake_plugs import PLUG_A, PLUG_B, PLUG_C, TURN_OFF, TURN_ON, add_fake_plugs
 from .roleplug_setup import change_switch, create_switch, remove_switch, roleplug_entry

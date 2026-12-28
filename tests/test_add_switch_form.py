@@ -7,8 +7,6 @@ from custom_components.roleplug.settings_keys import (
     ICON,
     NAME,
     PLUGS,
-    TRACK_ENERGY,
-    TRACK_RUNNING,
     POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
@@ -17,9 +15,12 @@ from custom_components.roleplug.settings_keys import (
     SHOW_AS_LIGHT,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ANY_PLUG_IS_ON,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
 )
 
-from .fake_plugs import PLUG_A, PLUG_B, POWER_SENSOR as FAKE_POWER_SENSOR, add_fake_plugs
+from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
+from .fake_plugs import POWER_SENSOR as FAKE_POWER_SENSOR
 from .roleplug_setup import answer, roleplug_entry, start_adding
 
 PORCH = "Porch Lights"

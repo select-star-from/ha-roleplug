@@ -1,3 +1,32 @@
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+  "F",       # mistakes: names that don't exist, imports and variables nobody uses
+  "E", "W",  # the usual Python style
+  "I",       # imports in a standard order
+  "B",       # code that's legal but probably not what was meant
+  "UP",      # old ways of writing something Python now has a better way for
+  "SIM",     # more complicated than it needs to be
+  "C4",      # the same, for lists and dictionaries
+  "C90",     # functions with too many paths through them
+  "PLE", "PLW",  # more likely mistakes
+  "RUF",     # Ruff's own
+  "ASYNC",   # anything that would hold up Home Assistant
+  "BLE", "S110",  # catching every error, or hiding one
+]
+ignore = [
+  "E501",    # line length: left to judgement
+  "RUF012",  # Home Assistant's own entities set shared values on the class the way this forbids
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ASYNC110"]  # waiting a moment at a time is fine in a test

@@ -13,7 +13,10 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
-from pytest_homeassistant_custom_component.common import async_fire_time_changed, mock_restore_cache
+from pytest_homeassistant_custom_component.common import (
+    async_fire_time_changed,
+    mock_restore_cache,
+)
 
 from custom_components.roleplug.settings_keys import (
     DEFAULT_RUNNING_FOR_SECONDS,
@@ -186,7 +189,7 @@ async def test_restart_never_brings_back_two_in_service(hass: HomeAssistant):
 
 
 async def test_removing_the_shared_plug_ends_the_sharing(hass: HomeAssistant):
-    christmas, valentines = await christmas_and_valentines(hass)
+    _christmas, valentines = await christmas_and_valentines(hass)
     await change_switch(hass, valentines, **{PLUGS: [OTHER_PLUG]})
     await press(hass, "turn_on", VALENTINES_IN_SERVICE)
     assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_ON
@@ -255,7 +258,7 @@ async def test_fixing_it_by_taking_the_other_switch_out_saves_the_plugs(hass: Ho
 
 async def test_how_to_fix_it_is_ignored_once_there_is_no_conflict(hass: HomeAssistant):
     """Changed your mind and removed the shared plug: the choice is ignored and nobody is taken out."""
-    valentines, result = await add_the_leds_to_an_in_service_valentines(hass)
+    _valentines, result = await add_the_leds_to_an_in_service_valentines(hass)
     result = await answer(hass, result, {PLUGS: [OTHER_PLUG], "shows_on_when": "any", HOW_TO_FIX_IT: TAKE_THE_OTHERS_OUT})
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.ABORT

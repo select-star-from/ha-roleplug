@@ -10,7 +10,13 @@ WRITES
     Nothing. Returns the upgraded settings.
 """
 
-from .settings_keys import OLD_POWER_MONITORING, OLD_POWER_SENSOR, POWER_SENSORS, TRACK_ENERGY, TRACK_RUNNING
+from .settings_keys import (
+    OLD_POWER_MONITORING,
+    OLD_POWER_SENSOR,
+    POWER_SENSORS,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
+)
 
 
 def split_power_monitoring(settings: dict) -> dict:

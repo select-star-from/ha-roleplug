@@ -1,0 +1,14 @@
+{
+  "name": "roleplug-linting",
+  "description": "Only for checking the page's JavaScript. The page itself needs no build step or packages.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint --max-warnings 0 custom_components"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1"
+  }
+}

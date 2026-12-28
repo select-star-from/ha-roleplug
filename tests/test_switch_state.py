@@ -2,8 +2,8 @@
 
 from custom_components.roleplug.settings_keys import (
     SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON as ALL,
-    SHOWS_ON_WHEN_ANY_PLUG_IS_ON as ANY,
 )
+from custom_components.roleplug.settings_keys import SHOWS_ON_WHEN_ANY_PLUG_IS_ON as ANY
 from custom_components.roleplug.switch_state import (
     SwitchState,
     plugs_that_can_be_switched,

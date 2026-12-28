@@ -2,7 +2,13 @@
 
 from datetime import date
 
-from custom_components.roleplug.season_dates import Change, as_text, change_due, latest_change, month_and_day
+from custom_components.roleplug.season_dates import (
+    Change,
+    as_text,
+    change_due,
+    latest_change,
+    month_and_day,
+)
 
 CHRISTMAS_STARTS = "12-01"
 CHRISTMAS_ENDS = "01-06"

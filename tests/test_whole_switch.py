@@ -3,41 +3,41 @@
 from datetime import timedelta
 
 import pytest
-
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
     mock_restore_cache,
     mock_restore_cache_with_extra_data,
 )
-from homeassistant.util import dt as dt_util
 
 from custom_components.roleplug.settings_keys import (
     PLUGS,
-    TRACK_ENERGY,
-    TRACK_RUNNING,
     POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
 )
 
 from .fake_plugs import (
     LIGHT_PLUG,
+    OTHER_POWER_SENSOR,
     PLUG_A,
     PLUG_B,
     PLUG_C,
-    OTHER_POWER_SENSOR,
-    POWER_SENSOR as FAKE_POWER_SENSOR,
     add_fake_plugs,
     set_plug,
     set_power,
     unplug,
 )
-from .roleplug_setup import change_switch, create_switch as save_switch
+from .fake_plugs import POWER_SENSOR as FAKE_POWER_SENSOR
+from .roleplug_setup import change_switch
+from .roleplug_setup import create_switch as save_switch
 
 NAME_OF_SWITCH = "Porch Lights"
 THE_SWITCH = "switch.porch_lights"

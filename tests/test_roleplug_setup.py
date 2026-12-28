@@ -12,7 +12,6 @@ from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry, entity_registry
-
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.roleplug.config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
@@ -21,16 +20,23 @@ from custom_components.roleplug.settings_keys import (
     INTEGRATION_TITLE,
     NAME,
     OLD_POWER_MONITORING,
-    PLUGS,
     OLD_POWER_SENSOR,
+    PLUGS,
     POWER_SENSORS,
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCH,
 )
 
-from .fake_plugs import PLUG_A, PLUG_B, POWER_SENSOR as FAKE_POWER_SENSOR, add_fake_plugs
-from .roleplug_setup import create_switch, install_roleplug, remove_switch, roleplug_entry, settings_of
+from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
+from .fake_plugs import POWER_SENSOR as FAKE_POWER_SENSOR
+from .roleplug_setup import (
+    create_switch,
+    install_roleplug,
+    remove_switch,
+    roleplug_entry,
+    settings_of,
+)
 
 PORCH = "Porch Lights"
 TREE = "Tree"

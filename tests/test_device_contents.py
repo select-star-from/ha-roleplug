@@ -11,12 +11,12 @@ from custom_components.roleplug.device_contents import (
     unique_id_for,
 )
 from custom_components.roleplug.settings_keys import (
-    TRACK_ENERGY,
-    TRACK_RUNNING,
     SCHEDULE_SWITCH,
     SHOW_AS,
     SHOW_AS_LIGHT,
     SHOW_AS_SWITCH,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
 )
 
 
