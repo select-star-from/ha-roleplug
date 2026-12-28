@@ -45,10 +45,8 @@ from .device_contents import (
     THE_SWITCH,
     platform_of_the_switch,
 )
-from homeassistant.util import dt as dt_util
 
 from .node_red import node_red_is_set_up
-from .season_dates import next_change
 from .plug_choices import plug_choices, plugs_on_offer
 from .plug_overview import describe_every_plug
 from .group_members import is_group, plugs_for_sharing
@@ -255,14 +253,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
         "used_by": automations_and_scripts_using(hass, described["entity_id"]) if described["entity_id"] else [],
         "schedule_checked_by": automations_and_scripts_using(hass, schedule) if schedule else [],
         "node_red": node_red_is_set_up(hass),
-        "next_date_change": next_date_change(settings),
     }
-
-
-def next_date_change(settings: dict[str, Any]) -> dict[str, Any] | None:
-    """In service by date: the next day In service changes, {day: "2027-01-07", in_service: False}."""
-    coming = next_change(dt_util.now().date(), settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL))
-    return {"day": coming.day.isoformat(), "in_service": coming.in_service} if coming else None
 
 
 # ── The guided Add ────────────────────────────────────────────────────────

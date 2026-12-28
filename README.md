@@ -92,7 +92,7 @@ plugs goes out of service); the day after the last day it goes out. Only those d
 service can still be changed by hand in between. With both dates, the switch matches the range as
 soon as they're set; a single date waits for its day. February 29 falls on March 1 in other
 years. A date missed while Home Assistant was off is caught up when it starts. The switch's page
-shows the dates and the next change under In service. Set the dates with **Change** on *In service by date*, under Setup on the switch's page,
+shows the first and last day under In service. Set the dates with **Change** on *In service by date*, under Setup on the switch's page,
 or under **Reconfigure** on the RolePlug integration page.
 
 **Automatic schedule.** This switch does nothing by itself. Each automation that runs the schedule

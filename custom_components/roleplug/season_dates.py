@@ -107,12 +107,6 @@ def latest_change(today: date, starts: str | None, ends: str | None) -> Change |
     return past[-1] if past else None
 
 
-def next_change(today: date, starts: str | None, ends: str | None) -> Change | None:
-    """The first change after today, to show on the switch's page."""
-    coming = [change for change in every_change_near(today, starts, ends) if change.day > today]
-    return coming[0] if coming else None
-
-
 def change_due(today: date, starts: str | None, ends: str | None, made_on: date | None) -> Change | None:
     """The change to make now, or None.
     made_on: the day of the last change made for these dates; None when they were just set."""

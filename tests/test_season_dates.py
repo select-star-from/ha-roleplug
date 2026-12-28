@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from custom_components.roleplug.season_dates import Change, as_text, change_due, latest_change, month_and_day, next_change
+from custom_components.roleplug.season_dates import Change, as_text, change_due, latest_change, month_and_day
 
 CHRISTMAS_STARTS = "12-01"
 CHRISTMAS_ENDS = "01-06"
@@ -97,15 +97,6 @@ def test_a_first_day_of_29_february_falls_on_1_march_in_other_years():
 def test_a_last_day_of_29_february_goes_out_on_1_march_every_year():
     assert latest_change(date(YEAR, MARCH, FIRST), None, LEAP_DAY) == Change(date(YEAR, MARCH, FIRST), False)
     assert latest_change(date(LEAP_YEAR, MARCH, FIRST), None, LEAP_DAY) == Change(date(LEAP_YEAR, MARCH, FIRST), False)
-
-
-# ── The next change, for the page ─────────────────────────────────────────
-def test_the_next_change_mid_season_is_going_out():
-    assert next_change(date(YEAR, DECEMBER, TWENTIETH), CHRISTMAS_STARTS, CHRISTMAS_ENDS) == Change(date(NEXT_YEAR, JANUARY, SEVENTH), False)
-
-
-def test_the_next_change_out_of_season_is_going_in():
-    assert next_change(date(YEAR, JUNE, FIRST), CHRISTMAS_STARTS, CHRISTMAS_ENDS) == Change(date(YEAR, DECEMBER, FIRST), True)
 
 
 def test_one_date_alone_waits_for_its_day_when_first_set():
