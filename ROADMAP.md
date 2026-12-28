@@ -147,3 +147,40 @@ one did, so "why is this off?" stays answerable.
 - **"Tell me when it's finished":** a blueprint built on the Running sensor, for washing
   machines and the like.
 - **More languages:** every text is already in `strings.json`, ready for translations.
+
+## To discuss: the README and who RolePlug is for
+
+Notes to come back to when the README gets its rewrite. Nothing here is decided.
+
+**The idea to keep: a smart plug has two identities.** One is the physical object, "Plug 7", which
+can be written on it. The other is its current job, "Christmas tree lights". Renaming a plug after its
+job forces both into one name: every move loses track of which plug it is, and a forgotten rename
+leaves a wrong name behind. RolePlug keeps them apart. The plug keeps its name, and the job is assigned.
+
+**Where it came from:** having a dozen or so plugs that come and go. Working out which is which,
+renaming entities and setting up groups is the nuisance. Someone whose plugs stay put for years has
+much less of a problem, as renaming the new plug once is enough.
+
+**Suggestions to weigh up for the README:**
+- Open with the two identities, or with a pile of plugs that move around, instead of "Swap hardware
+  freely". A possible line: "Number your plugs once, then just assign them to jobs."
+- Move "Every plug at a glance" up from last in the list.
+- Give more room to what renaming or a group can't easily do: one plug with several roles, putting a
+  role away for the season, and an energy total that follows the role.
+- Say briefly how it compares with renaming, Home Assistant's own groups and template switches, and
+  [Entity Proxy](https://github.com/3115a083/Home-Assistant-Entity-Proxy), the closest integration
+  found in a quick search.
+
+**Suggestions to weigh up for RolePlug itself:**
+- **Which plug is this?** Press the button on a plug and the Plugs tab highlights it. That helps when
+  holding a plug, but not when looking at a name and wondering where the plug is.
+- **What's free?** The Plugs tab can already filter to *Not assigned*. It could also count plugs whose
+  switches are all out of service.
+- **Move a plug** from one virtual switch to another in one step, from the Plugs tab.
+- **Order:** do these before more group features?
+
+**Open questions:**
+- Which is the usual problem: holding a plug and wondering what it's called, or seeing a name and
+  wondering where the plug is?
+- How do others handle plugs that move around or are seasonal? A post on the Home Assistant forum
+  could find out.
