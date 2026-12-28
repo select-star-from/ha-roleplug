@@ -79,6 +79,16 @@ allowed, never refused:
 - **Nobody there to ask:** the saved answer is used. Never answered: the group wins, and the tree
   is paused with the rest.
 
+**One switch can be in service while its group is out**, such as just the tree for a party in
+February. It works like running while paused:
+- **It shows:** the tree says it's in service although "Christmas" is out, and "Christmas" says
+  "1 of 3 switches in service on its own".
+- **It lasts until someone changes it.** The next time "Christmas" goes out of service on the
+  RolePlug page, it asks: "Tree was in service on its own. Take it out too?" That answer is saved,
+  and used when nobody is there to ask. Never answered: the tree goes out with the rest.
+- **Shared plugs still come first:** if Valentine's Lights is in service on the tree's plug,
+  RolePlug asks before swapping them, as it does today.
+
 **Virtual switches are chosen apart from plugs.** Plugs are the hardware; virtual switches are other
 roles. When adding a switch, they're a question of their own after the plugs, easy to skip. On a
 switch's page, they're a section of their own beside Assigned plugs.
@@ -110,10 +120,6 @@ in Porch Lights and Tree. Add either Christmas or its switches to the Energy das
 at once. The rule that only one can be in service stays for unrelated switches that share a plug.
 Any group whose answer is yes can take the switch out of service or pause it. Its page says which
 one did, so "why is this off?" stays answerable.
-
-To settle before building:
-- **In service exceptions (parked):** can one switch be put back in service while its group is
-  out, the way it can run while its group is paused?
 
 ## Later
 
