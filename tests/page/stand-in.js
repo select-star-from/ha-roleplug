@@ -71,8 +71,9 @@ function startHomeAssistant({ answers, states, narrowBelow, pageAddress }) {
   document.body.append(page);
 }
 
-/* address  after /roleplug: "", "/plugs", "/add" or "/switch/<id>" */
-export async function openPage(page, address, { theme = "light" } = {}) {
+/* address  after /roleplug: "", "/plugs", "/add" or "/switch/<id>"
+ * changed  states other than the recorded ones: {"switch.plug_a": "unavailable"} */
+export async function openPage(page, address, { theme = "light", changed = {} } = {}) {
   page.wentWrong = [];
   page.on("pageerror", (error) => page.wentWrong.push(error.message));
   const colors = Object.entries(THEMES[theme]).map(([name, value]) => `${name}: ${value};`).join(" ");
@@ -86,11 +87,32 @@ export async function openPage(page, address, { theme = "light" } = {}) {
     }
     return route.fulfill({ status: 404 });
   });
+  const now = Object.fromEntries(Object.entries(changed).map(([entityId, state]) => [entityId, { ...states[entityId], state }]));
   await page.goto(HOME_ASSISTANT + PAGE_ADDRESS + address);
   await page.addScriptTag({ type: "module", url: `${PAGE_FILES}roleplug-panel.js` });
-  await page.evaluate(startHomeAssistant, { answers, states, narrowBelow: NARROW_BELOW, pageAddress: PAGE_ADDRESS });
+  await page.evaluate(startHomeAssistant, { answers, states: { ...states, ...now }, narrowBelow: NARROW_BELOW, pageAddress: PAGE_ADDRESS });
 }
 
 export const failNext = (page, type, message) => page.evaluate(([kind, words]) => { window.failing[kind] = words; }, [type, message]);
+
+/* How far apart the text and what's behind it are in brightness, from 1 to 21, by the usual formula
+ * (WCAG). Paints the colors one over the other, so see-through ones count as they look. */
+export const contrastOf = (locator) => locator.evaluate((element) => {
+  const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const brightness = (color) => {
+    paint.fillStyle = color;
+    paint.fillRect(0, 0, 1, 1);
+    const [red, green, blue] = [...paint.getImageData(0, 0, 1, 1).data].map((part) => {
+      const share = part / 255;
+      return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const around = [];
+  for (let box = element; box; box = box.parentElement || box.getRootNode().host) around.unshift(getComputedStyle(box).backgroundColor);
+  const behind = around.map(brightness).at(-1);
+  const [darker, lighter] = [behind, brightness(getComputedStyle(element).color)].sort((one, other) => one - other);
+  return (lighter + 0.05) / (darker + 0.05);
+});
 
 export const messagesSent = (page) => page.evaluate(() => window.sent);

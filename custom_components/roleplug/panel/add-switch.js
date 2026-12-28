@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { keepFocus, make } from "./page-parts.js";
+import { keepFocus, make, problemBox } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, chosenDates, severalPlugs, showDates, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
@@ -160,7 +160,7 @@ export class GuidedAdd {
         loadTexts(this.hass).catch(() => ({})), // without the explanations, the questions still work
       ]);
     } catch (error) {
-      this.element.replaceChildren(make("p", { className: "problem", text: `Couldn't load your plugs: ${error.message || error}` }));
+      this.element.replaceChildren(problemBox(`Couldn't load your plugs: ${error.message || error}`));
       return;
     }
     if (this.editing) {
@@ -308,7 +308,7 @@ export class GuidedAdd {
       make("h2", { text: question.title }),
       question.hint ? make("p", { className: "hint", text: question.hint }) : null,
       ...question.parts,
-      this.problem ? make("p", { className: "problem", text: this.problem, attributes: { role: "alert" } }) : null,
+      this.problem ? problemBox(this.problem) : null,
       this.inTheWay.length ? make("button", { className: "plain", text: `Take ${this.inTheWayNames()} out of service and save`,
         attributes: { type: "button" }, on: { click: () => this.takeOutOfServiceAndSave() } }) : null,
       make("div", { className: "buttons" }, [

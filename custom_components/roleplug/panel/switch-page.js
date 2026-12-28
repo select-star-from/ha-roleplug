@@ -25,7 +25,7 @@
  */
 
 import { GuidedAdd, answersFrom } from "./add-switch.js";
-import { NODE_RED_NOTE, goTo, iconOnly, infoButton, keepFocus, make, makeIcon } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, iconOnly, infoButton, keepFocus, make, makeIcon, problemBox } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
@@ -88,7 +88,7 @@ export class SwitchPage {
         loadTexts(this.hass).catch(() => ({})),
       ]);
     } catch (error) {
-      this.element.replaceChildren(this.backLink(), make("p", { className: "problem", text: error.message || String(error) }));
+      this.element.replaceChildren(this.backLink(), problemBox(error.message || String(error)));
       return;
     }
     this.draw();
@@ -127,7 +127,7 @@ export class SwitchPage {
       this.heading(),
       this.note(),
       this.fightingNote(),
-      this.problem ? make("p", { className: "problem", text: this.problem, attributes: { role: "alert" } }) : null,
+      this.problem ? problemBox(this.problem) : null,
       make("div", { className: "page-columns" }, [
         make("div", { className: "column" }, [this.controls(), this.partOf(), this.usedBy()].filter(Boolean)),
         make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.entities.power ? this.power() : null, this.setup()]),

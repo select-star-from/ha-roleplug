@@ -27,7 +27,7 @@ Use theme variables only, so light, dark and custom themes all work.
 - **Error:** unavailable, failed, or Delete.
 - **Gray:** Off and secondary text.
 
-Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1).
+Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1). Home Assistant's red is too faint for text: use `--roleplug-error-text` instead, and `--roleplug-error-filled` behind white text.
 
 ## Components
 
@@ -40,6 +40,7 @@ Always pair a color with words. On a tinted background, use the normal text colo
 - **Icons:** Material Design Icons through `ha-icon`, never text symbols such as ⓘ, ⚠ or ×.
 - **Toggles:** apply immediately, with no Save button.
 - **Confirmations:** ask in place, next to the control. Ask only before deleting or when another switch is affected.
+- **Problems:** use `problemBox()`: normal text and an icon on a faint red background, right where the problem is.
 - **Help:** one short line at most. Put longer explanations behind the info button, using the text in `strings.json`.
 
 ## Words
