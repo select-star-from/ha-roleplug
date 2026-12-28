@@ -84,7 +84,7 @@ def test_no_dates_means_no_changes():
     assert change_due(date(YEAR, JUNE, FIRST), None, None, made_on=None) is None
 
 
-# ── 29 February ───────────────────────────────────────────────────────────
+# ── February 29 ───────────────────────────────────────────────────────────
 def test_29_february_is_a_day_of_the_year():
     assert month_and_day(LEAP_DAY) == (FEBRUARY, TWENTY_NINTH)
 

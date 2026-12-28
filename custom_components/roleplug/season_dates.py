@@ -8,9 +8,9 @@ WHAT THIS DOES
     When dates are first set: with both, the switch is put in or out of service to
     match the range at once; one date alone has no range, so it waits for its day.
     Dates are kept as "MM-DD" (e.g. "12-01"); a missing one is None. With both,
-    the range may run over New Year (1 December to 6 January).
-    29 February: as a first day, it falls on 1 March in other years. As a last
-    day, it's 28 February in other years, so the switch goes out on 1 March either way.
+    the range may run over New Year (December 1 to January 6).
+    February 29: as a first day, it falls on March 1 in other years. As a last
+    day, it's February 28 in other years, so the switch goes out on March 1 either way.
 READS
     The dates and today's date.
 WRITES
@@ -21,7 +21,7 @@ from datetime import date, timedelta
 from typing import NamedTuple
 
 DAYS_IN_MONTH = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
-"""The most each month can have: 29 February counts (see above)."""
+"""The most each month can have: February 29 counts (see above)."""
 FIRST_MONTH = 1
 LAST_MONTH = 12
 FIRST_DAY = 1
@@ -67,14 +67,14 @@ def has_leap_day(year: int) -> bool:
 
 
 def first_day_in(year: int, month: int, day: int) -> date:
-    """The first day in a given year: 29 February falls on 1 March in years without it."""
+    """The first day in a given year: February 29 falls on March 1 in years without it."""
     if is_leap_day(month, day) and not has_leap_day(year):
         month, day = MARCH_FIRST
     return date(year, month, day)
 
 
 def last_day_in(year: int, month: int, day: int) -> date:
-    """The last day in a given year: 29 February is 28 February in years without it."""
+    """The last day in a given year: February 29 is February 28 in years without it."""
     if is_leap_day(month, day) and not has_leap_day(year):
         month, day = FEBRUARY_28TH
     return date(year, month, day)

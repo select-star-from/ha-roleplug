@@ -31,7 +31,7 @@ import { loadTexts, showText } from "./texts.js";
 
 const YEAR_AND_DASH = "2027-".length; // "2027-01-07" -> "01-07"
 
-// A labelled figure: Power now 312 W, Goes out of service 7 Jan.
+// A labelled figure: Power now 312 W, Goes out of service Jan 7.
 function tile(label, value) {
   return make("div", { className: "tile" }, [make("small", { text: label }), make("b", { text: value })]);
 }

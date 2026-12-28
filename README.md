@@ -86,10 +86,10 @@ conditions:
 ```
 
 **In service by date.** A switch can follow dates every year: a first day, a last day, or both,
-such as 1 December to 6 January. On the first day it goes in service (any switch sharing its
+such as December 1 to January 6. On the first day it goes in service (any switch sharing its
 plugs goes out of service); the day after the last day it goes out. Only those days act, so In
 service can still be changed by hand in between. With both dates, the switch matches the range as
-soon as they're set; a single date waits for its day. 29 February falls on 1 March in other
+soon as they're set; a single date waits for its day. February 29 falls on March 1 in other
 years. A date missed while Home Assistant was off is caught up when it starts. The switch's page
 shows the dates and the next change under In service. Set the dates with **Change** on *In service by date*, under Setup on the switch's page,
 or under **Reconfigure** on the RolePlug integration page.

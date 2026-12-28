@@ -106,7 +106,7 @@ SEASON_UNTIL_ONLY = "until {ends}"
 SEASON_OFF = "off"
 MONTH_NAMES = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 SHOWN_YEAR = "2028-"
-"""A leap year, so a saved 29 February can be shown in the date picker too."""
+"""A leap year, so a saved February 29 can be shown in the date picker too."""
 YEAR_AND_DASH = len(SHOWN_YEAR)
 """A date picker answers "2026-12-01"; only "12-01" is kept, so the year and its dash go."""
 
@@ -188,14 +188,14 @@ class EditSetupSteps:
 
     @staticmethod
     def season_summary(settings: dict[str, Any]) -> str:
-        """"1 Dec to 6 Jan", or "off"."""
+        """"Dec 1 to Jan 6", or "off"."""
         starts, ends = settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)
         if not starts and not ends:
             return SEASON_OFF
 
         def shown(saved: str) -> str:
             month, day = month_and_day(saved)
-            return f"{day} {MONTH_NAMES[month - 1]}"
+            return f"{MONTH_NAMES[month - 1]} {day}"
 
         if starts and ends:
             return SEASON_SUMMARY.format(starts=shown(starts), ends=shown(ends))
