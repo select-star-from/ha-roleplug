@@ -167,7 +167,7 @@ export class GuidedAdd {
       // Its own name isn't taken.
       const own = this.editing.details.name.trim().toLowerCase();
       this.choices.names_taken = this.choices.names_taken.filter((taken) => taken.trim().toLowerCase() !== own);
-      await this.lookUpPlugPowerSensors(); // so the sensor question lists the plugs' own first
+      await this.lookUpPlugPowerSensors().catch(() => {}); // so the sensor question lists the plugs' own first
     }
     await this.lookUpWhatFits();
     this.draw();
@@ -237,6 +237,7 @@ export class GuidedAdd {
     this.problem = this.problemWith(this.at);
     if (this.problem) return this.draw();
     if (this.at === "plugs") await this.findPowerSensors();
+    if (this.problem) return this.draw();
     this.seen.add(this.at);
     const steps = this.steps();
     const later = steps.slice(steps.indexOf(this.at) + 1);
@@ -271,19 +272,21 @@ export class GuidedAdd {
   }
 
   // After the plugs question: the power readings come from every plug's own sensor, unless picked by hand.
+  // Without an answer it stays at the plugs: carrying on would leave out the running and energy questions.
   async findPowerSensors() {
     const a = this.answers;
-    await this.lookUpPlugPowerSensors();
-    if (!a.sensorChosenByHand) a.powerSensors = [...this.foundSensors];
+    try {
+      await this.lookUpPlugPowerSensors();
+      if (!a.sensorChosenByHand) a.powerSensors = [...this.foundSensors];
+    } catch (error) {
+      if (!a.sensorChosenByHand) this.problem = `Couldn't look up the plugs' power sensors: ${error.message || error}. Try again.`;
+    }
   }
 
   async lookUpPlugPowerSensors() {
-    try {
-      const reply = await this.hass.callWS({ type: PLUG_POWER_SENSORS, plugs: this.answers.plugs });
-      this.foundSensors = reply.sensors;
-    } catch {
-      this.foundSensors = [];
-    }
+    this.foundSensors = [];
+    const reply = await this.hass.callWS({ type: PLUG_POWER_SENSORS, plugs: this.answers.plugs });
+    this.foundSensors = reply.sensors;
   }
 
   // ── Drawing ────────────────────────────────────────────────────────────
