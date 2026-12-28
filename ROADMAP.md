@@ -19,6 +19,8 @@ Home Assistant, and two switches can both be in service on the same plug if one 
 
 Instead, RolePlug works out the real plugs behind everything assigned to a switch, each one once:
 - **Switching:** each real plug gets one command, however many groups it's in.
+- **All at once:** lights, switches and fans are sent their commands at the same time. Today they
+  take turns by type, so one slow light holds up every switch after it.
 - **On or off:** worked out from the real plugs too. Otherwise a loop could leave a switch stuck on.
 - **Only one in service:** compares the real plugs, so a group can't hide a shared one.
 - **Groups edited later:** the real plugs are looked up again, so changes are picked up. If an edit
