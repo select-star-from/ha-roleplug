@@ -4,7 +4,7 @@
  * WHAT THIS DOES
  *     Adding: asks what it controls, what to call it, which plugs power it (none
  *     yet is fine), and then only the questions that apply:
- *         two or more plugs         -> when should it count as on?
+ *         two or more plugs, or a group -> when should it count as on?
  *         a plug that reports power -> show when it's running? track energy use?
  *     Power readings come from every plug's own power sensor, added together;
  *     Change on the summary picks other sensors.
@@ -26,7 +26,7 @@
 
 import { keepFocus, make } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
-import { DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, chosenDates, showDates, summaryRows } from "./setup-summary.js";
+import { DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, chosenDates, severalPlugs, showDates, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
 const ADD_CHOICES = "roleplug/add_choices";
@@ -37,7 +37,6 @@ const UPDATE_SWITCH = "roleplug/update_switch";
 // The same defaults as settings_keys.py.
 const DEFAULT_RUNNING_ABOVE_WATTS = 20;
 const DEFAULT_RUNNING_FOR_SECONDS = 5;
-const ONE_PLUG = 1;
 const ONE_SENSOR = 1;
 const APPLIANCE = "appliance";
 const OTHER = "other";
@@ -177,7 +176,7 @@ export class GuidedAdd {
   steps() {
     const a = this.answers;
     const steps = ["kind", "name", "plugs"];
-    if (a.plugs.length > ONE_PLUG) steps.push("onWhen");
+    if (severalPlugs(a.plugs, (id) => this.isGroup(id))) steps.push("onWhen");
     if (a.wantsAnotherSensor) steps.push("pickSensor");
     if (a.powerSensors.length) {
       if (a.kind !== LIGHTS || (this.editing && a.trackRunning)) steps.push("running");
@@ -399,10 +398,11 @@ export class GuidedAdd {
   }
 
   ask_onWhen() {
-    const count = this.answers.plugs.length;
+    const { plugs } = this.answers;
+    const has = plugs.some((id) => this.isGroup(id)) ? "a group of plugs" : `${plugs.length} plugs`;
     return {
       title: `When should ${this.name} count as on?`,
-      hint: `${this.name} has ${count} plugs. If someone presses the button on just one of them, should ${this.name} show as on?`,
+      hint: `${this.name} has ${has}. If someone presses the button on just one of them, should ${this.name} show as on?`,
       parts: [this.choiceButtons([
         { value: SHOWS_ON_WHEN_ANY, title: "When any plug is on", detail: "Best for decorations: one lit string means the lights are on" },
         { value: SHOWS_ON_WHEN_ALL, title: "Only when every plug is on", detail: "Best when the job only works with all of them" },
@@ -573,7 +573,7 @@ export class GuidedAdd {
   }
 
   ask_summary() {
-    const look = { showAs: KINDS[this.answers.kind].showAs, entityId: this.entityId(), scheduleEntityId: this.scheduleEntityId(), areaName: this.areaName(), friendlyName: (id) => this.friendlyName(id) };
+    const look = { showAs: KINDS[this.answers.kind].showAs, entityId: this.entityId(), scheduleEntityId: this.scheduleEntityId(), areaName: this.areaName(), friendlyName: (id) => this.friendlyName(id), isGroup: (id) => this.isGroup(id) };
     return {
       title: "Ready to create it?",
       hint: "Check your answers. Change any of them and you'll come straight back here.",
@@ -726,6 +726,12 @@ export class GuidedAdd {
   friendlyName(entityId) {
     const state = this.hass.states[entityId];
     return (state && state.attributes.friendly_name) || entityId;
+  }
+
+  // From the plugs on offer; before those have loaded, from the switch being changed.
+  isGroup(entityId) {
+    const plugs = this.choices ? this.choices.plugs : this.editing ? this.editing.details.plugs : [];
+    return plugs.some((plug) => plug.entity_id === entityId && plug.is_group);
   }
 
   areaName() {

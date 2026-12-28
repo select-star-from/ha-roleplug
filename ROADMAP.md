@@ -10,6 +10,11 @@ promised; it's a list to choose from.
 - **0.3.1:** links to the Marketplace entry and the integration's settings in the RolePlug title
   bar.
 
+- **0.4.0:** Energy and Running count only while the switch is in service. RolePlug sees inside
+  Home Assistant groups: each real plug is switched once, all at the same time, loops do no harm,
+  and "only one in service" looks inside groups too. Groups the devices know themselves, such as
+  Zigbee groups, still get one command. Groups that don't say what's in them count as one plug.
+
 ## Next
 
 ### Move automations from a plug to its virtual switch
@@ -40,22 +45,86 @@ A Home Assistant repair issue when a plug has been offline for a while (say 2 ho
 "<virtual switch>'s <plug> is offline". It shows under Settings and clears itself when the
 plug comes back.
 
-### Groups of virtual switches
-A group such as "Christmas" that holds several virtual switches, with its own on/off,
-In service (and dates) and Automatic schedule, so one automation can run them all.
-- The group's controls sit on top of each member's: a member is in service only if both it
-  and its group are. Turning the group off never overwrites a member's own setting.
-- Turning the group on skips members that are out of service.
-- To start: no groups inside groups, and a switch belongs to one group at most. Easy to
-  loosen later, and "why is this off?" stays answerable.
+### Groups: assign virtual switches to a virtual switch
+A group needn't be a new kind of thing. "Christmas" can be an ordinary virtual switch with
+other virtual switches assigned to it, beside or instead of plugs. One automation can then
+run them all, with the In service, dates and Automatic schedule every virtual switch has.
 
-Open concerns, to settle before building:
-- **Schedules:** an automation that checks a member's Automatic schedule won't know its group
-  is paused unless that switch reports it.
-- **Out of service:** the master-switch approach above is a proposal. The alternative, the
-  group rewriting each member's setting, loses which members were already out on their own.
-- **Versus Home Assistant groups:** for plain "turn these on together", a group or label
-  already works. This is only worth it for the shared dates, service and schedule controls.
+Build order: choosing switches with on and off, then pausing, then the energy total, and In service
+last, as it has the most rules. Until then, taking "Christmas" out of service leaves its switches in
+service, and its page says so. Groups made before then keep working that way (saved as "no") until
+someone answers the question, so an update never puts anyone's switches away.
+
+What already fits:
+- **On and off:** "Christmas" works out the real plugs behind all its switches and switches each
+  one once, the same way it already does for Home Assistant groups.
+- **Shows on when:** any or all, the same choice as for plugs.
+- **Out of service:** an assigned switch that's out of service is skipped, and so are its plugs,
+  like an offline plug.
+- **Home Assistant groups:** a virtual switch inside one is found and treated as assigned too.
+
+RolePlug blocks this today by leaving its own switches out of the plug choices.
+
+**In service is the user's choice, asked when it matters.** Turning "Christmas" out of service on
+the RolePlug page asks: "Take its 3 switches out of service too?"
+- **Yes** suits putting things away together, such as Christmas. **No** suits convenience, such as
+  "All downstairs": only "All downstairs" itself becomes unavailable.
+- **The answer is saved.** It's already selected next time, and it's used when nobody is there to
+  ask: dates, automations, dashboards and voice. The question says so.
+- **Setting dates asks too**, because they act later on their own.
+- **Never answered:** yes, its switches go too.
+- **Coming back:** a switch's own setting is never overwritten, so when "Christmas" returns, any
+  switch that was put away separately stays away.
+
+**Pausing works the same way.** Turning off the Automatic schedule of "Christmas" asks: "Pause its
+3 switches too?" The answer is saved; never answered means yes. A paused switch's Automatic
+schedule shows off, so its automations stop without being edited. When "Christmas" is unpaused,
+each switch goes back to its own setting.
+
+**One switch can run while its group is paused.** Turning the tree's Automatic schedule back on is
+allowed, never refused:
+- **It shows:** the tree says it's running although "Christmas" is paused, and "Christmas" says
+  "1 of 3 switches running on its own".
+- **It lasts until someone changes it.** The next time "Christmas" is paused on the RolePlug page,
+  it asks: "Tree was running on its own. Pause it too?" That answer is saved as well.
+- **Nobody there to ask:** the saved answer is used. Never answered: the group wins, and the tree
+  is paused with the rest.
+
+**One switch can be in service while its group is out**, such as just the tree for a party in
+February. It works like running while paused:
+- **It shows:** the tree says it's in service although "Christmas" is out, and "Christmas" says
+  "1 of 3 switches in service on its own".
+- **It lasts until someone changes it.** The next time "Christmas" goes out of service on the
+  RolePlug page, it asks: "Tree was in service on its own. Take it out too?" That answer is saved,
+  and used when nobody is there to ask. Never answered: the tree goes out with the rest.
+- **Shared plugs still come first:** if Valentine's Lights is in service on the tree's plug,
+  RolePlug asks before swapping them, as it does today.
+
+**Virtual switches are chosen apart from plugs.** Plugs are the hardware; virtual switches are other
+roles. When adding a switch, they're a question of their own after the plugs, easy to skip. On a
+switch's page, they're a section of their own beside Assigned plugs.
+
+**Loops and repeated plugs do no harm**, because each real plug is switched once. They still make no
+sense to look at, so RolePlug keeps them out of its own lists, and checks again when saving:
+- **Loops:** the switch itself is left out, and any switch that already contains it is grayed out
+  with "Contains Christmas". The integration page's own forms can't gray out a choice, so they
+  leave it out.
+- **Repeated plugs:** if Porch Lights is in "Christmas", its plug is grayed out for "Christmas" with
+  "Already in Porch Lights". The other way round, Porch Lights is grayed out with "Porch plug is
+  already in Christmas".
+- **Through a Home Assistant group:** allowed, with a warning for a loop.
+
+Groups can contain groups to any depth. A switch's page shows the whole chain above it, such as
+"Christmas > Outdoor lights > Porch lights".
+
+**A group can have its own energy total**, so you can see what "Christmas" cost this year. It adds up
+the power of its own plugs and of the switches in it. Turning it on shows a note: "Already counted
+in Porch Lights and Tree. Add either Christmas or its switches to the Energy dashboard, not both."
+
+**A switch can be in several groups**, such as "Christmas" and "All downstairs", with both in service
+at once. The rule that only one can be in service stays for unrelated switches that share a plug.
+Any group whose answer is yes can take the switch out of service or pause it. Its page says which
+one did, so "why is this off?" stays answerable.
 
 ## Later
 

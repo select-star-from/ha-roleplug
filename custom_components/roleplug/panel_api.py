@@ -51,6 +51,8 @@ from .node_red import node_red_is_set_up
 from .season_dates import next_change
 from .plug_choices import plug_choices, plugs_on_offer
 from .plug_overview import describe_every_plug
+from .group_members import is_group, plugs_for_sharing
+from .real_plugs import leads_back_to
 from .shared_texts import shared_texts
 from .plug_sharing import switches_sharing_plugs, switches_to_take_out_of_service
 from .switch_usage import automations_and_scripts_using
@@ -229,9 +231,11 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
     plugs = [
         {
             "entity_id": plug,
+            "is_group": is_group(hass, plug),
+            "loops_back": leads_back_to(hass, switch_id, plug),
             "shared_with": [
                 {"id": other.switch_id, "name": other.name, "in_service_entity_id": in_service_entity_of[other.switch_id]}
-                for other in switches_sharing_plugs([plug], others)
+                for other in switches_sharing_plugs(plugs_for_sharing(hass, [plug]), others)
             ],
         }
         for plug in described["plugs"]
@@ -348,9 +352,12 @@ def update_switch(
     settings[NAME] = settings[NAME].strip()
     others = summaries_of_other_switches(hass, switch_id)
     me = running_switch_of(hass, switch_id)
+    real_plugs = plugs_for_sharing(hass, settings[PLUGS])
+    # The plugs it has already may clash if a group was edited; that mustn't stop a new name being saved.
+    plugs_changed = set(settings[PLUGS]) != set(saved.data.get(PLUGS, []))
     problems = {
         **check_basics(settings[NAME], names_of_other_switches(hass, switch_id)),
-        **check_shared_plugs(settings[PLUGS], bool(me and me.in_service), others),
+        **(check_shared_plugs(real_plugs, bool(me and me.in_service), others) if plugs_changed else {}),
         **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS)),
         **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
     }
@@ -358,7 +365,7 @@ def update_switch(
         in_the_way = [
             {"id": other.switch_id, "name": other.name,
              "in_service_entity_id": entity_id_of(hass, other.switch_id, IN_SERVICE, SHOW_AS_SWITCH)}
-            for other in switches_to_take_out_of_service(settings[PLUGS], others)
+            for other in switches_to_take_out_of_service(real_plugs, others)
         ] if PLUGS in problems else []
         connection.send_result(message["id"], {"problems": problems, **({"in_the_way": in_the_way} if in_the_way else {})})
         return

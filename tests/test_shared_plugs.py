@@ -5,16 +5,26 @@ the Shared plugs section, the Put in service action, a restart, a setup edit),
 two switches sharing a plug are never in service at the same time.
 """
 
+from datetime import timedelta
+
 import pytest
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
-from pytest_homeassistant_custom_component.common import mock_restore_cache
+from homeassistant.helpers.event import async_track_state_change_event
+from pytest_homeassistant_custom_component.common import async_fire_time_changed, mock_restore_cache
 
-from custom_components.roleplug.settings_keys import DOMAIN, PLUGS
+from custom_components.roleplug.settings_keys import (
+    DEFAULT_RUNNING_FOR_SECONDS,
+    DOMAIN,
+    PLUGS,
+    POWER_SENSORS,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
+)
 
-from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
+from .fake_plugs import PLUG_A, PLUG_B, POWER_SENSOR, add_fake_plugs, set_power
 from .roleplug_setup import (
     MENU_CHOICE,
     answer,
@@ -33,6 +43,15 @@ CHRISTMAS_IN_SERVICE = "switch.christmas_lights_in_service"
 VALENTINES_IN_SERVICE = "switch.valentines_lights_in_service"
 GARDEN_IN_SERVICE = "switch.garden_lights_in_service"
 VALENTINES_SWITCH = "switch.valentines_lights"
+CHRISTMAS_ENERGY = "sensor.christmas_lights_energy"
+VALENTINES_ENERGY = "sensor.valentines_lights_energy"
+CHRISTMAS_RUNNING = "binary_sensor.christmas_lights_running"
+OUT_OF_SERVICE = "out_of_service"
+VALENTINES_RUNNING = "binary_sensor.valentines_lights_running"
+JUST_OVER_THE_RUNNING_DELAY = timedelta(seconds=DEFAULT_RUNNING_FOR_SECONDS + 1)
+ONE_KILOWATT = 1000
+ONE_HOUR = timedelta(hours=1)
+TWO_HOURS = timedelta(hours=2)
 SHARED_PLUGS = "shared_plugs"
 WHICH_IS_IN_SERVICE = "in_service"
 NONE_IN_SERVICE = "none"
@@ -242,3 +261,97 @@ async def test_how_to_fix_it_is_ignored_once_there_is_no_conflict(hass: HomeAssi
     assert result["type"] is FlowResultType.ABORT
     assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_ON
     assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_ON
+
+
+# ── Energy: only the switch in service counts it ──────────────────────────
+def energy_of(hass: HomeAssistant, entity_id: str) -> float:
+    return float(state_of(hass, entity_id))
+
+
+async def christmas_and_valentines_tracking_energy(hass: HomeAssistant) -> None:
+    """Both follow the LEDs' one power sensor, which reads a steady kilowatt. Christmas is in service."""
+    await add_fake_plugs(hass, LEDS)
+    await set_power(hass, POWER_SENSOR, ONE_KILOWATT)
+    tracking_energy = {TRACK_ENERGY: True, POWER_SENSORS: [POWER_SENSOR]}
+    await create_switch(hass, CHRISTMAS, [LEDS], **tracking_energy)
+    await create_switch(hass, VALENTINES, [LEDS], **tracking_energy)
+
+
+async def test_an_out_of_service_switch_does_not_count_the_shared_plugs_energy(hass: HomeAssistant, freezer):
+    await christmas_and_valentines_tracking_energy(hass)
+    freezer.tick(ONE_HOUR)
+    await set_power(hass, POWER_SENSOR, 0)
+    assert energy_of(hass, CHRISTMAS_ENERGY) == pytest.approx(1.0)
+    assert energy_of(hass, VALENTINES_ENERGY) == 0
+
+
+async def test_swapping_which_is_in_service_splits_the_energy_at_that_moment(hass: HomeAssistant, freezer):
+    """The power never changes, so no new reading arrives to mark the swap: the swap itself has to."""
+    await christmas_and_valentines_tracking_energy(hass)
+    freezer.tick(ONE_HOUR)
+    await put_in_service(hass, VALENTINES_IN_SERVICE)
+    freezer.tick(TWO_HOURS)
+    await set_power(hass, POWER_SENSOR, 0)
+    assert energy_of(hass, CHRISTMAS_ENERGY) == pytest.approx(1.0)
+    assert energy_of(hass, VALENTINES_ENERGY) == pytest.approx(2.0)
+
+
+async def test_energy_carries_on_when_the_switch_is_back_in_service(hass: HomeAssistant, freezer):
+    """Used, put away, used again: the hour it was away is the only one left out."""
+    await christmas_and_valentines_tracking_energy(hass)
+    freezer.tick(ONE_HOUR)
+    await press(hass, "turn_off", CHRISTMAS_IN_SERVICE)
+    freezer.tick(ONE_HOUR)
+    await press(hass, "turn_on", CHRISTMAS_IN_SERVICE)
+    freezer.tick(ONE_HOUR)
+    await set_power(hass, POWER_SENSOR, 0)
+    assert energy_of(hass, CHRISTMAS_ENERGY) == pytest.approx(2.0)
+
+
+# ── Running: only the switch in service can be running ────────────────────
+async def wait_out_the_running_delay(hass: HomeAssistant, freezer) -> None:
+    freezer.tick(JUST_OVER_THE_RUNNING_DELAY)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+def says_out_of_service(hass: HomeAssistant, entity_id: str) -> bool:
+    return hass.states.get(entity_id).attributes[OUT_OF_SERVICE]
+
+
+async def christmas_and_valentines_showing_running(hass: HomeAssistant, freezer) -> None:
+    """Both follow the LEDs' one power sensor, which stays well above the threshold. Christmas is in service."""
+    await add_fake_plugs(hass, LEDS)
+    await set_power(hass, POWER_SENSOR, ONE_KILOWATT)
+    showing_running = {TRACK_RUNNING: True, POWER_SENSORS: [POWER_SENSOR]}
+    await create_switch(hass, CHRISTMAS, [LEDS], **showing_running)
+    await create_switch(hass, VALENTINES, [LEDS], **showing_running)
+    await wait_out_the_running_delay(hass, freezer)
+
+
+async def test_an_out_of_service_switch_is_not_running_while_another_uses_the_plug(hass: HomeAssistant, freezer):
+    await christmas_and_valentines_showing_running(hass, freezer)
+    assert state_of(hass, CHRISTMAS_RUNNING) == STATE_ON
+    assert says_out_of_service(hass, CHRISTMAS_RUNNING) is False
+    assert state_of(hass, VALENTINES_RUNNING) == STATE_OFF
+    assert says_out_of_service(hass, VALENTINES_RUNNING) is True
+
+
+async def test_running_goes_off_and_says_out_of_service_in_the_same_change(hass: HomeAssistant, freezer):
+    """On to off normally means finished. An "it's finished" automation can tell this one apart only
+    if the off itself already says out of service, not a later change."""
+    await christmas_and_valentines_showing_running(hass, freezer)
+    changes = []
+    async_track_state_change_event(hass, [CHRISTMAS_RUNNING], lambda event: changes.append(event.data["new_state"]))
+    await press(hass, "turn_off", CHRISTMAS_IN_SERVICE)
+    assert [(change.state, change.attributes[OUT_OF_SERVICE]) for change in changes] == [(STATE_OFF, True)]
+
+
+async def test_running_starts_after_the_delay_when_the_switch_goes_in_service(hass: HomeAssistant, freezer):
+    """The power never changes, so going in service has to start the delay itself."""
+    await christmas_and_valentines_showing_running(hass, freezer)
+    await put_in_service(hass, VALENTINES_IN_SERVICE)
+    assert state_of(hass, CHRISTMAS_RUNNING) == STATE_OFF
+    assert state_of(hass, VALENTINES_RUNNING) == STATE_OFF
+    await wait_out_the_running_delay(hass, freezer)
+    assert state_of(hass, VALENTINES_RUNNING) == STATE_ON

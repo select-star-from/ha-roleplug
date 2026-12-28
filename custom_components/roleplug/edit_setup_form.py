@@ -37,6 +37,7 @@ from .other_virtual_switches import (
     summaries_of_other_switches,
 )
 from .plug_choices import hidden_from_plug_picker
+from .group_members import is_group, plugs_for_sharing
 from .plug_sharing import OtherSwitch, switches_sharing_plugs, switches_to_take_out_of_service
 from .settings_keys import (
     AREA,
@@ -62,7 +63,7 @@ from .season_dates import month_and_day
 from .setup_checks import check_basics, check_power, check_season_answer, check_shared_plugs
 
 ONE_PLUG = 1
-"""With a single plug, "any" and "all" mean the same thing, so the summary leaves it out."""
+"""With a single plug that isn't a group, "any" and "all" mean the same thing, so the summary leaves it out."""
 
 EDIT_SETUP_MENU = "reconfigure"
 """The first step, named by Home Assistant: Reconfigure opens it."""
@@ -144,7 +145,7 @@ class EditSetupSteps:
 
     def switches_sharing_my_plugs(self) -> list[OtherSwitch]:
         return switches_sharing_plugs(
-            self.current.get(PLUGS, []),
+            plugs_for_sharing(self.hass, self.current.get(PLUGS, [])),
             summaries_of_other_switches(self.hass, self.switch_id),
         )
 
@@ -154,7 +155,7 @@ class EditSetupSteps:
         myself = OtherSwitch(
             switch_id=self.switch_id,
             name=self.current.get(NAME, self.subentry.title),
-            plugs=list(self.current.get(PLUGS, [])),
+            plugs=plugs_for_sharing(self.hass, self.current.get(PLUGS, [])),
             in_service=bool(me and me.in_service),
         )
         return [myself, *self.switches_sharing_my_plugs()]
@@ -178,7 +179,7 @@ class EditSetupSteps:
         power = self.power_summary(settings)
         return {
             "name": settings.get(NAME, self.subentry.title),
-            "plugs": (SUMMARY_SEPARATOR.join(plugs) or NOTHING) + (shows_on if len(plugs) > ONE_PLUG else ""),
+            "plugs": (SUMMARY_SEPARATOR.join(plugs) or NOTHING) + (shows_on if len(plugs) > ONE_PLUG or any(is_group(self.hass, plug) for plug in plugs) else ""),
             "power": power,
             "schedule_switch": SCHEDULE_SWITCH_ADDED if settings[SCHEDULE_SWITCH] else NOTHING,
             "shared_plugs": self.shared_plugs_summary(),
@@ -253,8 +254,9 @@ class EditSetupSteps:
         if user_input is not None:
             chosen_fix = user_input.pop(HOW_TO_FIX_IT, None)
             user_input = {PLUGS: [], **user_input}
-            problems = check_shared_plugs(user_input[PLUGS], bool(me and me.in_service), others)
-            standing_in_the_way = switches_to_take_out_of_service(user_input[PLUGS], others)
+            real_plugs = plugs_for_sharing(self.hass, user_input[PLUGS])
+            problems = check_shared_plugs(real_plugs, bool(me and me.in_service), others)
+            standing_in_the_way = switches_to_take_out_of_service(real_plugs, others)
             if problems and chosen_fix and me:
                 # The user picked how to fix the clash: apply it, then save the plugs as chosen.
                 self.apply_fix(chosen_fix, me, standing_in_the_way)
@@ -277,7 +279,7 @@ class EditSetupSteps:
             data_schema=self.add_suggested_values_to_schema(fields, shown_values),
             errors=problems,
             description_placeholders=blocker_placeholders(
-                shown_values.get(PLUGS, []), others, shown_values.get(NAME, self.subentry.title)
+                plugs_for_sharing(self.hass, shown_values.get(PLUGS, [])), others, shown_values.get(NAME, self.subentry.title)
             ),
         )
 

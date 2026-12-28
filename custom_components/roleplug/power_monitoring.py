@@ -8,6 +8,9 @@ WHAT THIS DOES
     to the virtual switch, so swapping the plug or the sensor doesn't reset it.
     add_up_watts: several power sensors make one reading. A sensor with no reading
     counts as nothing, so one offline plug doesn't stop the readings from the rest.
+    watts_to_count: only power used while the switch is in service counts as its
+    running and energy, so of two switches sharing a plug, only one is running and
+    only one counts the electricity.
 READS
     Watt readings with the time they arrived (seconds, any steady clock).
 WRITES
@@ -32,6 +35,11 @@ def add_up_watts(readings: list[float | None]) -> float | None:
     """The total of the sensors that have a reading. "No reading" only if none of them has one."""
     known = [watts for watts in readings if watts is not None]
     return sum(known) if known else None
+
+
+def watts_to_count(watts: float | None, in_service: bool) -> float | None:
+    """The reading as Running and Energy should see it: out of service, there is nothing to count."""
+    return watts if in_service else None
 
 
 class RunningRule:
