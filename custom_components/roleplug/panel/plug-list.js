@@ -2,17 +2,21 @@
  * The Plugs tab: the relationships the other way round, from each plug's side.
  *
  * WHAT THIS DOES
- *     One row per plug: its icon, name (a link to its device page) and entity ID; Unavailable when it's
- *     offline (red when a virtual switch depends on it); the virtual switches it's assigned to, one
- *     per line; whether automations or scripts switch it directly (a column shown only when any do);
- *     and whether it's assignable.
+ *     One row per plug:
+ *         its icon and name (a link to its device page), and Unavailable when it's offline (red when
+ *         a virtual switch depends on it); maker and model, or the entity ID when neither is known;
+ *         protocol and whether it measures power (icons alone on a narrow page);
+ *         the virtual switches it's assigned to, one per line;
+ *         whether automations or scripts switch it directly (a column shown only when any do);
+ *         whether it's assignable.
  *         Switched directly   an automation or script that names the plug itself
  *                             goes around its virtual switch: In service doesn't
  *                             stop it. Flagged ⚠; the row opens to list them.
  *         Assignable          whether the plug is offered when choosing plugs for a
  *                             virtual switch. Turning it off never takes a plug away
  *                             from a switch it's already assigned to.
- *     Search, and filters: Assignable (first shown), Not assigned, Switched directly, Not assignable, All.
+ *     Search: names, entity IDs, makers, models, protocols and power, words in any order ("z-wave power").
+ *     Filters: Assignable (first shown), Not assigned, Switched directly, Not assignable, All.
  *     A plug changed with its toggle stays in view until the filter changes, so rows don't jump away.
  *     When Node-RED is set up, says its flows can't be shown.
  * READS
@@ -21,7 +25,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, goTo, infoButton, keepFocus, make, makeIcon } from "./page-parts.js";
+import { NODE_RED_NOTE, byName, goTo, infoButton, keepFocus, make, makeIcon } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -37,6 +41,10 @@ const SCRIPT = "script";
 const WARNING_ICON = "mdi:alert-outline";
 const OPEN_ICON = "mdi:chevron-up";
 const CLOSED_ICON = "mdi:chevron-down";
+const POWER_ICON = "mdi:meter-electric-outline";
+const MEASURES_POWER = "Measures power";
+// The protocols plug_protocol.py names. "matter" and "mqtt" are Home Assistant's own additions to ha-icon.
+const PROTOCOL_ICONS = { "Z-Wave": "mdi:z-wave", Zigbee: "mdi:zigbee", "Wi-Fi": "mdi:wifi", Matter: "mdi:matter", MQTT: "mdi:mqtt" };
 
 const FILTERS = {
   assignable: { label: "Assignable", keep: (plug) => plug.assignable },
@@ -63,7 +71,7 @@ export class PlugList {
     this.list = make("div", { className: "card plug-table" });
     this.element = make("div", {}, [
       make("div", { className: "plug-tools" }, [
-        make("input", { className: "text search", attributes: { type: "search", placeholder: "Search plugs", "aria-label": "Search plugs", autocomplete: "off" },
+        make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand or protocol", "aria-label": "Search plugs", autocomplete: "off" },
           on: { input: (event) => { this.words = event.target.value.trim().toLowerCase(); this.draw(); } } }),
         this.filters,
       ]),
@@ -82,6 +90,7 @@ export class PlugList {
     this.draw();
     try {
       ({ plugs: this.plugs, node_red: this.nodeRed } = await this.hass.callWS({ type: LIST_PLUGS }));
+      this.plugs.sort((first, second) => byName(first.name, second.name));
       this.problem = null;
     } catch (error) {
       this.problem = error.message || String(error);
@@ -101,8 +110,8 @@ export class PlugList {
     if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
     const anyDirect = this.plugs.some((plug) => plug.used_by.length > 0);
     this.list.classList.toggle("no-direct", !anyDirect);
-    const shown = this.plugs.filter((plug) => FILTERS[this.filter].keep(plug) || this.justChanged.has(plug.entity_id)).filter((plug) =>
-      !this.words || `${plug.name} ${plug.entity_id}`.toLowerCase().includes(this.words));
+    const shown = this.plugs.filter((plug) => FILTERS[this.filter].keep(plug) || this.justChanged.has(plug.entity_id))
+      .filter((plug) => matches(plug, this.words));
     if (this.saveProblem) this.list.append(make("p", { className: "problem message", text: this.saveProblem, attributes: { role: "alert" } }));
     this.list.append(this.headings(anyDirect));
     if (this.explaining) this.list.append(make("div", { className: "explain column-help" }, [
@@ -156,7 +165,7 @@ export class PlugList {
         attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": `${countOf(plug.used_by)} switch ${plug.name} directly. ${isOpen ? "Hide" : "Show"} them` },
         on: { click: toggleOpen },
       }, [makeIcon(WARNING_ICON), make("span", { text: countOf(plug.used_by) }), makeIcon(isOpen ? OPEN_ICON : CLOSED_ICON)]) : null]),
-      make("span", { className: "c-toggle" }, [make("span", { className: "narrow-label secondary", text: "Assignable" }), this.assignableToggle(plug)]),
+      make("span", { className: "c-toggle" }, [this.assignableToggle(plug)]),
     ]);
     if (!isOpen) return row;
     return make("div", { className: "plug-block", attributes: { role: "listitem" } }, [row, this.directUses(plug)]);
@@ -171,11 +180,23 @@ export class PlugList {
     return make("span", { className: "c-plug cell-with-icon" }, [
       icon,
       make("span", { className: "two-lines" }, [
-        make("span", { className: "primary" }, [this.plugName(plug)]),
-        make("span", { className: "secondary" }, [document.createTextNode(plug.entity_id),
+        make("span", { className: "primary" }, [
+          this.plugName(plug),
           // Red when a virtual switch depends on it; otherwise just a fact.
-          offline ? make("span", { className: plug.switches.length ? "needed" : "", text: " · Unavailable" }) : null]),
+          offline ? make("span", { className: `secondary ${plug.switches.length ? "needed" : ""}`, text: "Unavailable" }) : null,
+        ]),
+        make("span", { className: "secondary", text: [plug.manufacturer, plug.model].filter(Boolean).join(" ") || plug.entity_id }),
+        this.features(plug),
       ]),
+    ]);
+  }
+
+  // Protocol, then whether it measures power, each in its own place so they line up from row to row.
+  features(plug) {
+    if (!plug.protocol && !plug.measures_power) return null;
+    return make("span", { className: "secondary features" }, [
+      plug.protocol ? feature(plug.protocol, PROTOCOL_ICONS[plug.protocol]) : make("span"),
+      plug.measures_power ? feature(MEASURES_POWER, POWER_ICON) : null,
     ]);
   }
 
@@ -243,6 +264,18 @@ export class PlugList {
       this.draw();
     }
   }
+}
+
+// One fact about a plug. Without an icon, its name shows on a narrow page too.
+function feature(name, iconName) {
+  return make("span", { className: "feature", attributes: { title: name } }, [iconName ? makeIcon(iconName) : null, make("span", { text: name })]);
+}
+
+// Every word typed has to be somewhere in what's known about the plug.
+function matches(plug, words) {
+  const known = [plug.name, plug.entity_id, plug.manufacturer, plug.model, plug.model_id, plug.protocol, plug.measures_power ? MEASURES_POWER : ""]
+    .join(" ").toLowerCase();
+  return words.split(/\s+/).every((word) => known.includes(word));
 }
 
 // "1 automation", "2 automations", "1 automation, 1 script"

@@ -6,6 +6,7 @@
  *         so a switch called "<b>Pump</b>" shows exactly that.
  *     iconOnly(), infoButton(): the round icon buttons.
  *     keepFocus(): redraws without losing a keyboard user's place.
+ *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
  *     goTo(): moves to another Home Assistant page without reloading.
  *     STYLE: the look, from Home Assistant's own sizes and theme colours. The rules are in DESIGN.md.
  * READS / WRITES
@@ -28,6 +29,12 @@ export function make(tag, { className, text, attributes, on } = {}, children = [
 export function goTo(path) {
   history.pushState(null, "", path);
   window.dispatchEvent(new CustomEvent("location-changed"));
+}
+
+const NAME_ORDER = new Intl.Collator(undefined, { numeric: true, sensitivity: "accent" });
+
+export function byName(first, second) {
+  return NAME_ORDER.compare(first, second);
 }
 
 const INFO_ICON = "mdi:information-outline";
@@ -86,6 +93,7 @@ export const STYLE = `
           --roleplug-toggle-edge: 3px;                   /* between the knob and the toggle's edge */
           --roleplug-toggle-knob: calc(var(--roleplug-toggle-height) - 2 * var(--roleplug-toggle-edge));
           --roleplug-toggle-reach: calc((var(--roleplug-toggle-height) - var(--roleplug-target)) / 2);
+          --roleplug-protocol: 84px;                     /* room for a protocol, so what follows lines up */
           --roleplug-line: var(--ha-border-width-sm) solid var(--divider-color);
           --roleplug-primary-tint: rgba(var(--rgb-primary-color), 0.15);
           /* Hover, as Material's state layer: the button's own color, faint. */
@@ -262,9 +270,12 @@ export const STYLE = `
   .cell-with-icon { display: flex; align-items: center; gap: var(--ha-space-4); min-width: 0; }
   .cell-with-icon ha-state-icon { color: var(--state-icon-color); flex: 0 0 auto; }
   .two-lines { display: flex; flex-direction: column; min-width: 0; }
-  .primary { display: flex; align-items: center; gap: var(--ha-space-2); color: var(--primary-text-color); }
+  .primary { display: flex; align-items: baseline; gap: var(--ha-space-2); color: var(--primary-text-color); }
   .secondary { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); overflow-wrap: anywhere; }
-  .secondary .needed { color: var(--error-color); }
+  .secondary.needed { color: var(--error-color); }
+  .features { display: grid; grid-template-columns: minmax(var(--roleplug-protocol), auto) auto; justify-content: start; }
+  .feature { display: inline-flex; align-items: center; gap: var(--ha-space-1); min-height: var(--ha-space-5); margin-right: var(--ha-space-3); }
+  .feature ha-icon { --mdc-icon-size: var(--ha-space-4); color: inherit; }
   .stack { display: flex; flex-direction: column; }
   .switch-link { display: flex; align-items: center; gap: var(--ha-space-2); color: var(--primary-text-color); text-decoration: none;
                  min-height: var(--roleplug-target); }
@@ -276,7 +287,6 @@ export const STYLE = `
                      background: var(--roleplug-warning-tint); }
   button.warn-pill ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
   .c-toggle { display: flex; align-items: center; gap: var(--ha-space-2); }
-  .narrow-label { display: none; }
   .plug-block { background: var(--secondary-background-color); border-top: var(--roleplug-line); }
   .plug-block .plug-row { border-top: 0; }
   .direct-uses { padding: 0 var(--ha-space-4) var(--ha-space-3) var(--ha-space-14); }
@@ -295,7 +305,10 @@ export const STYLE = `
     .plug-row .c-assigned { grid-area: assigned; padding-left: var(--ha-space-10); }
     .plug-row .c-direct { grid-area: direct; padding-left: var(--ha-space-10); }
     .plug-row .empty-cell { display: none; }
-    .narrow-label { display: inline; }
+    /* Icons only; the names stay for screen readers. */
+    .features { grid-template-columns: minmax(var(--ha-space-8), auto) auto; }
+    .feature ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
+    .feature ha-icon + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* Only the help for Assignable stays of the headings. */
     .plug-row.headings > [aria-hidden] { display: none; }
     .plug-row.headings { grid-template-areas: "plug toggle"; }
