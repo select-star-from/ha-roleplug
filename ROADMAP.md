@@ -9,19 +9,13 @@ promised; it's a list to choose from.
   added together.
 - **0.3.1:** links to the Marketplace entry and the integration's settings in the RolePlug title
   bar.
-
-## Built, not released yet
-
-- **Energy and Running** count only while the switch is in service.
-- **Sees inside Home Assistant groups:** RolePlug works out the real plugs behind a group and
-  switches each one once, all at the same time. On or off and "only one in service" use the real
-  plugs too. Loops do no harm, and the switch's page mentions them. If a group is edited so that
-  two switches in service share a plug, both pages warn. Groups the devices know themselves, such
-  as Zigbee groups, still get one command. Groups that don't say what's in them count as one plug.
-- **Virtual switches in a virtual switch, on and off:** the first part of the groups below. Choose
-  them when adding a switch or on its page. Loops and repeated plugs are grayed out with the reason.
-- **Pausing a group:** turning off its Automatic schedule pauses its switches too, if the saved
-  answer is yes. One can be turned back on while the group is paused.
+- **0.4.0:** Energy and Running count only while the switch is in service. RolePlug sees inside
+  Home Assistant groups: each real plug is switched once, all at the same time, loops do no harm,
+  and "only one in service" looks inside groups too. Groups the devices know themselves, such as
+  Zigbee groups, still get one command. Groups that don't say what's in them count as one plug.
+- **0.5.0:** a virtual switch can control other virtual switches, to any depth, and pausing one
+  pauses the switches in it too, if the saved answer is yes. This is the first part of the groups
+  below: one energy total, and taking a group out of service, are still to come.
 
 ## Next
 
