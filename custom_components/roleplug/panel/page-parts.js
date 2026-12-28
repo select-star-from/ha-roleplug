@@ -88,6 +88,10 @@ export const STYLE = `
           --roleplug-toggle-reach: calc((var(--roleplug-toggle-height) - var(--roleplug-target)) / 2);
           --roleplug-line: var(--ha-border-width-sm) solid var(--divider-color);
           --roleplug-primary-tint: rgba(var(--rgb-primary-color), 0.15);
+          /* Hover, as Material's state layer: the button's own color, faint. */
+          --roleplug-hover-primary: rgba(var(--rgb-primary-color), 0.08);
+          --roleplug-hover-plain: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.06);
+          --roleplug-hover-circle: var(--ha-space-8);        /* an icon button's hover circle: 32px inside its 40px target */
           --roleplug-warning-tint: rgba(var(--rgb-warning-color), 0.2);
           --roleplug-error-tint: rgba(var(--rgb-error-color), 0.15); }
 
@@ -103,7 +107,7 @@ export const STYLE = `
   .toolbar-links a { display: inline-flex; align-items: center; justify-content: center; gap: var(--ha-space-2);
                      min-width: var(--roleplug-target); min-height: var(--roleplug-target); box-sizing: border-box;
                      padding: 0 var(--ha-space-3); border-radius: var(--ha-border-radius-pill); color: inherit; text-decoration: none; }
-  .toolbar-links a:hover { background: var(--secondary-background-color); }
+  .toolbar-links a:hover { background: var(--roleplug-hover-plain); }
   .toolbar-links a[hidden] { display: none; }
   .toolbar-links ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
   @container (max-width: 600px) {
@@ -117,13 +121,16 @@ export const STYLE = `
   button.main, button.plain { border: 0; border-radius: var(--ha-border-radius-pill); min-height: var(--roleplug-target);
                               padding: var(--ha-space-2) var(--ha-space-4); font-weight: var(--ha-font-weight-medium); }
   button.main { background: var(--primary-color); color: var(--text-primary-color); }
-  button.plain { background: transparent; color: var(--primary-color); }
-  button.plain:hover { background: var(--secondary-background-color); }
+  button.plain { background: transparent; color: var(--primary-color); padding-inline: var(--ha-space-3); } /* Material's text button: 12px */
+  button.plain:hover { background: var(--roleplug-hover-primary); }
   button.icon-only { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0;
                      width: var(--roleplug-target); height: var(--roleplug-target); border: 0; background: transparent;
-                     border-radius: var(--ha-border-radius-circle); color: var(--secondary-text-color); }
-  button.icon-only ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
-  button.icon-only:hover { background: var(--secondary-background-color); }
+                     border-radius: var(--ha-border-radius-circle); color: var(--secondary-text-color); position: relative; }
+  button.icon-only ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; position: relative; } /* above the hover circle */
+  /* The hover circle is drawn smaller than the button, so it doesn't crowd the label beside it. */
+  button.icon-only::before { content: ""; position: absolute; width: var(--roleplug-hover-circle); height: var(--roleplug-hover-circle);
+                             border-radius: var(--ha-border-radius-circle); }
+  button.icon-only:hover::before { background: var(--roleplug-hover-plain); }
   .card { background: var(--card-background-color); border-radius: var(--ha-border-radius-lg);
           border: var(--roleplug-line); overflow: hidden; }
   .hint { color: var(--secondary-text-color); }
@@ -312,9 +319,15 @@ export const STYLE = `
   .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .line .what b { display: flex; align-items: center; font-weight: var(--ha-font-weight-medium); }
   .line .what small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
+  .line .what ul.checked-by { list-style: none; margin: 0; padding: 0; }
+  .line-block.dates { padding: var(--ha-space-3) 0; }
+  .line-block.dates b { font-weight: var(--ha-font-weight-medium); }
+  .date-list { display: flex; flex-wrap: wrap; gap: var(--ha-space-1) var(--ha-space-6); margin-top: var(--ha-space-1); }
+  .date-list .label { color: var(--secondary-text-color); margin-right: var(--ha-space-1); }
   .line .what small a, .use a, .explain a { color: var(--primary-color); text-decoration: none; }
   .line .what small a:hover, .use a:hover, .explain a:hover { text-decoration: underline; }
   button.info:hover, button.info[aria-expanded="true"] { color: var(--primary-color); }
+  button.info:hover::before { background: var(--roleplug-hover-primary); }
   button.remove { margin-right: calc(-1 * var(--ha-space-2)); }
   button.remove:hover { color: var(--error-color); }
   button.slider { position: relative; flex: 0 0 auto; width: var(--roleplug-toggle-width); height: var(--roleplug-toggle-height);
