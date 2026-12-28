@@ -7,6 +7,8 @@ WHAT THIS DOES
     "roleplug/switch": one switch's page: its entities, settings, plugs and who shares
         them, the automations and scripts that use it, and whether Node-RED is set up.
     "roleplug/add_choices": what the guided Add can offer: plugs, areas, names taken.
+    "roleplug/assign_choices": which virtual switches and plugs can be assigned, given the
+        answers so far, and why not (assign_choices.py).
     "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs.
     "roleplug/add_switch": save a new virtual switch, after the same checks the forms use.
     "roleplug/delete_switch": delete a virtual switch and everything it made.
@@ -50,6 +52,7 @@ from homeassistant.util import dt as dt_util
 from .node_red import node_red_is_set_up
 from .season_dates import next_change
 from .plug_choices import plug_choices, plugs_on_offer
+from .assign_choices import assign_choices, check_tree, describe_chains_above, only_existing
 from .plug_overview import describe_every_plug
 from .group_members import is_group, plugs_for_sharing
 from .real_plugs import leads_back_to
@@ -91,12 +94,14 @@ from .settings_keys import (
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCH,
+    VIRTUAL_SWITCHES,
 )
-from .setup_checks import check_basics, check_power, check_season, check_shared_plugs
+from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE, check_basics, check_power, check_season, check_shared_plugs
 
 LIST_SWITCHES = f"{DOMAIN}/switches"
 SWITCH_DETAILS = f"{DOMAIN}/switch"
 ADD_CHOICES = f"{DOMAIN}/add_choices"
+ASSIGN_CHOICES = f"{DOMAIN}/assign_choices"
 PLUG_POWER_SENSORS = f"{DOMAIN}/plug_power_sensors"
 ADD_SWITCH = f"{DOMAIN}/add_switch"
 UPDATE_SWITCH = f"{DOMAIN}/update_switch"
@@ -114,6 +119,7 @@ NEW_SWITCH_SETTINGS = vol.Schema(
         vol.Optional(AREA): cv.string,
         vol.Optional(ICON): cv.icon,
         vol.Optional(PLUGS, default=list): [cv.entity_id],
+        vol.Optional(VIRTUAL_SWITCHES): [str],
         vol.Required(SHOWS_ON_WHEN): vol.In(SHOWS_ON_WHEN_CHOICES),
         vol.Optional(POWER_SENSORS): [cv.entity_id],
         vol.Required(TRACK_RUNNING): cv.boolean,
@@ -153,7 +159,7 @@ CHANGED_SETTINGS = vol.Schema(
 def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
-        list_switches, switch_details, add_choices, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
+        list_switches, switch_details, add_choices, assign_choices_now, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
         list_plugs, set_assignable,
     ):
         websocket_api.async_register_command(hass, command)
@@ -194,6 +200,7 @@ def describe_switch(hass: HomeAssistant, saved) -> dict[str, Any]:
         "in_service_entity_id": entity_id_of(hass, saved.subentry_id, IN_SERVICE, SHOW_AS_SWITCH),
         "show_as": settings.get(SHOW_AS, SHOW_AS_SWITCH),
         "plugs": list(settings.get(PLUGS, [])),
+        "switch_count": len(only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))),
         "area": area.name if area else None,
         "icon": settings.get(ICON),
         "device_id": device.id if device else None,
@@ -240,6 +247,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
         }
         for plug in described["plugs"]
     ]
+    described_switches = {each["id"]: each for each in describe_every_switch(hass)}
     schedule = entities[AUTOMATIC_SCHEDULE]
     return {
         **described,
@@ -252,6 +260,11 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
             )
         },
         "plugs": plugs,
+        "virtual_switches": [
+            described_switches[inside]
+            for inside in only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
+        ],
+        "groups_above": describe_chains_above(hass, switch_id),
         "used_by": automations_and_scripts_using(hass, described["entity_id"]) if described["entity_id"] else [],
         "schedule_checked_by": automations_and_scripts_using(hass, schedule) if schedule else [],
         "node_red": node_red_is_set_up(hass),
@@ -288,6 +301,23 @@ def add_choices(
 
 
 @websocket_api.websocket_command(
+    {
+        vol.Required("type"): ASSIGN_CHOICES,
+        vol.Optional("switch_id"): str,
+        vol.Required(PLUGS): [cv.entity_id],
+        vol.Required(VIRTUAL_SWITCHES): [str],
+    }
+)
+@websocket_api.require_admin
+@callback
+def assign_choices_now(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    virtual_switches = only_existing(hass, message[VIRTUAL_SWITCHES])
+    connection.send_result(message["id"], assign_choices(hass, message.get("switch_id"), message[PLUGS], virtual_switches))
+
+
+@websocket_api.websocket_command(
     {vol.Required("type"): PLUG_POWER_SENSORS, vol.Required(PLUGS): [cv.entity_id]}
 )
 @websocket_api.require_admin
@@ -309,13 +339,16 @@ def add_switch(
     """Check the answers like the Add form does. Problems go back by field, to show beside it."""
     settings = {**DEFAULT_SETTINGS, **message["settings"]}
     settings[NAME] = settings[NAME].strip()
+    settings[VIRTUAL_SWITCHES] = only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
+    in_tree = check_tree(hass, ADDING_A_NEW_SWITCH, settings[NAME], settings[PLUGS], settings[VIRTUAL_SWITCHES])
     problems = {
+        **({in_tree.field: in_tree.problem} if in_tree else {}),
         **check_basics(settings[NAME], names_of_other_switches(hass, ADDING_A_NEW_SWITCH)),
         **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS)),
         **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
     }
     if problems:
-        connection.send_result(message["id"], {"problems": problems})
+        connection.send_result(message["id"], {"problems": problems, **({"words": in_tree.words} if in_tree else {})})
         return
     new_switch = ConfigSubentry(
         data=MappingProxyType(settings),
@@ -355,9 +388,17 @@ def update_switch(
     real_plugs = plugs_for_sharing(hass, settings[PLUGS])
     # The plugs it has already may clash if a group was edited; that mustn't stop a new name being saved.
     plugs_changed = set(settings[PLUGS]) != set(saved.data.get(PLUGS, []))
+    settings[VIRTUAL_SWITCHES] = only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
+    switches_changed = set(settings[VIRTUAL_SWITCHES]) != set(only_existing(hass, saved.data.get(VIRTUAL_SWITCHES, [])))
+    in_tree = (
+        check_tree(hass, switch_id, settings[NAME], settings[PLUGS], settings[VIRTUAL_SWITCHES])
+        if plugs_changed or switches_changed
+        else None
+    )
     problems = {
         **check_basics(settings[NAME], names_of_other_switches(hass, switch_id)),
         **(check_shared_plugs(real_plugs, bool(me and me.in_service), others) if plugs_changed else {}),
+        **({in_tree.field: in_tree.problem} if in_tree else {}),
         **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS)),
         **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
     }
@@ -366,8 +407,15 @@ def update_switch(
             {"id": other.switch_id, "name": other.name,
              "in_service_entity_id": entity_id_of(hass, other.switch_id, IN_SERVICE, SHOW_AS_SWITCH)}
             for other in switches_to_take_out_of_service(real_plugs, others)
-        ] if PLUGS in problems else []
-        connection.send_result(message["id"], {"problems": problems, **({"in_the_way": in_the_way} if in_the_way else {})})
+        ] if problems.get(PLUGS) == PLUG_IS_IN_SERVICE_ELSEWHERE else []
+        connection.send_result(
+            message["id"],
+            {
+                "problems": problems,
+                **({"in_the_way": in_the_way} if in_the_way else {}),
+                **({"words": in_tree.words} if in_tree else {}),
+            },
+        )
         return
     (roleplug,) = roleplug_entries(hass)
     hass.config_entries.async_update_subentry(roleplug, saved, title=settings[NAME], data=settings)

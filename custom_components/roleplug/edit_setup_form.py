@@ -13,6 +13,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigSubentry, SubentryFlowResult
 from homeassistant.helpers import entity_registry
 
+from .assign_choices import check_tree, only_existing, switches_that_fit
 from .device import current_area_of_device, move_device_to_area
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
@@ -30,10 +31,13 @@ from .form_sections import (
     schedule_switch_section,
     shared_plugs_section,
     season_section,
+    virtual_switches_section,
 )
 from .other_virtual_switches import (
+    name_of,
     names_of_other_switches,
     running_switch_of,
+    saved_switches,
     summaries_of_other_switches,
 )
 from .plug_choices import hidden_from_plug_picker
@@ -57,6 +61,7 @@ from .settings_keys import (
     SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON,
     TRACK_ENERGY,
     TRACK_RUNNING,
+    VIRTUAL_SWITCHES,
 )
 from .plug_power_sensors import suggested_power_sensors
 from .season_dates import month_and_day
@@ -67,7 +72,7 @@ ONE_PLUG = 1
 
 EDIT_SETUP_MENU = "reconfigure"
 """The first step, named by Home Assistant: Reconfigure opens it."""
-SECTIONS = ["basics", "plugs", "power", "schedule_switch", "season"]
+SECTIONS = ["basics", "plugs", "virtual_switches", "power", "schedule_switch", "season"]
 """Menu order. Each name is also a step below and a label in strings.json."""
 SHARED_PLUGS = "shared_plugs"
 """Extra menu section, shown only when another switch shares one of this switch's plugs."""
@@ -168,6 +173,11 @@ class EditSetupSteps:
             for switch in self.me_and_switches_sharing_my_plugs()
         )
 
+    def assigned_switches_summary(self) -> str:
+        names = {saved.subentry_id: name_of(saved) for saved in saved_switches(self.hass)}
+        assigned = [names[each] for each in self.current.get(VIRTUAL_SWITCHES, []) if each in names]
+        return SUMMARY_SEPARATOR.join(assigned) or NOTHING
+
     def summaries(self) -> dict[str, str]:
         settings = self.current
         plugs = settings.get(PLUGS, [])
@@ -180,6 +190,7 @@ class EditSetupSteps:
         return {
             "name": settings.get(NAME, self.subentry.title),
             "plugs": (SUMMARY_SEPARATOR.join(plugs) or NOTHING) + (shows_on if len(plugs) > ONE_PLUG or any(is_group(self.hass, plug) for plug in plugs) else ""),
+            "virtual_switches": self.assigned_switches_summary(),
             "power": power,
             "schedule_switch": SCHEDULE_SWITCH_ADDED if settings[SCHEDULE_SWITCH] else NOTHING,
             "shared_plugs": self.shared_plugs_summary(),
@@ -251,19 +262,28 @@ class EditSetupSteps:
         me = running_switch_of(self.hass, self.switch_id)
         my_name = self.current.get(NAME, self.subentry.title)
         fix_choices: dict[str, str] = {}
+        in_tree = None
         if user_input is not None:
             chosen_fix = user_input.pop(HOW_TO_FIX_IT, None)
             user_input = {PLUGS: [], **user_input}
             real_plugs = plugs_for_sharing(self.hass, user_input[PLUGS])
-            problems = check_shared_plugs(real_plugs, bool(me and me.in_service), others)
+            in_tree = check_tree(
+                self.hass, self.switch_id, my_name, user_input[PLUGS],
+                only_existing(self.hass, self.current.get(VIRTUAL_SWITCHES, [])),
+            ) if set(user_input[PLUGS]) != set(self.current.get(PLUGS, [])) else None
+            problems = (
+                {in_tree.field: in_tree.problem}
+                if in_tree
+                else check_shared_plugs(real_plugs, bool(me and me.in_service), others)
+            )
             standing_in_the_way = switches_to_take_out_of_service(real_plugs, others)
-            if problems and chosen_fix and me:
+            if problems and not in_tree and chosen_fix and me:
                 # The user picked how to fix the clash: apply it, then save the plugs as chosen.
                 self.apply_fix(chosen_fix, me, standing_in_the_way)
                 problems = {}
             if not problems:
                 return self.save(user_input)
-            if standing_in_the_way:
+            if standing_in_the_way and not in_tree:
                 fix_choices = {
                     TAKE_THIS_SWITCH_OUT: TAKE_OUT_OF_SERVICE_LABEL.format(names=my_name),
                     TAKE_THE_OTHER_SWITCHES_OUT: TAKE_OUT_OF_SERVICE_LABEL.format(
@@ -278,9 +298,34 @@ class EditSetupSteps:
             step_id="plugs",
             data_schema=self.add_suggested_values_to_schema(fields, shown_values),
             errors=problems,
-            description_placeholders=blocker_placeholders(
-                plugs_for_sharing(self.hass, shown_values.get(PLUGS, [])), others, shown_values.get(NAME, self.subentry.title)
-            ),
+            description_placeholders={
+                **blocker_placeholders(
+                    plugs_for_sharing(self.hass, shown_values.get(PLUGS, [])), others, shown_values.get(NAME, self.subentry.title)
+                ),
+                **(in_tree.words if in_tree else {}),
+            },
+        )
+
+    async def async_step_virtual_switches(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Only switches that fit are offered: a form can't gray one out and say why."""
+        problems: dict[str, str] = {}
+        in_tree = None
+        name = self.current.get(NAME, self.subentry.title)
+        assigned = only_existing(self.hass, self.current.get(VIRTUAL_SWITCHES, []))
+        if user_input is not None:
+            chosen = only_existing(self.hass, user_input.get(VIRTUAL_SWITCHES, []))
+            in_tree = check_tree(self.hass, self.switch_id, name, self.current.get(PLUGS, []), chosen)
+            if in_tree is None:
+                return self.save({VIRTUAL_SWITCHES: chosen})
+            problems = {VIRTUAL_SWITCHES: in_tree.problem}
+            assigned = chosen
+        saved = only_existing(self.hass, self.current.get(VIRTUAL_SWITCHES, []))
+        choices = switches_that_fit(self.hass, self.switch_id, self.current.get(PLUGS, []), saved)
+        return self.async_show_form(
+            step_id="virtual_switches",
+            data_schema=self.add_suggested_values_to_schema(virtual_switches_section(choices), {VIRTUAL_SWITCHES: assigned}),
+            errors=problems,
+            description_placeholders={"name": name, "plug": "", "other": "", **(in_tree.words if in_tree else {})},
         )
 
     def apply_fix(self, chosen_fix: str, me, standing_in_the_way: list[OtherSwitch]) -> None:

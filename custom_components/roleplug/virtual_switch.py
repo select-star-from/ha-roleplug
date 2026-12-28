@@ -2,7 +2,8 @@
 
 WHAT THIS DOES
     Plugs change   -> plug_tracking tells us -> switch_state decides -> entities update.
-                      The real plugs inside a group are followed, and the group too: it may be edited.
+                      The real plugs inside a group or an assigned virtual switch are followed,
+                      and those themselves too: a group may be edited, a switch put away.
     Switch pressed -> switch_state lists the online plugs -> plug_commands switches them.
     Power changes  -> power_monitoring adds up the sensors, decides "running" and adds up energy
                       -> entities update.
@@ -24,6 +25,7 @@ from homeassistant.helpers.event import async_call_later
 from .group_members import plugs_for_sharing
 from .loop_guard import first_time_round
 from .other_virtual_switches import (
+    entity_ids_of_switches,
     other_switches,
     running_switch_of,
     summaries_of_other_switches,
@@ -48,6 +50,7 @@ from .settings_keys import (
     SHOWS_ON_WHEN,
     TRACK_ENERGY,
     TRACK_RUNNING,
+    VIRTUAL_SWITCHES,
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
 from .switch_state import SwitchState, plugs_that_can_be_switched, work_out_switch_state
@@ -66,8 +69,10 @@ class VirtualSwitch:
         self.switch_id = saved.subentry_id
         self.settings: dict = {**DEFAULT_SETTINGS, **saved.data}
         self.name: str = self.settings.get(NAME, saved.title)
-        self.assigned: list[str] = list(self.settings.get(PLUGS, []))
+        self.plugs: list[str] = list(self.settings.get(PLUGS, []))
         """As chosen: plugs, and groups of plugs."""
+        self.virtual_switches: list[str] = list(self.settings.get(VIRTUAL_SWITCHES, []))
+        """Ids of the virtual switches assigned to this one."""
 
         self.plug_states: dict[str, str | None] = {}
         """Each real plug behind those, once (real_plugs.py), and its state."""
@@ -94,6 +99,12 @@ class VirtualSwitch:
 
         self._entities_to_refresh: list[Callable[[], None]] = []
         self._stop_waiting_to_recheck_running: Callable[[], None] | None = None
+
+    @property
+    def assigned(self) -> list[str]:
+        """Entity ids of everything assigned: the plugs, then the virtual switches. Looked up each
+        time, as a switch's entity id can be changed by hand."""
+        return [*self.plugs, *entity_ids_of_switches(self.hass, self.virtual_switches)]
 
     # ── What the entities show ────────────────────────────────────────────
     @property
@@ -256,14 +267,14 @@ class VirtualSwitch:
     def restore_in_service(self, was_in_service: bool) -> None:
         """After a restart: come back the way we were, but never in service if a shared plug is
         already in service elsewhere (e.g. this switch was disabled while another took over).
-        Only plugs assigned to both count here. One shared through a group may come from someone
+        Only plugs assigned to both count here. A virtual switch may be in several groups. A plug shared through a group may come from someone
         editing the group: the page says so, and nobody is taken out of service without asking."""
         self._change_in_service(was_in_service and not self._assigned_plug_is_in_service_elsewhere())
 
     def _assigned_plug_is_in_service_elsewhere(self) -> bool:
         for other in other_switches(self.hass, self.switch_id):
             running = running_switch_of(self.hass, other.subentry_id)
-            if running and running.in_service and set(running.assigned) & set(self.assigned):
+            if running and running.in_service and set(running.plugs) & set(self.plugs):
                 return True
         return False
 

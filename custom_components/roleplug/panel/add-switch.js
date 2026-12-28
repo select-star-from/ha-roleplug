@@ -4,6 +4,7 @@
  * WHAT THIS DOES
  *     Adding: asks what it controls, what to call it, which plugs power it (none
  *     yet is fine), and then only the questions that apply:
+ *         other virtual switches exist  -> should it control any of them too?
  *         two or more plugs, or a group -> when should it count as on?
  *         a plug that reports power -> show when it's running? track energy use?
  *     Power readings come from every plug's own power sensor, added together;
@@ -17,6 +18,7 @@
  *     The explanations are the forms' own (texts.js), word for word.
  * READS
  *     "roleplug/add_choices"        the assignable plugs, areas and names already taken
+ *     "roleplug/assign_choices"     which plugs and virtual switches fit, and why not
  *     "roleplug/plug_power_sensors" the chosen plugs' own power sensors
  *     Live power readings straight from Home Assistant.
  * WRITES
@@ -30,6 +32,7 @@ import { DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_
 import { loadTexts, showText } from "./texts.js";
 
 const ADD_CHOICES = "roleplug/add_choices";
+const ASSIGN_CHOICES = "roleplug/assign_choices";
 const PLUG_POWER_SENSORS = "roleplug/plug_power_sensors";
 const ADD_SWITCH = "roleplug/add_switch";
 const UPDATE_SWITCH = "roleplug/update_switch";
@@ -47,6 +50,8 @@ const JANUARY_SIXTH = "01-06";
 const FIRST_DAY = 1;
 const TENTHS = 10;
 const TYPING_QUESTIONS = ["name", "plugs", "pickSensor"];
+const ASSIGN_QUESTIONS = ["plugs", "switches"]; // these gray out what doesn't fit
+const SWITCHES_FIELD = "virtual_switches";
 
 const KINDS = {
   [LIGHTS]: { title: "Lights or decorations", detail: "Shows as a light: lamps, string lights, a Christmas tree", showAs: "light", example: "Christmas Tree Lights" },
@@ -61,6 +66,8 @@ const PROBLEMS = {
   no_power_sensor_chosen: { message: "Choose at least one power sensor, or answer No to running and energy use.", step: "pickSensor" },
   season_needs_a_date: { text: "error.season_needs_a_date", step: "season" },
   season_date_not_a_day: { text: "error.season_date_not_a_day", step: "season" },
+  switch_would_loop: { text: "error.switch_would_loop", step: "switches" },
+  plug_already_in_group: { text: "error.plug_already_in_group", step: "plugs" },
   plug_is_in_service_elsewhere: { message: "{names} is in service on one of these plugs, and only one virtual switch can be in service on a plug.", step: "plugs" },
 };
 
@@ -69,6 +76,7 @@ const TEXT = {
   name: "step.basics.data_description.name",
   icon: "step.basics.data_description.icon",
   plugs: "step.plugs.data_description.plugs",
+  switches: "step.virtual_switches.data_description.virtual_switches",
   running: "step.power.data_description.track_running",
   runningAbove: "step.power.data_description.running_above_watts",
   runningFor: "step.power.data_description.running_for_seconds",
@@ -85,6 +93,7 @@ export function answersFrom(details) {
   return {
     kind: details.show_as === SHOW_AS_LIGHT ? LIGHTS : details.track_running ? APPLIANCE : OTHER,
     name: details.name, area: s.area || "", icon: details.icon || "", plugs: details.plugs.map((plug) => plug.entity_id),
+    virtualSwitches: details.virtual_switches.map((inside) => inside.id),
     showsOnWhen: s.shows_on_when || SHOWS_ON_WHEN_ANY,
     powerSensors: s.power_sensors || [], sensorChosenByHand: Boolean(s.power_sensors && s.power_sensors.length), wantsAnotherSensor: false,
     trackRunning: details.track_running, trackEnergy: details.track_energy,
@@ -116,8 +125,9 @@ export class GuidedAdd {
     this.choices = null;
     this.texts = {};
     this.foundSensors = [];
+    this.fit = { virtual_switches: [], plugs_already_in: {} };
     this.answers = editing ? answersFrom(editing.details) : {
-      kind: null, name: "", area: "", icon: "", plugs: [], showsOnWhen: SHOWS_ON_WHEN_ANY,
+      kind: null, name: "", area: "", icon: "", plugs: [], virtualSwitches: [], showsOnWhen: SHOWS_ON_WHEN_ANY,
       powerSensors: [], sensorChosenByHand: false, wantsAnotherSensor: false,
       trackRunning: null, trackEnergy: null,
       aboveWatts: DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: DEFAULT_RUNNING_FOR_SECONDS,
@@ -134,7 +144,7 @@ export class GuidedAdd {
       Object.assign(this.answers, editing.extra || {});
       if (editing.step === "pickSensor") this.answers.wantsAnotherSensor = true;
       if (editing.step === "season") this.answers.wantsSeason = true;
-      this.seen = new Set(this.steps());
+      this.seen = new Set([...this.steps(), "switches"]);
       this.at = editing.step;
       this.backToSummary = true;
     }
@@ -159,6 +169,24 @@ export class GuidedAdd {
       this.choices.names_taken = this.choices.names_taken.filter((taken) => taken.trim().toLowerCase() !== own);
       await this.lookUpPlugPowerSensors(); // so the sensor question lists the plugs' own first
     }
+    await this.lookUpWhatFits();
+    this.draw();
+  }
+
+  // What can be assigned, given the answers so far. Without it nothing is grayed out; saving checks again.
+  async lookUpWhatFits() {
+    const a = this.answers;
+    const about = this.editing ? { switch_id: this.editing.details.id } : {};
+    try {
+      this.fit = await this.hass.callWS({ type: ASSIGN_CHOICES, ...about, plugs: a.plugs, virtual_switches: a.virtualSwitches });
+    } catch (error) {
+      this.fit.plugs_already_in = {};
+    }
+  }
+
+  async open(step) {
+    this.at = step;
+    if (ASSIGN_QUESTIONS.includes(step)) await this.lookUpWhatFits();
     this.draw();
   }
 
@@ -176,7 +204,8 @@ export class GuidedAdd {
   steps() {
     const a = this.answers;
     const steps = ["kind", "name", "plugs"];
-    if (severalPlugs(a.plugs, (id) => this.isGroup(id))) steps.push("onWhen");
+    if (this.fit.virtual_switches.length || this.at === "switches") steps.push("switches");
+    if (severalPlugs(a, (id) => this.isGroup(id))) steps.push("onWhen");
     if (a.wantsAnotherSensor) steps.push("pickSensor");
     if (a.powerSensors.length) {
       if (a.kind !== LIGHTS || (this.editing && a.trackRunning)) steps.push("running");
@@ -214,9 +243,8 @@ export class GuidedAdd {
     // After "Change" on the summary, skip what's already answered and come straight back.
     const coming = this.backToSummary ? later.find((step) => !this.seen.has(step)) || "summary" : later[0];
     if (coming === "summary" && this.editing) return this.save();
-    this.at = coming;
-    if (this.at === "summary") this.backToSummary = false;
-    this.draw();
+    if (coming === "summary") this.backToSummary = false;
+    await this.open(coming);
   }
 
   // What Next leads to: decides whether the button says Next, Save or Skip for now.
@@ -228,20 +256,18 @@ export class GuidedAdd {
 
   back() {
     const steps = this.steps();
-    this.at = steps[Math.max(steps.indexOf(this.at) - 1, 0)];
     this.backToSummary = false;
     this.problem = "";
-    this.draw();
+    this.open(steps[Math.max(steps.indexOf(this.at) - 1, 0)]);
   }
 
   change(step, extra = {}) {
     Object.assign(this.answers, extra);
     if (step === "pickSensor") this.answers.wantsAnotherSensor = true;
     if (step === "season") this.answers.wantsSeason = true;
-    this.at = step;
     this.backToSummary = true;
     this.problem = "";
-    this.draw();
+    this.open(step);
   }
 
   // After the plugs question: the power readings come from every plug's own sensor, unless picked by hand.
@@ -366,14 +392,16 @@ export class GuidedAdd {
   ask_plugs() {
     const a = this.answers;
     const list = make("div", { className: "plug-list" });
+    // A ticked one can always be unticked.
+    const whyNot = (plug) => (this.fit.plugs_already_in[plug] && !a.plugs.includes(plug) ? `Already in ${this.fit.plugs_already_in[plug]}` : "");
     const drawPlugs = (filter) => {
       const words = filter.trim().toLowerCase();
       const matching = this.choices.plugs.filter((plug) =>
         a.plugs.includes(plug.entity_id) || !words || `${plug.name} ${plug.entity_id}`.toLowerCase().includes(words));
       matching.sort((first, second) => Number(a.plugs.includes(second.entity_id)) - Number(a.plugs.includes(first.entity_id)));
-      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", {}, [
+      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", { className: whyNot(plug.entity_id) ? "blocked" : "" }, [
         make("input", {
-          attributes: { type: "checkbox", checked: a.plugs.includes(plug.entity_id) },
+          attributes: { type: "checkbox", checked: a.plugs.includes(plug.entity_id), disabled: Boolean(whyNot(plug.entity_id)) },
           on: { change: (event) => {
             a.plugs = event.target.checked ? [...a.plugs, plug.entity_id] : a.plugs.filter((chosen) => chosen !== plug.entity_id);
             this.clearProblem();
@@ -382,6 +410,7 @@ export class GuidedAdd {
         }),
         document.createTextNode(plug.name),
         make("small", { text: plug.entity_id }),
+        whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
       ])) : [make("p", { className: "message", text: "Nothing matches." })]));
     };
     drawPlugs("");
@@ -397,12 +426,43 @@ export class GuidedAdd {
     };
   }
 
+  // Other virtual switches it turns on and off too. Ones that can't be chosen say why.
+  ask_switches() {
+    const a = this.answers;
+    const whyNot = (other) => {
+      if (a.virtualSwitches.includes(other.id)) return "";
+      if (other.would_loop) return `Contains ${this.name}`;
+      const repeat = other.repeats_plug;
+      return repeat ? `${repeat.plug} is already in ${repeat.already_in || this.name}` : "";
+    };
+    const rows = this.fit.virtual_switches.map((other) => make("label", { className: whyNot(other) ? "blocked" : "" }, [
+      make("input", {
+        attributes: { type: "checkbox", checked: a.virtualSwitches.includes(other.id), disabled: Boolean(whyNot(other)) },
+        on: { change: (event) => {
+          a.virtualSwitches = event.target.checked ? [...a.virtualSwitches, other.id] : a.virtualSwitches.filter((chosen) => chosen !== other.id);
+          this.clearProblem();
+          this.relabelMainButton();
+        } },
+      }),
+      document.createTextNode(other.name),
+      make("small", { text: other.entity_id || "" }),
+      whyNot(other) ? make("small", { className: "why", text: whyNot(other) }) : null,
+    ]));
+    return {
+      title: `Should ${this.name} control other virtual switches too?`,
+      parts: [
+        make("div", { className: "hint" }, this.explain("switches")),
+        make("div", { className: "plug-list" }, rows.length ? rows : [make("p", { className: "message", text: "There are no other virtual switches yet." })]),
+      ],
+    };
+  }
+
   ask_onWhen() {
-    const { plugs } = this.answers;
-    const has = plugs.some((id) => this.isGroup(id)) ? "a group of plugs" : `${plugs.length} plugs`;
+    const { plugs, virtualSwitches } = this.answers;
+    const has = virtualSwitches.length ? "other virtual switches in it" : plugs.some((id) => this.isGroup(id)) ? "a group of plugs" : `${plugs.length} plugs`;
     return {
       title: `When should ${this.name} count as on?`,
-      hint: `${this.name} has ${has}. If someone presses the button on just one of them, should ${this.name} show as on?`,
+      hint: `${this.name} has ${has}. If just one ${virtualSwitches.length ? "plug behind them" : "of them"} is on, should ${this.name} show as on?`,
       parts: [this.choiceButtons([
         { value: SHOWS_ON_WHEN_ANY, title: "When any plug is on", detail: "Best for decorations: one lit string means the lights are on" },
         { value: SHOWS_ON_WHEN_ALL, title: "Only when every plug is on", detail: "Best when the job only works with all of them" },
@@ -566,14 +626,17 @@ export class GuidedAdd {
   }
 
   // A problem's words: the forms' own (strings.json) where the page has no words of its own.
-  problemText(key) {
+  // words fill in its {placeholders}.
+  problemText(key, words = {}) {
     const known = PROBLEMS[key];
     if (!known) return key;
-    return known.text ? this.texts[known.text] || key : known.message;
+    const text = known.text ? this.texts[known.text] || key : known.message;
+    return text.replace(/\{(\w+)\}/g, (whole, word) => (word in words ? words[word] : whole));
   }
 
   ask_summary() {
-    const look = { showAs: KINDS[this.answers.kind].showAs, entityId: this.entityId(), scheduleEntityId: this.scheduleEntityId(), areaName: this.areaName(), friendlyName: (id) => this.friendlyName(id), isGroup: (id) => this.isGroup(id) };
+    const look = { showAs: KINDS[this.answers.kind].showAs, entityId: this.entityId(), scheduleEntityId: this.scheduleEntityId(), areaName: this.areaName(), friendlyName: (id) => this.friendlyName(id), isGroup: (id) => this.isGroup(id),
+      switchName: (id) => this.switchName(id), offerSwitches: this.fit.virtual_switches.length > 0 };
     return {
       title: "Ready to create it?",
       hint: "Check your answers. Change any of them and you'll come straight back here.",
@@ -595,6 +658,7 @@ export class GuidedAdd {
       name: a.name.trim(),
       show_as: KINDS[a.kind].showAs,
       plugs: a.plugs,
+      virtual_switches: a.virtualSwitches,
       shows_on_when: a.showsOnWhen,
       track_running: Boolean(usesPower && a.trackRunning && a.kind !== LIGHTS),
       track_energy: Boolean(usesPower && a.trackEnergy),
@@ -612,7 +676,7 @@ export class GuidedAdd {
       const reply = await this.hass.callWS({ type: ADD_SWITCH, settings });
       if (reply.problems) {
         const [first] = Object.values(reply.problems);
-        this.problem = this.problemText(first);
+        this.problem = this.problemText(first, reply.words);
         return this.draw();
       }
       this.created = { name: settings.name, entityId: this.entityId() };
@@ -632,6 +696,7 @@ export class GuidedAdd {
       area: a.area || null,
       icon: a.icon || null,
       plugs: a.plugs,
+      virtual_switches: a.virtualSwitches,
       shows_on_when: a.showsOnWhen,
       power_sensors: usesPower ? a.powerSensors : null,
       track_running: Boolean(usesPower && a.trackRunning),
@@ -649,9 +714,8 @@ export class GuidedAdd {
         const [first] = Object.values(reply.problems);
         const known = PROBLEMS[first];
         this.inTheWay = reply.in_the_way || [];
-        this.problem = this.problemText(first).replace("{names}", this.inTheWayNames());
-        if (known) this.at = known.step;
-        return this.draw();
+        this.problem = this.problemText(first, { ...reply.words, names: this.inTheWayNames() });
+        return this.open(SWITCHES_FIELD in reply.problems ? "switches" : known ? known.step : this.at);
       }
       this.onDone();
     } catch (error) {
@@ -679,6 +743,7 @@ export class GuidedAdd {
   mainButtonLabel() {
     if (this.editing && this.comingAfter() === "summary") return "Save";
     if (this.at === "plugs" && this.answers.plugs.length === 0) return "Skip for now";
+    if (this.at === "switches" && this.answers.virtualSwitches.length === 0) return "Skip";
     return "Next";
   }
 
@@ -726,6 +791,11 @@ export class GuidedAdd {
   friendlyName(entityId) {
     const state = this.hass.states[entityId];
     return (state && state.attributes.friendly_name) || entityId;
+  }
+
+  switchName(switchId) {
+    const found = this.fit.virtual_switches.find((other) => other.id === switchId);
+    return found ? found.name : switchId;
   }
 
   // From the plugs on offer; before those have loaded, from the switch being changed.

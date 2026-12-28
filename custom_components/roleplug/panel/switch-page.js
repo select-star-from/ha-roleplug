@@ -40,6 +40,7 @@ const SWITCH_DETAILS = "roleplug/switch";
 const UPDATE_SWITCH = "roleplug/update_switch";
 const DELETE_SWITCH = "roleplug/delete_switch";
 const LIST_PAGE = "/roleplug";
+const SWITCH_PAGE = "/roleplug/switch/";
 const DEVICE_PAGE = "/config/devices/device/";
 const STATE_ON = "on";
 const STATE_OFF = "off";
@@ -108,6 +109,7 @@ export class SwitchPage {
   draw() {
     const d = this.details;
     this.watched = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities), ...d.plugs.map((plug) => plug.entity_id),
+      ...d.virtual_switches.flatMap((inside) => [inside.entity_id, inside.in_service_entity_id]),
       ...d.plugs.flatMap((plug) => plug.shared_with.map((other) => other.in_service_entity_id))].filter(Boolean);
     keepFocus(this.element, () => this.element.replaceChildren(...[
       this.backLink(),
@@ -116,8 +118,8 @@ export class SwitchPage {
       this.fightingNote(),
       this.problem ? make("p", { className: "problem", text: this.problem, attributes: { role: "alert" } }) : null,
       make("div", { className: "page-columns" }, [
-        make("div", { className: "column" }, [this.controls(), this.usedBy()]),
-        make("div", { className: "column" }, [this.assignedPlugs(), d.entities.power ? this.power() : null, this.setup()]),
+        make("div", { className: "column" }, [this.controls(), this.partOf(), this.usedBy()].filter(Boolean)),
+        make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.entities.power ? this.power() : null, this.setup()]),
       ]),
     ].filter(Boolean)));
   }
@@ -145,7 +147,7 @@ export class SwitchPage {
 
   // Only when there are no plugs: an offline plug already shows in Assigned plugs.
   note() {
-    if (this.details.plugs.length) return null;
+    if (this.details.plugs.length || this.details.virtual_switches.length) return null;
     return make("div", { className: "note" }, [
       make("span", { text: "No plugs assigned yet." }),
       make("button", { className: "plain", text: "Add plug", attributes: { type: "button" }, on: { click: () => this.edit("plugs") } }),
@@ -164,11 +166,12 @@ export class SwitchPage {
 
   // Why the switch can't be turned on or off right now, or null when it can.
   whyNotSwitchable() {
-    const plugs = this.details.plugs;
+    const { plugs, virtual_switches: switches } = this.details;
     if (!this.inService()) return "Out of service";
-    if (plugs.length === 0) return "No plugs assigned";
-    const online = plugs.filter((plug) => [STATE_ON, STATE_OFF].includes(this.state(plug.entity_id)));
+    if (plugs.length + switches.length === 0) return "No plugs assigned";
+    const online = [...plugs, ...switches].filter((plug) => [STATE_ON, STATE_OFF].includes(this.state(plug.entity_id)));
     if (online.length) return null;
+    if (switches.length) return "Everything in it is offline or out of service";
     return plugs.length === ONE_PLUG ? "Plug offline" : "All plugs offline";
   }
 
@@ -343,11 +346,58 @@ export class SwitchPage {
     ]);
   }
 
+  // ── Virtual switches in it, and the ones it's in ───────────────────────
+  assignedSwitches() {
+    const d = this.details;
+    const rows = d.virtual_switches.map((inside) => {
+      const now = this.state(inside.entity_id);
+      const [chipClass, chipText] = this.state(inside.in_service_entity_id) === STATE_OFF ? ["packed", "Out of service"]
+        : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Unavailable"];
+      return make("div", { className: "line" }, [
+        make("div", { className: "what" }, [make("b", {}, [this.switchLink(inside)]), make("small", { text: inside.entity_id || "" })]),
+        make("span", { className: `chip ${chipClass}`, text: chipText }),
+        iconOnly(REMOVE_ICON, `Remove ${inside.name} from ${d.name}`, () => this.removeSwitch(inside.id), { className: "remove" }),
+      ]);
+    });
+    const hint = rows.length
+      ? `Turned on and off with ${d.name}. Taking ${d.name} out of service leaves them in service.`
+      : `None. Choose any that should turn on and off with ${d.name}.`;
+    return this.section("Virtual switches in it", [
+      make("p", { className: "hint", text: hint }),
+      ...rows,
+      make("div", { className: "buttons tight" }, [
+        make("button", { className: "plain", text: "Choose virtual switches", attributes: { type: "button" }, on: { click: () => this.edit("switches") } }),
+      ]),
+    ]);
+  }
+
+  // Every way down to this switch from the top: "Christmas > Outdoor lights > Porch Lights".
+  partOf() {
+    const d = this.details;
+    if (!d.groups_above.length) return null;
+    return this.section("Part of", d.groups_above.map((chain) => make("p", { className: "chain" }, [
+      ...chain.flatMap((group) => [this.switchLink(group), document.createTextNode(" > ")]),
+      document.createTextNode(d.name),
+    ])));
+  }
+
+  switchLink({ id, name }) {
+    return this.link({ name, edit_path: SWITCH_PAGE + id });
+  }
+
+  async removeSwitch(switchId) {
+    await this.saveAndReload({ virtual_switches: this.details.virtual_switches.map((inside) => inside.id).filter((id) => id !== switchId) });
+  }
+
   async removePlug(entityId) {
     const plugs = this.details.plugs.map((plug) => plug.entity_id).filter((plug) => plug !== entityId);
+    await this.saveAndReload({ plugs });
+  }
+
+  async saveAndReload(settings) {
     this.problem = "";
     try {
-      const reply = await this.hass.callWS({ type: UPDATE_SWITCH, switch_id: this.switchId, settings: { plugs } });
+      const reply = await this.hass.callWS({ type: UPDATE_SWITCH, switch_id: this.switchId, settings });
       if (reply.problems) this.problem = Object.values(reply.problems).join(", ");
     } catch (error) {
       this.problem = error.message || String(error);
@@ -405,6 +455,7 @@ export class SwitchPage {
     const d = this.details;
     const entities = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities)].filter(Boolean);
     const users = [...new Map([...d.used_by, ...d.schedule_checked_by].map((item) => [item.name, item])).values()];
+    const groups = [...new Set(d.groups_above.map((chain) => chain[chain.length - 1].name))];
     return make("div", { className: "explain danger" }, [
       make("p", {}, [make("b", { text: `Delete ${d.name}?` })]),
       make("p", { text: "These entities will be removed:" }),
@@ -415,7 +466,8 @@ export class SwitchPage {
         : [make("p", { text: "No Home Assistant automations or scripts use them." })]),
       d.node_red ? make("p", { text: "Node-RED flows can't be checked from here: check them in Node-RED." }) : null,
       make("p", { text: `${d.entities.energy ? "Their history and energy total are" : "Their history is"} lost, even if you add the switch again.` }),
-      make("p", { text: "The plugs stay as they are." }),
+      groups.length ? make("p", { text: `It's also taken out of ${groups.join(" and ")}.` }) : null,
+      make("p", { text: d.virtual_switches.length ? "The plugs and the virtual switches in it stay as they are." : "The plugs stay as they are." }),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(); } } }),
         make("span", { className: "space" }),

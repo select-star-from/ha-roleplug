@@ -1,8 +1,8 @@
 """The real plugs a virtual switch controls right now.
 
 WHAT THIS DOES
-    plugs_to_switch: looks inside groups, and inside virtual switches in those groups. One
-        that's out of service has nothing inside it, so its plugs are left alone.
+    plugs_to_switch: looks inside groups, and inside virtual switches, assigned or in a group.
+        One that's out of service has nothing inside it, so its plugs are left alone.
     leads_back_to: whether an assigned plug contains the switch it's assigned to. That does
         no harm (look_inside.py), but the page says so, as it's probably a mistake.
 READS

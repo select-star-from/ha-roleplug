@@ -70,10 +70,11 @@
         },
         "reconfigure": {
           "title": "Edit setup: {name}",
-          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Running and energy use:** {power}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service by date:** {season}",
+          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service by date:** {season}",
           "menu_options": {
             "basics": "Basics: name and area",
             "plugs": "Plugs",
+            "virtual_switches": "Virtual switches: others it controls",
             "power": "Running and energy use",
             "schedule_switch": "Schedule switch",
             "shared_plugs": "Shared plugs: which one is in service",
@@ -106,6 +107,16 @@
             "plugs": "The real switches behind this virtual switch, all switched together. Can be left empty for now: this virtual switch shows as Unavailable until a plug is added. A plug can be shared with other virtual switches, but only one of them can be in service at a time.",
             "shows_on_when": "Any: on when at least one plug is on. All: on only when every plug is on. Offline plugs are left out either way.",
             "how_to_fix_it": "Pick one and save. Your plug choices are kept."
+          }
+        },
+        "virtual_switches": {
+          "title": "Virtual switches",
+          "description": "Only virtual switches that fit are listed. One that already contains {name}, or that would bring a plug it already has, is left out.",
+          "data": {
+            "virtual_switches": "Virtual switches"
+          },
+          "data_description": {
+            "virtual_switches": "Turning this virtual switch on or off does the same to every virtual switch you choose here. Each one keeps its own plugs and settings, and still works on its own. One that's out of service is skipped."
           }
         },
         "power": {
@@ -165,6 +176,8 @@
         "name_is_taken": "Another virtual switch already has this name.",
         "no_power_sensor_chosen": "Choose at least one power sensor, or turn off both Show when it's running and Track energy use.",
         "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}. Or pick a fix under \"How to fix it\" and save: your plug choices are kept.",
+        "switch_would_loop": "{other} already contains {name}, so {name} can't contain {other}.",
+        "plug_already_in_group": "{plug} is already in {other}. It only needs to be in one place.",
         "season_needs_a_date": "Choose a first day, a last day, or both.",
         "season_date_not_a_day": "That isn't a day of the year."
       }

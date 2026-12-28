@@ -45,7 +45,7 @@ export function showDates(starts, ends) {
 
 /*
  * answers  the guided Add's answers
- * look     { showAs, entityId, scheduleEntityId, areaName, friendlyName, isGroup }  (showAs: "light" or "switch")
+ * look     { showAs, entityId, scheduleEntityId, areaName, friendlyName, isGroup, switchName, offerSwitches }  (showAs: "light" or "switch")
  * change   (step, extra) => open that question; extra carries answers to set first
  * options  { created: the switch exists already;  withoutPlugs: the page lists the plugs itself }
  * Running is left out for lights unless it's already on.
@@ -64,13 +64,16 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
     iconRow(a.icon, look.showAs, () => change("name")),
   ];
   if (!withoutPlugs) rows.push(row("Plugs", a.plugs.length ? a.plugs.map(look.friendlyName).join(", ") : "None yet", "plugs"));
-  if (severalPlugs(a.plugs, look.isGroup)) rows.push(row("Counts as on", a.showsOnWhen === SHOWS_ON_WHEN_ALL ? "When every plug is on" : "When any plug is on", "onWhen"));
+  if (!withoutPlugs && (look.offerSwitches || a.virtualSwitches.length)) {
+    rows.push(row("Virtual switches", a.virtualSwitches.length ? a.virtualSwitches.map(look.switchName).join(", ") : "None", "switches"));
+  }
+  if (severalPlugs(a, look.isGroup)) rows.push(row("Counts as on", a.showsOnWhen === SHOWS_ON_WHEN_ALL ? "When every plug is on" : "When any plug is on", "onWhen"));
   if (a.powerSensors.length) {
     if (a.kind !== LIGHTS || a.trackRunning) rows.push(row("Running", a.trackRunning ? `Shown: above ${a.aboveWatts} W for ${a.forSeconds} s` : "Not shown", "running"));
     rows.push(row("Energy use", a.trackEnergy ? "Tracked" : "Not tracked", "energy"));
     rows.push(row("Power readings", a.powerSensors.map(look.friendlyName).join(", "), "pickSensor"));
   } else {
-    rows.push(row(a.kind === LIGHTS ? "Energy use" : "Running and energy", "Not available", "pickSensor", noPowerReason(a.plugs, look.friendlyName)));
+    rows.push(row(a.kind === LIGHTS ? "Energy use" : "Running and energy", "Not available", "pickSensor", noPowerReason(a, look.friendlyName)));
   }
   // Named as the entity it is, so it isn't mistaken for an automation or a schedule.
   rows.push(row("Automatic schedule switch", a.schedule ? wrappableId(look.scheduleEntityId) : "None", "schedule"));
@@ -102,13 +105,15 @@ function wrappableId(entityId) {
 }
 
 // Why there's no Running or Energy, under "Not available": "Plug 04 doesn't report power".
-function noPowerReason(plugs, friendlyName) {
+function noPowerReason({ plugs, virtualSwitches }, friendlyName) {
+  if (plugs.length === 0 && virtualSwitches.length) return "No plugs of its own";
   if (plugs.length === 0) return "No plug assigned yet";
   if (plugs.length === ONE_PLUG) return `${friendlyName(plugs[0])} doesn't report power`;
   return "These plugs don't report power";
 }
 
-// Whether "any" and "all" mean different things: two or more plugs, or a group, which has plugs of its own.
-export function severalPlugs(plugs, isGroup) {
-  return plugs.length > ONE_PLUG || plugs.some(isGroup);
+// Whether "any" and "all" mean different things: two or more plugs, or something with
+// plugs of its own: a group, or another virtual switch.
+export function severalPlugs({ plugs, virtualSwitches }, isGroup) {
+  return virtualSwitches.length > 0 || plugs.length > ONE_PLUG || plugs.some(isGroup);
 }

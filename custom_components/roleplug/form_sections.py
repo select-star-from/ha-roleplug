@@ -50,6 +50,7 @@ from .settings_keys import (
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_CHOICES,
     SWITCHABLE_PLUG_DOMAINS,
+    VIRTUAL_SWITCHES,
 )
 from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
 
@@ -164,6 +165,21 @@ def shared_plugs_section(field: str, choices: dict[str, str]) -> vol.Schema:
                 SelectSelectorConfig(
                     options=[SelectOptionDict(value=value, label=label) for value, label in choices.items()],
                     mode=SelectSelectorMode.LIST,
+                )
+            )
+        }
+    )
+
+
+def virtual_switches_section(choices: dict[str, str]) -> vol.Schema:
+    """Other virtual switches assigned to this one. {switch id: name}, any number of them."""
+    return vol.Schema(
+        {
+            vol.Optional(VIRTUAL_SWITCHES): SelectSelector(
+                SelectSelectorConfig(
+                    options=[SelectOptionDict(value=value, label=label) for value, label in choices.items()],
+                    mode=SelectSelectorMode.LIST,
+                    multiple=True,
                 )
             )
         }

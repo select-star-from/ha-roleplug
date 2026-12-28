@@ -18,6 +18,8 @@ promised; it's a list to choose from.
   plugs too. Loops do no harm, and the switch's page mentions them. If a group is edited so that
   two switches in service share a plug, both pages warn. Groups the devices know themselves, such
   as Zigbee groups, still get one command. Groups that don't say what's in them count as one plug.
+- **Virtual switches in a virtual switch, on and off:** the first part of the groups below. Choose
+  them when adding a switch or on its page. Loops and repeated plugs are grayed out with the reason.
 
 ## Next
 
@@ -54,7 +56,7 @@ A group needn't be a new kind of thing. "Christmas" can be an ordinary virtual s
 other virtual switches assigned to it, beside or instead of plugs. One automation can then
 run them all, with the In service, dates and Automatic schedule every virtual switch has.
 
-Build order: choosing switches with on and off, then pausing, then the energy total, and In service
+Build order: choosing switches with on and off (built), then pausing, then the energy total, and In service
 last, as it has the most rules. Until then, taking "Christmas" out of service leaves its switches in
 service, and its page says so. Groups made before then keep working that way (saved as "no") until
 someone answers the question, so an update never puts anyone's switches away.
@@ -66,8 +68,6 @@ What already fits:
 - **Out of service:** an assigned switch that's out of service is skipped, and so are its plugs,
   like an offline plug.
 - **Home Assistant groups:** a virtual switch inside one is found and treated as assigned too.
-
-RolePlug blocks this today by leaving its own switches out of the plug choices.
 
 **In service is the user's choice, asked when it matters.** Turning "Christmas" out of service on
 the RolePlug page asks: "Take its 3 switches out of service too?"
