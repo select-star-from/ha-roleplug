@@ -5,4 +5,6 @@ import globals from "globals";
 export default [
   js.configs.recommended,
   { files: ["custom_components/**/*.js"], languageOptions: { globals: globals.browser } },
+  // The page's tests run in Node, but hold a few functions that run in the browser.
+  { files: ["tests/page/*.js", "*.config.js"], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
 ];

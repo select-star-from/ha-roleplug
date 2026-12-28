@@ -151,6 +151,11 @@ tests/
   test_save_switch.py        saving a change: the same through the page and the Edit setup form
   test_shared_plugs.py       end to end: one in service at a time, by every route
   test_panel.py              the sidebar page: added, removed, served, its list and the guided Add's commands
+  test_page_replies.py       records what RolePlug answers the page, and checks the page's tests still use it
+  page/                      the page's own tests, in a real browser (npm test)
+    page-tests.js              adding and changing a switch, failures and refusals, phone width
+    stand-in.js                stands in for Home Assistant, answering from replies.json
+    theme.js                   Home Assistant's standard colors and sizes, light and dark
   test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
   test_plug_power_sensors.py finding a plug's own power sensor
   test_switch_usage.py       automations and scripts that use a switch; noticing Node-RED
@@ -176,6 +181,26 @@ pip install -r requirements_test.txt
 pytest
 ```
 
+### The page's tests
+
+They open the page in a real browser and click through it, with a stand-in for Home Assistant:
+
+```
+npm ci
+npx playwright install chromium        (once, and after its version in package.json changes)
+npm test
+```
+
+When a bug turns up in the page, add a test to `tests/page/page-tests.js` that shows it, then fix it.
+
+The stand-in only knows the messages in `tests/page/messages.json`, and gives RolePlug's real replies,
+recorded in `replies.json`. When a test needs a new message, or RolePlug's answers change on purpose,
+edit `messages.json` and record the replies again (on Linux):
+
+```
+RECORD_REPLIES=1 pytest tests/test_page_replies.py
+```
+
 ## Checks that aren't tests
 
 Ruff checks the Python and ESLint checks the page's JavaScript, for likely mistakes rather than layout.
@@ -189,7 +214,7 @@ npm ci
 npm run lint
 ```
 
-The packages in `package.json` are only for this; the page itself uses none.
+The packages in `package.json` are only for this and the page's tests; the page itself uses none.
 
 `tests/test_code_rules.py` checks this project's own rules. When the same mistake turns up twice, add a
 rule there, with a message that says what to do instead.
