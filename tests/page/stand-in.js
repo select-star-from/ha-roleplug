@@ -6,7 +6,8 @@
  *     It answers the page's messages with what RolePlug really said: replies.json, recorded and
  *     kept up to date by tests/test_page_replies.py. A message that isn't in messages.json is an
  *     error, so the page can't start sending something RolePlug was never asked.
- *     failNext: the next message of one kind fails instead, as when the connection drops.
+ *     failNext: the next message or action of one kind fails instead, as when the connection drops.
+ *     answerNext: the next message of one kind gets another message's recorded reply.
  *     messagesSent: what the page has sent.
  * READS
  *     messages.json, replies.json, the page's own files and the texts in translations/en.json.
@@ -20,6 +21,8 @@ const HOME_ASSISTANT = "http://home-assistant.test";
 const PAGE_ADDRESS = "/roleplug";
 const PAGE_FILES = "/panel/";
 const NARROW_BELOW = 870; // where Home Assistant hides its sidebar
+// What the page gets when the connection drops. A refusal by Home Assistant is just { code, message }.
+const CONNECTION_LOST = { type: "result", success: false, error: { code: 3, message: "Connection lost" } };
 
 const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url)));
 export const MESSAGES = read("messages.json");
@@ -35,25 +38,30 @@ const texts = Object.fromEntries(flattened(english.config_subentries.virtual_swi
 const answers = Object.entries(MESSAGES).map(([title, message]) => ({ message, reply: title === "texts" ? { texts } : replies[title] }));
 
 // Runs in the browser: the parts of Home Assistant's "hass" the page uses.
-function startHomeAssistant({ answers, states, narrowBelow, pageAddress }) {
+function startHomeAssistant({ answers, states, failing, connectionLost, narrowBelow, pageAddress }) {
   // The same message, whatever order its fields are in.
   const inOrder = (value) => (value && typeof value === "object" && !Array.isArray(value)
     ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, inOrder(value[key])])) : value);
   const same = (one, other) => JSON.stringify(inOrder(one)) === JSON.stringify(inOrder(other));
   window.sent = [];
   window.failing = {};
+  window.answering = {};
+  const failIfAsked = (kind) => {
+    const failure = kind === failing ? connectionLost : window.failing[kind];
+    delete window.failing[kind];
+    if (failure) throw failure; // Home Assistant's own errors aren't Error objects either
+  };
   const hass = {
     language: "en",
     config: { components: [] },
     states,
-    callService: async (domain, service, data) => { window.sent.push({ domain, service, data }); },
+    callService: async (domain, service, data) => { window.sent.push({ domain, service, data }); failIfAsked(`${domain}.${service}`); },
     callWS: async (message) => {
       window.sent.push(message);
-      const failure = window.failing[message.type];
-      if (failure) {
-        delete window.failing[message.type];
-        throw { code: "unknown_error", message: failure }; // Home Assistant's own errors aren't Error objects either
-      }
+      failIfAsked(message.type);
+      const instead = window.answering[message.type];
+      delete window.answering[message.type];
+      if (instead) return instead;
       const answer = answers.find((each) => same(each.message, message));
       if (!answer) {
         reportError(new Error(`The page sent a message that isn't in messages.json: ${JSON.stringify(message)}`));
@@ -72,8 +80,9 @@ function startHomeAssistant({ answers, states, narrowBelow, pageAddress }) {
 }
 
 /* address  after /roleplug: "", "/plugs", "/add" or "/switch/<id>"
+ * failing  every message of this type fails, as when the connection drops
  * changed  states other than the recorded ones: {"switch.plug_a": "unavailable"} */
-export async function openPage(page, address, { theme = "light", changed = {} } = {}) {
+export async function openPage(page, address, { theme = "light", failing = null, changed = {} } = {}) {
   page.wentWrong = [];
   page.on("pageerror", (error) => page.wentWrong.push(error.message));
   const colors = Object.entries(THEMES[theme]).map(([name, value]) => `${name}: ${value};`).join(" ");
@@ -90,10 +99,16 @@ export async function openPage(page, address, { theme = "light", changed = {} } 
   const now = Object.fromEntries(Object.entries(changed).map(([entityId, state]) => [entityId, { ...states[entityId], state }]));
   await page.goto(HOME_ASSISTANT + PAGE_ADDRESS + address);
   await page.addScriptTag({ type: "module", url: `${PAGE_FILES}roleplug-panel.js` });
-  await page.evaluate(startHomeAssistant, { answers, states: { ...states, ...now }, narrowBelow: NARROW_BELOW, pageAddress: PAGE_ADDRESS });
+  await page.evaluate(startHomeAssistant, { answers, states: { ...states, ...now }, failing, connectionLost: CONNECTION_LOST, narrowBelow: NARROW_BELOW, pageAddress: PAGE_ADDRESS });
 }
 
-export const failNext = (page, type, message) => page.evaluate(([kind, words]) => { window.failing[kind] = words; }, [type, message]);
+/* kind  a message's type, or an action such as "switch.turn_on" */
+export const failNext = (page, kind, error = CONNECTION_LOST) =>
+  page.evaluate(([failing, how]) => { window.failing[failing] = how; }, [kind, error]);
+
+/* title  of the message in messages.json whose recorded reply to give */
+export const answerNext = (page, type, title) =>
+  page.evaluate(([kind, reply]) => { window.answering[kind] = reply; }, [type, replies[title]]);
 
 /* How far apart the text and what's behind it are in brightness, from 1 to 21, by the usual formula
  * (WCAG). Paints the colors one over the other, so see-through ones count as they look. */

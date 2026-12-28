@@ -21,7 +21,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, goTo, infoButton, keepFocus, make, makeIcon, problemBox } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, infoButton, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -84,7 +84,7 @@ export class PlugList {
       ({ plugs: this.plugs, node_red: this.nodeRed } = await this.hass.callWS({ type: LIST_PLUGS }));
       this.problem = null;
     } catch (error) {
-      this.problem = error.message || String(error);
+      this.problem = whatFailed("Couldn't load your plugs", error);
     }
     this.draw();
   }
@@ -97,7 +97,7 @@ export class PlugList {
   drawAll() {
     this.drawFilters();
     this.list.replaceChildren();
-    if (this.problem) return this.list.append(make("p", { className: "message", text: `Couldn't load your plugs: ${this.problem}` }));
+    if (this.problem) return this.list.append(make("p", { className: "message", text: this.problem }));
     if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
     const anyDirect = this.plugs.some((plug) => plug.used_by.length > 0);
     this.list.classList.toggle("no-direct", !anyDirect);
@@ -239,7 +239,7 @@ export class PlugList {
       await this.hass.callWS({ type: SET_ASSIGNABLE, entity_id: plug.entity_id, assignable });
     } catch (error) {
       plug.assignable = !assignable;
-      this.saveProblem = `Couldn't change ${plug.name}: ${error.message || error}`;
+      this.saveProblem = whatFailed(`Couldn't change ${plug.name}`, error);
       this.draw();
     }
   }
