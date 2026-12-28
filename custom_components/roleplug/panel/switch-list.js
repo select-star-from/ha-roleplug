@@ -2,8 +2,8 @@
  * The RolePlug page's front view: every virtual switch and how it is right now.
  *
  * WHAT THIS DOES
- *     Shows each switch's name, entity id, area, plugs, and whether it's on, off,
- *     unavailable or out of service. Clicking one opens its own page (switch-page.js).
+ *     Shows each switch's name, entity id, area, plugs, and whether it's on, off or
+ *     unavailable. Those out of service are in a section of their own, below. Clicking one opens its own page (switch-page.js).
  *     "Add virtual switch" opens the guided Add.
  * READS
  *     "roleplug/switches" (panel_api.py) for the list, when the view opens.
@@ -21,6 +21,7 @@ const SWITCH_PAGE = "/roleplug/switch/";
 const STATE_ON = "on";
 const STATE_OFF = "off";
 const STATE_UNAVAILABLE = "unavailable";
+const OUT_OF_SERVICE = "Out of service";
 const ONE_PLUG = 1;
 const ONE_SWITCH = 1;
 
@@ -28,7 +29,6 @@ const STATUS = {
   on: { label: "On", look: "on" },
   off: { label: "Off", look: "off" },
   unavailable: { label: "Unavailable", look: "trouble" },
-  outOfService: { label: "Out of service", look: "packed" },
   starting: { label: "Starting", look: "off" },
 };
 
@@ -37,7 +37,7 @@ export class SwitchList {
     this.hass = hass;
     this.switches = null; // null until the list arrives
     this.problem = null;
-    this.list = make("div", { className: "card", attributes: { role: "list" } });
+    this.list = make("div");
     this.element = make("div", {}, [
       make("div", { className: "top" }, [
         make("div", {}, [
@@ -81,27 +81,36 @@ export class SwitchList {
   drawList() {
     this.list.replaceChildren();
     if (this.problem) {
-      this.list.append(make("p", { className: "message", text: `Couldn't load your virtual switches: ${this.problem}` }));
+      this.list.append(message(`Couldn't load your virtual switches: ${this.problem}`));
     } else if (this.switches === null) {
-      this.list.append(make("p", { className: "message", text: "Loading…" }));
+      this.list.append(message("Loading…"));
     } else if (this.switches.length === 0) {
-      this.list.append(
-        make("p", { className: "empty", text: "No virtual switches yet. Add one for each job, such as Porch Lights or Dehumidifier." })
-      );
+      this.list.append(message("No virtual switches yet. Add one for each job, such as Porch Lights or Dehumidifier."));
     } else {
-      for (const virtualSwitch of this.switches) this.list.append(this.drawRow(virtualSwitch));
+      const inService = this.switches.filter((virtualSwitch) => !this.isOutOfService(virtualSwitch));
+      const outOfService = this.switches.filter((virtualSwitch) => this.isOutOfService(virtualSwitch));
+      if (inService.length) this.list.append(this.drawRows(inService, "In service"));
+      if (outOfService.length) {
+        this.list.append(make("h3", { className: "list-heading", text: OUT_OF_SERVICE }), this.drawRows(outOfService, OUT_OF_SERVICE));
+      }
     }
   }
 
+  drawRows(switches, label) {
+    return make("div", { className: "card", attributes: { role: "list", "aria-label": label } }, switches.map((each) => this.drawRow(each)));
+  }
+
   drawRow(virtualSwitch) {
-    const status = this.statusOf(virtualSwitch);
+    const outOfService = this.isOutOfService(virtualSwitch);
+    const status = outOfService ? null : this.statusOf(virtualSwitch);
     const icon = make("ha-icon");
     icon.icon = iconOf(virtualSwitch.icon, virtualSwitch.show_as);
     const row = make(
       "button",
       {
         className: "row",
-        attributes: { type: "button" },
+        // The id keeps a keyboard user on this switch when it moves between the sections.
+        attributes: { type: "button", id: `switch-${virtualSwitch.id}` },
         on: { click: () => goTo(SWITCH_PAGE + virtualSwitch.id) },
       },
       [
@@ -111,23 +120,29 @@ export class SwitchList {
           make("span", { className: "entity", text: virtualSwitch.entity_id || "" }),
         ]),
         make("span", { className: "detail", text: describe(virtualSwitch) }),
-        make("span", { className: `chip ${status.look}`, text: status.label }),
+        status ? make("span", { className: `chip ${status.look}`, text: status.label }) : null,
       ]
     );
     // The list item goes around the button, so screen readers announce both.
-    return make("div", { className: "row-item", attributes: { role: "listitem" } }, [row]);
+    return make("div", { className: `row-item ${outOfService ? "out-of-service" : ""}`, attributes: { role: "listitem" } }, [row]);
+  }
+
+  isOutOfService(virtualSwitch) {
+    return this.hass.states[virtualSwitch.in_service_entity_id]?.state === STATE_OFF;
   }
 
   statusOf(virtualSwitch) {
-    const states = this.hass.states;
-    const inService = states[virtualSwitch.in_service_entity_id];
-    if (inService && inService.state === STATE_OFF) return STATUS.outOfService;
-    const theSwitch = states[virtualSwitch.entity_id];
+    const theSwitch = this.hass.states[virtualSwitch.entity_id];
     if (!theSwitch) return STATUS.starting;
     if (theSwitch.state === STATE_ON) return STATUS.on;
     if (theSwitch.state === STATE_UNAVAILABLE) return STATUS.unavailable;
     return STATUS.off;
   }
+}
+
+// In place of the switches.
+function message(text) {
+  return make("div", { className: "card" }, [make("p", { className: "message", text })]);
 }
 
 // "Basement · 1 plug · running · energy"

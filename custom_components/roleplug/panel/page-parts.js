@@ -80,6 +80,7 @@ export const STYLE = `
   :host { --roleplug-target: var(--ha-space-10);         /* smallest thing to press: 40px */
           --roleplug-row: var(--ha-space-14);            /* shortest row: 56px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
+          --roleplug-chip: 100px;                        /* narrowest status chip, so they line up */
           --roleplug-pill: var(--ha-space-8);            /* filters and warnings: 32px, pressable to 40px */
           --roleplug-pill-reach: calc((var(--roleplug-pill) - var(--roleplug-target)) / 2);
           --roleplug-toggle-width: var(--ha-space-12); --roleplug-toggle-height: var(--ha-space-7);
@@ -154,18 +155,23 @@ export const STYLE = `
             overflow-wrap: anywhere; }
   .detail { flex: 0 1 280px; color: var(--secondary-text-color); }
   .chip { padding: var(--ha-space-1) var(--ha-space-3); border-radius: var(--ha-border-radius-pill); font-size: var(--ha-font-size-s);
-          font-weight: var(--ha-font-weight-medium); white-space: nowrap; min-width: 100px; box-sizing: border-box; text-align: center;
+          font-weight: var(--ha-font-weight-medium); white-space: nowrap; min-width: var(--roleplug-chip); box-sizing: border-box; text-align: center;
           color: var(--primary-text-color); }
   .chip.on { background: var(--roleplug-primary-tint); }
   .chip.off { background: var(--secondary-background-color); color: var(--secondary-text-color); }
   .chip.trouble { background: var(--roleplug-error-tint); }
-  .chip.packed { background: var(--roleplug-warning-tint); }
+  .list-heading { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: var(--ha-space-6) 0 var(--ha-space-2); }
+  .list-heading:first-child { margin-top: 0; }
+  .out-of-service > .row ha-icon, .out-of-service > .row .name b { color: var(--secondary-text-color); }
+  .out-of-service > .row .name b { font-weight: var(--ha-font-weight-normal); }
+  .out-of-service > .row .detail { margin-right: calc(var(--roleplug-chip) + var(--ha-space-4)); } /* where the status would be */
   @container (max-width: 600px) {
+    .out-of-service > .row .detail { margin-right: 0; }
     /* Status stays at the end of the first line; the details go under the name. */
     button.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
     button.row .detail { grid-area: 2 / 2 / auto / -1; }
   }
-  .empty, .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }
+  .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }
 
   /* The guided Add */
   .question { max-width: var(--ha-content-width-narrow); margin: 0 auto; padding: var(--ha-space-6); box-sizing: border-box; }

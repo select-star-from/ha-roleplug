@@ -145,7 +145,7 @@ export class SwitchPage {
     const icon = make("ha-icon");
     icon.icon = iconOf(d.icon, d.show_as);
     const now = this.state(d.entity_id);
-    const [chipClass, chipText] = !this.inService() ? ["packed", "Out of service"]
+    const [chipClass, chipText] = !this.inService() ? ["off", "Out of service"]
       : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Unavailable"];
     return make("div", { className: "switch-heading" }, [
       icon,
@@ -420,7 +420,7 @@ export class SwitchPage {
     const d = this.details;
     const rows = d.virtual_switches.map((inside) => {
       const now = this.state(inside.entity_id);
-      const [chipClass, chipText] = this.state(inside.in_service_entity_id) === STATE_OFF ? ["packed", "Out of service"]
+      const [chipClass, chipText] = this.state(inside.in_service_entity_id) === STATE_OFF ? ["off", "Out of service"]
         : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Unavailable"];
       return make("div", { className: "line" }, [
         make("div", { className: "what" }, [make("b", {}, [this.switchLink(inside)]), make("small", { text: inside.entity_id || "" })]),

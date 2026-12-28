@@ -23,9 +23,9 @@ Inside a group use 8px, inside a card 16px, between cards 16px, and between page
 Use theme variables only, so light, dark and custom themes all work.
 
 - **Primary:** the main action, links, the current tab, and On.
-- **Warning:** out of service, or needs attention.
+- **Warning:** needs attention.
 - **Error:** unavailable, failed, or Delete.
-- **Gray:** Off and secondary text.
+- **Gray:** Off, out of service (put away on purpose, so not a warning), and secondary text.
 
 Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1).
 
