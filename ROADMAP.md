@@ -136,6 +136,12 @@ one did, so "why is this off?" stays answerable.
   any power. This would cover Node-RED too, as Home Assistant sees the plug switch either way.
   Open concerns: some plugs show 0 W for small loads such as LED strings, and some appliances use
   nothing for long stretches while on.
+  - **How it would tell you:** a Home Assistant notification, at most about once a month.
+  - **Fewer false alarms:** only for a switch that used to draw power and hasn't for a good while.
+  - **A related check, perhaps more useful:** notice a plug being switched without going through its
+    virtual switch, such as by an old Node-RED flow, which In service can't stop. It needs no power
+    monitoring, but has to tell a flow from someone pressing the plug's own button.
+  - **Revisit** after using RolePlug for a season: In service and dates may already be enough.
 - **Dashboard card:** one card per virtual switch, with its state, In service and Automatic
   schedule.
 - **"Tell me when it's finished":** a blueprint built on the Running sensor, for washing
