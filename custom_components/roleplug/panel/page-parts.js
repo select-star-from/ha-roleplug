@@ -42,9 +42,10 @@ export function isOutOfService(virtualSwitch, states) {
   return states[virtualSwitch.in_service_entity_id]?.state === "off";
 }
 
-// Otherwise in the order they came.
+// Each part by name.
 export function inServiceFirst(switches, states) {
-  return [...switches].sort((first, second) => isOutOfService(first, states) - isOutOfService(second, states));
+  return [...switches].sort((first, second) =>
+    isOutOfService(first, states) - isOutOfService(second, states) || byName(first.name, second.name));
 }
 
 const INFO_ICON = "mdi:information-outline";

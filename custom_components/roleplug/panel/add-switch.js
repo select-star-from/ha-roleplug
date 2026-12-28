@@ -439,7 +439,7 @@ export class GuidedAdd {
       const repeat = other.repeats_plug;
       return repeat ? `${repeat.plug} is already in ${repeat.already_in || this.name}` : "";
     };
-    const rows = this.fit.virtual_switches.map((other) => make("label", { className: whyNot(other) ? "blocked" : "" }, [
+    const rows = [...this.fit.virtual_switches].sort((first, second) => byName(first.name, second.name)).map((other) => make("label", { className: whyNot(other) ? "blocked" : "" }, [
       make("input", {
         attributes: { type: "checkbox", checked: a.virtualSwitches.includes(other.id), disabled: Boolean(whyNot(other)) },
         on: { change: (event) => {

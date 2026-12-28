@@ -12,7 +12,7 @@
  *     Nothing.
  */
 
-import { goTo, isOutOfService, keepFocus, make } from "./page-parts.js";
+import { goTo, inServiceFirst, isOutOfService, keepFocus, make } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -86,8 +86,9 @@ export class SwitchList {
     } else if (this.switches.length === 0) {
       this.list.append(message("No virtual switches yet. Add one for each job, such as Porch Lights or Dehumidifier."));
     } else {
-      const inService = this.switches.filter((virtualSwitch) => !isOutOfService(virtualSwitch, this.hass.states));
-      const outOfService = this.switches.filter((virtualSwitch) => isOutOfService(virtualSwitch, this.hass.states));
+      const sorted = inServiceFirst(this.switches, this.hass.states);
+      const inService = sorted.filter((virtualSwitch) => !isOutOfService(virtualSwitch, this.hass.states));
+      const outOfService = sorted.filter((virtualSwitch) => isOutOfService(virtualSwitch, this.hass.states));
       if (inService.length) this.list.append(this.drawRows(inService, "In service"));
       if (outOfService.length) {
         this.list.append(make("h3", { className: "list-heading", text: OUT_OF_SERVICE }), this.drawRows(outOfService, OUT_OF_SERVICE));
