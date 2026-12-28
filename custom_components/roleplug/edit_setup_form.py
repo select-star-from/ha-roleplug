@@ -29,10 +29,11 @@ from .form_sections import (
     plugs_section,
     power_section,
     schedule_switch_section,
-    shared_plugs_section,
     season_section,
+    shared_plugs_section,
     virtual_switches_section,
 )
+from .group_members import is_group, plugs_for_sharing
 from .other_virtual_switches import (
     name_of,
     running_switch_of,
@@ -40,8 +41,14 @@ from .other_virtual_switches import (
     summaries_of_other_switches,
 )
 from .plug_choices import hidden_from_plug_picker
-from .group_members import is_group, plugs_for_sharing
-from .plug_sharing import OtherSwitch, switches_sharing_plugs, switches_to_take_out_of_service
+from .plug_power_sensors import suggested_power_sensors
+from .plug_sharing import (
+    OtherSwitch,
+    switches_sharing_plugs,
+    switches_to_take_out_of_service,
+)
+from .save_switch import NO_PROBLEMS, Problems, save_changes
+from .season_dates import month_and_day
 from .settings_keys import (
     AREA,
     DEFAULT_SETTINGS,
@@ -62,9 +69,6 @@ from .settings_keys import (
     TRACK_RUNNING,
     VIRTUAL_SWITCHES,
 )
-from .plug_power_sensors import suggested_power_sensors
-from .season_dates import month_and_day
-from .save_switch import NO_PROBLEMS, Problems, save_changes
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE, check_season_answer
 
 ONE_PLUG = 1

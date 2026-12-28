@@ -10,7 +10,13 @@ WRITES
     Nothing.
 """
 
-from .settings_keys import SCHEDULE_SWITCH, SHOW_AS, SHOW_AS_LIGHT, TRACK_ENERGY, TRACK_RUNNING
+from .settings_keys import (
+    SCHEDULE_SWITCH,
+    SHOW_AS,
+    SHOW_AS_LIGHT,
+    TRACK_ENERGY,
+    TRACK_RUNNING,
+)
 
 # Each entity's key. Its unique id is "<switch id>_<key>".
 THE_SWITCH = "the_switch"

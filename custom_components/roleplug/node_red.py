@@ -32,7 +32,9 @@ def installed_add_ons(hass: HomeAssistant) -> list[str]:
     if ADD_ON_MANAGER not in hass.config.components:
         return []
     try:
-        from homeassistant.components.hassio import get_addons_list  # only there with add-ons
+        from homeassistant.components.hassio import (
+            get_addons_list,  # only there with add-ons
+        )
     except ImportError:
         return []
     names: list[str] = []

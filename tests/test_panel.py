@@ -34,24 +34,25 @@ from custom_components.roleplug.panel_api import (
 )
 from custom_components.roleplug.settings_keys import (
     AREA,
+    DOMAIN,
+    ICON,
     IN_SERVICE_FROM,
     IN_SERVICE_UNTIL,
     NAME,
     PLUGS,
+    POWER_SENSORS,
     SCHEDULE_SWITCH,
+    SHOW_AS,
+    SHOW_AS_LIGHT,
     SHOW_AS_SWITCH,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ANY_PLUG_IS_ON,
-    DOMAIN,
-    ICON,
     TRACK_ENERGY,
     TRACK_RUNNING,
-    POWER_SENSORS,
-    SHOW_AS,
-    SHOW_AS_LIGHT,
 )
 
-from .fake_plugs import PLUG_A, PLUG_B, POWER_SENSOR as FAKE_POWER_SENSOR, add_fake_plugs
+from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
+from .fake_plugs import POWER_SENSOR as FAKE_POWER_SENSOR
 from .plug_devices import register_plug_with_sensors
 from .roleplug_setup import create_switch, install_roleplug, roleplug_entry, settings_of
 

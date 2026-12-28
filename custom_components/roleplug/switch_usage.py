@@ -31,7 +31,10 @@ def automations_and_scripts_using(hass: HomeAssistant, entity_id: str) -> list[d
     """Automations first, then scripts, each sorted by name."""
     automations = [describe(hass, found, AUTOMATION) for found in automations_with_entity(hass, entity_id)]
     scripts = [describe(hass, found, SCRIPT) for found in scripts_with_entity(hass, entity_id)]
-    by_name = lambda item: str(item["name"]).casefold()
+
+    def by_name(item: dict[str, str | None]) -> str:
+        return str(item["name"]).casefold()
+
     return sorted(automations, key=by_name) + sorted(scripts, key=by_name)
 
 

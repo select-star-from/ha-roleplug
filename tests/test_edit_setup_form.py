@@ -4,10 +4,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.roleplug.settings_keys import (
+    ICON,
     IN_SERVICE_BY_DATE,
     IN_SERVICE_FROM,
     IN_SERVICE_UNTIL,
-    ICON,
     NAME,
     PLUGS,
     POWER_SENSORS,

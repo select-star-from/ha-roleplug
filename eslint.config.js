@@ -1,0 +1,8 @@
+// Standard checks for the page's JavaScript: mistakes only, no opinions about layout.
+import js from "@eslint/js";
+import globals from "globals";
+
+export default [
+  js.configs.recommended,
+  { files: ["custom_components/**/*.js"], languageOptions: { globals: globals.browser } },
+];

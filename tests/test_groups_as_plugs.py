@@ -11,12 +11,34 @@ from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
-from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_restore_cache
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    mock_restore_cache,
+)
 
-from custom_components.roleplug.panel_api import ADD_CHOICES, SWITCH_DETAILS, UPDATE_SWITCH
-from custom_components.roleplug.settings_keys import DOMAIN, PLUGS, SHOWS_ON_WHEN, SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON
+from custom_components.roleplug.panel_api import (
+    ADD_CHOICES,
+    SWITCH_DETAILS,
+    UPDATE_SWITCH,
+)
+from custom_components.roleplug.settings_keys import (
+    DOMAIN,
+    PLUGS,
+    SHOWS_ON_WHEN,
+    SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON,
+)
 
-from .fake_plugs import LIGHT_PLUG, PLUG_A, PLUG_B, PLUG_C, TURN_OFF, TURN_ON, add_fake_plugs, set_plug, unplug
+from .fake_plugs import (
+    LIGHT_PLUG,
+    PLUG_A,
+    PLUG_B,
+    PLUG_C,
+    TURN_OFF,
+    TURN_ON,
+    add_fake_plugs,
+    set_plug,
+    unplug,
+)
 from .roleplug_setup import change_switch, create_switch, roleplug_entry
 from .test_panel import ask, start_web_server
 

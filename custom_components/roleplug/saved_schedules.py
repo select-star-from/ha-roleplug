@@ -21,7 +21,16 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
 from .group_members import members_of_group, virtual_switch_behind
-from .group_pausing import Members, Question, Schedule, WhoIsPaused, question_before_pausing, turn_off, turn_on, work_out
+from .group_pausing import (
+    Members,
+    Question,
+    Schedule,
+    WhoIsPaused,
+    question_before_pausing,
+    turn_off,
+    turn_on,
+    work_out,
+)
 from .look_inside import look_inside
 from .other_virtual_switches import running_switches
 from .settings_keys import DOMAIN, SCHEDULE_SWITCH
@@ -113,7 +122,7 @@ class SavedSchedules:
         for each in running.values():
             each.refresh_entities()
 
-    def _switches_in(self, virtual_switch: "VirtualSwitch", running: Members) -> list[str]:
+    def _switches_in(self, virtual_switch: VirtualSwitch, running: Members) -> list[str]:
         def inside_of(entity_id: str) -> list[str] | None:
             return [] if virtual_switch_behind(self.hass, entity_id) else members_of_group(self.hass, entity_id)
 

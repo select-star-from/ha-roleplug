@@ -19,7 +19,13 @@ from custom_components.roleplug.settings_keys import (
 )
 
 from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
-from .roleplug_setup import answer, create_switch, open_section, roleplug_entry, settings_of
+from .roleplug_setup import (
+    answer,
+    create_switch,
+    open_section,
+    roleplug_entry,
+    settings_of,
+)
 from .test_groups_as_plugs import GROUP, add_group, change_group
 from .test_panel import ask, start_web_server
 

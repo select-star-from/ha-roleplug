@@ -1,6 +1,5 @@
 """Tests for settings_upgrades.py: saved settings from older versions, brought up to date."""
 
-from custom_components.roleplug.settings_upgrades import list_power_sensors, split_power_monitoring
 from custom_components.roleplug.settings_keys import (
     NAME,
     OLD_POWER_MONITORING,
@@ -8,6 +7,10 @@ from custom_components.roleplug.settings_keys import (
     POWER_SENSORS,
     TRACK_ENERGY,
     TRACK_RUNNING,
+)
+from custom_components.roleplug.settings_upgrades import (
+    list_power_sensors,
+    split_power_monitoring,
 )
 
 DEHUMIDIFIER = {NAME: "Dehumidifier"}

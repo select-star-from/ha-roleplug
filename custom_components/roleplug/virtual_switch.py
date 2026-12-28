@@ -37,7 +37,13 @@ from .plug_sharing import (
     switches_to_take_out_of_service,
 )
 from .plug_tracking import follow_state_changes, read_state_now
-from .power_monitoring import EnergyTotal, RunningRule, add_up_watts, read_watts, watts_to_count
+from .power_monitoring import (
+    EnergyTotal,
+    RunningRule,
+    add_up_watts,
+    read_watts,
+    watts_to_count,
+)
 from .real_plugs import plugs_to_switch
 from .saved_schedules import saved_schedules
 from .settings_keys import (
@@ -55,6 +61,7 @@ from .settings_keys import (
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
 from .switch_state import SwitchState, plugs_that_can_be_switched, work_out_switch_state
+
 
 def read_clock() -> float:
     """Seconds on a clock that never jumps (unlike the wall clock at daylight-saving changes)."""
@@ -87,7 +94,7 @@ class VirtualSwitch:
         self.uses_power: bool = bool(self.settings[TRACK_RUNNING] or self.settings[TRACK_ENERGY])
         """Running and Energy both follow the power sensors."""
         self.power_sensors: list[str] = list(self.settings.get(POWER_SENSORS) or [])
-        self.sensor_watts: dict[str, float | None] = {sensor: None for sensor in self.power_sensors}
+        self.sensor_watts: dict[str, float | None] = dict.fromkeys(self.power_sensors)
         """Each power sensor's latest reading; None while it has none."""
         self.watts: float | None = None
         """All the power sensors added together (power_monitoring.add_up_watts)."""
