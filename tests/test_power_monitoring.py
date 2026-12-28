@@ -80,6 +80,12 @@ PLUG_TWO_WATTS = 50
 NO_READING = None
 
 
+@pytest.mark.parametrize("not_an_amount", ["nan", "inf", "-inf"])
+def test_a_reading_that_is_no_amount_of_power_is_no_reading(not_an_amount):
+    """Python reads these words as numbers. Added to the energy total, one would spoil it for good."""
+    assert read_watts(not_an_amount) is None
+
+
 def test_several_sensors_add_up():
     assert add_up_watts([PLUG_ONE_WATTS, PLUG_TWO_WATTS]) == PLUG_ONE_WATTS + PLUG_TWO_WATTS
 

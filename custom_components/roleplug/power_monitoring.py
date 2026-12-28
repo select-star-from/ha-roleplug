@@ -17,18 +17,22 @@ WRITES
     Nothing. Returns answers.
 """
 
+from math import isfinite
+
 SECONDS_PER_HOUR = 3600
 WATTS_PER_KILOWATT = 1000
 
 
 def read_watts(sensor_state: str | float | None) -> float | None:
-    """Turn a sensor's state into watts. Anything that isn't a number means "no reading"."""
+    """Turn a sensor's state into watts. Anything that isn't a number means "no reading".
+    So do "nan" and "inf", which Python takes for numbers."""
     if sensor_state is None:
         return None
     try:
-        return float(sensor_state)
+        watts = float(sensor_state)
     except (TypeError, ValueError):
         return None
+    return watts if isfinite(watts) else None
 
 
 def add_up_watts(readings: list[float | None]) -> float | None:

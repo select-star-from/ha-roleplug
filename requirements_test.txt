@@ -1,2 +1,3 @@
 pytest-homeassistant-custom-component
+hypothesis  # makes up the input for tests/test_fuzz_logic.py
 habluetooth<10  # 10.0 removed recover_adapter, which the test harness still patches; lift when it catches up

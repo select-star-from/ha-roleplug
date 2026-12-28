@@ -254,6 +254,20 @@ async def test_energy_total_carries_on_after_restart(hass: HomeAssistant):
     assert float(state_of(hass, ENERGY)) == SAVED_KILOWATT_HOURS
 
 
+async def test_energy_keeps_counting_after_a_reading_that_is_not_a_number(hass: HomeAssistant, freezer):
+    await add_fake_plugs(hass, PLUG_A)
+    await set_power(hass, FAKE_POWER_SENSOR, ONE_KILOWATT)
+    await create_switch(hass, [PLUG_A], **{TRACK_ENERGY: True, POWER_SENSORS: [FAKE_POWER_SENSOR]})
+    freezer.tick(ONE_HOUR)
+    await set_power(hass, FAKE_POWER_SENSOR, "nan")
+    assert float(state_of(hass, ENERGY)) == pytest.approx(ONE_KILOWATT_HOUR)
+
+    await set_power(hass, FAKE_POWER_SENSOR, ONE_KILOWATT)
+    freezer.tick(ONE_HOUR)
+    await set_power(hass, FAKE_POWER_SENSOR, 0)
+    assert float(state_of(hass, ENERGY)) == pytest.approx(2 * ONE_KILOWATT_HOUR)
+
+
 async def test_energy_carries_over_after_plug_swap(hass: HomeAssistant, freezer):
     await add_fake_plugs(hass, PLUG_A, PLUG_C)
     await set_power(hass, FAKE_POWER_SENSOR, ONE_KILOWATT)
