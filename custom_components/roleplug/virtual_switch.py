@@ -39,6 +39,7 @@ from .plug_sharing import (
 from .plug_tracking import follow_state_changes, read_state_now
 from .power_monitoring import EnergyTotal, RunningRule, add_up_watts, read_watts, watts_to_count
 from .real_plugs import plugs_to_switch
+from .saved_schedules import saved_schedules
 from .settings_keys import (
     DEFAULT_SETTINGS,
     DOMAIN,
@@ -82,7 +83,6 @@ class VirtualSwitch:
         # it restores what it was, or a brand-new switch calls start_in_service_if_free().
         # Deciding one at a time means two switches sharing a plug never both come up in service.
         self.in_service = False
-        self.automatic_schedule_on = True
 
         self.uses_power: bool = bool(self.settings[TRACK_RUNNING] or self.settings[TRACK_ENERGY])
         """Running and Energy both follow the power sensors."""
@@ -113,6 +113,11 @@ class VirtualSwitch:
         return work_out_switch_state(
             self.plug_states, self.settings[SHOWS_ON_WHEN], self.in_service
         )
+
+    @property
+    def automatic_schedule_on(self) -> bool:
+        """Its own setting, unless a group is pausing it (saved_schedules.py)."""
+        return saved_schedules(self.hass).is_on(self.switch_id)
 
     @property
     def running(self) -> bool:
@@ -146,7 +151,7 @@ class VirtualSwitch:
     @callback
     def _plug_changed(self, _entity_id: str, _new_state: str | None) -> None:
         self._find_and_read_plugs()
-        self._refresh_entities()
+        self.refresh_entities()
 
     def _find_and_read_plugs(self) -> None:
         """Looked up again every time, as a group can be edited, load later than RolePlug, or hold a
@@ -160,6 +165,7 @@ class VirtualSwitch:
             self._stop_following_plugs()
         self._followed = to_follow
         self._stop_following_plugs = follow_state_changes(self.hass, list(to_follow), self._plug_changed)
+        saved_schedules(self.hass).work_out_again()  # a group may hold other virtual switches now
 
     @callback
     def _power_changed(self, sensor: str, new_state: str | None) -> None:
@@ -169,7 +175,7 @@ class VirtualSwitch:
     def _power_total_changed(self) -> None:
         self.watts = add_up_watts(list(self.sensor_watts.values()))
         self._update_running_and_energy()
-        self._refresh_entities()
+        self.refresh_entities()
 
     def _update_running_and_energy(self) -> None:
         """Called when the power changes and when In service changes, so both stop and start
@@ -191,7 +197,7 @@ class VirtualSwitch:
         @callback
         def recheck(_now) -> None:
             self._stop_waiting_to_recheck_running = None
-            self._refresh_entities()
+            self.refresh_entities()
 
         self._stop_waiting_to_recheck_running = async_call_later(self.hass, wait_seconds, recheck)
 
@@ -243,7 +249,7 @@ class VirtualSwitch:
     def _change_in_service(self, in_service: bool) -> None:
         self.in_service = in_service
         self._update_running_and_energy()
-        self._refresh_entities()
+        self.refresh_entities()
 
     def put_in_service(self) -> None:
         """Take every switch sharing a plug with this one out of service, then put this one in.
@@ -278,16 +284,12 @@ class VirtualSwitch:
                 return True
         return False
 
-    def set_automatic_schedule(self, on: bool) -> None:
-        self.automatic_schedule_on = on
-        self._refresh_entities()
-
     # ── Keeping the entities up to date ───────────────────────────────────
     def refresh_me_on_change(self, refresh: Callable[[], None]) -> Callable[[], None]:
         """An entity registers here to be told when anything changes. Returns an "unregister" function."""
         self._entities_to_refresh.append(refresh)
         return lambda: self._entities_to_refresh.remove(refresh)
 
-    def _refresh_entities(self) -> None:
+    def refresh_entities(self) -> None:
         for refresh in list(self._entities_to_refresh):
             refresh()

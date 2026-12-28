@@ -59,6 +59,15 @@ def running_switch_of(hass: HomeAssistant, switch_id: str):
     return None
 
 
+def running_switches(hass: HomeAssistant) -> dict:
+    """{switch id: VirtualSwitch}, for every running one."""
+    return {
+        switch_id: running
+        for entry in roleplug_entries(hass)
+        for switch_id, running in (getattr(entry, "runtime_data", None) or {}).items()
+    }
+
+
 def summaries_of_other_switches(
     hass: HomeAssistant, except_switch_id: str | None
 ) -> list[OtherSwitch]:

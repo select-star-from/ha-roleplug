@@ -31,6 +31,15 @@ import { loadTexts, showText } from "./texts.js";
 
 const YEAR_AND_DASH = "2027-".length; // "2027-01-07" -> "01-07"
 
+// "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden"
+function listNames(names) {
+  return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
+}
+
+function areOrIs(names) {
+  return names.length > ONE_NAME ? "are" : "is";
+}
+
 // A labelled figure: Power now 312 W, Goes out of service 7 Jan.
 function tile(label, value) {
   return make("div", { className: "tile" }, [make("small", { text: label }), make("b", { text: value })]);
@@ -38,6 +47,8 @@ function tile(label, value) {
 
 const SWITCH_DETAILS = "roleplug/switch";
 const UPDATE_SWITCH = "roleplug/update_switch";
+const PAUSE_QUESTION = "roleplug/pause_question";
+const PAUSE = "roleplug/pause";
 const DELETE_SWITCH = "roleplug/delete_switch";
 const LIST_PAGE = "/roleplug";
 const SWITCH_PAGE = "/roleplug/switch/";
@@ -45,6 +56,7 @@ const DEVICE_PAGE = "/config/devices/device/";
 const STATE_ON = "on";
 const STATE_OFF = "off";
 const ONE_PLUG = 1;
+const ONE_NAME = 1;
 const BACK_ICON = "mdi:arrow-left";
 const REMOVE_ICON = "mdi:close";
 const IN_SERVICE_HELP = "inService";
@@ -63,6 +75,7 @@ export class SwitchPage {
     this.problem = "";
     this.confirmingSwap = false;
     this.confirmingDelete = false;
+    this.pausing = null; // the question before pausing a group, while it's open
     this.helpOpen = null;
     this.editor = null;
     this.watched = [];
@@ -231,10 +244,72 @@ export class SwitchPage {
     if (schedule) {
       const scheduleOn = this.state(schedule) === STATE_ON;
       lines.push(this.line("Automatic schedule", null,
-        this.slider(scheduleOn, "Automatic schedule", () => this.turn(schedule, !scheduleOn)),
-        { help: SCHEDULE_HELP, extra: this.checkedBy() }));
+        this.slider(scheduleOn, "Automatic schedule", () => (scheduleOn ? this.askToPause() : this.turn(schedule, true))),
+        { help: SCHEDULE_HELP, extra: make("div", {}, [...this.whyScheduleIsSo(schedule, scheduleOn), this.checkedBy()]) }));
+      if (this.pausing && scheduleOn) lines.push(this.pauseQuestion());
     }
     return this.section("Controls", lines);
+  }
+
+  // Paused by a group, running although its group is paused, or a group whose switches carry on.
+  whyScheduleIsSo(schedule, isOn) {
+    const found = this.hass.states[schedule];
+    const { paused_by: pausedBy = [], running_although_paused: although = [], running_on_their_own: onTheirOwn = [],
+      pauses_its_switches: pausesThem = true } = (found && found.attributes) || {};
+    const lines = [];
+    if (pausedBy.length) lines.push(`Paused by ${listNames(pausedBy)}. Turn it on to run ${this.details.name} on its own.`);
+    if (although.length) lines.push(`On, although ${listNames(although)} ${areOrIs(although)} paused.`);
+    if (onTheirOwn.length) lines.push(`${listNames(onTheirOwn)} ${areOrIs(onTheirOwn)} running on ${onTheirOwn.length > ONE_NAME ? "their" : "its"} own.`);
+    if (!isOn && !pausesThem && this.details.virtual_switches.length) lines.push(`Only ${this.details.name} is paused, not the switches in it.`);
+    return lines.map((text) => make("small", { text }));
+  }
+
+  // Only a group with switches that would pause too needs a question.
+  async askToPause() {
+    const schedule = this.details.entities.automatic_schedule;
+    this.problem = "";
+    try {
+      this.pausing = await this.hass.callWS({ type: PAUSE_QUESTION, switch_id: this.switchId });
+    } catch (error) {
+      this.problem = error.message || String(error);
+      return this.draw();
+    }
+    if (this.pausing.would_pause.length + this.pausing.on_their_own.length === 0) {
+      this.pausing = null;
+      return this.turn(schedule, false);
+    }
+    this.draw();
+  }
+
+  pauseQuestion() {
+    const q = this.pausing;
+    const { name } = this.details;
+    const tick = (label, key, disabled = false) => make("label", { className: "field" }, [
+      make("input", { attributes: { type: "checkbox", checked: q[key], disabled },
+        on: { change: (event) => { q[key] = event.target.checked; this.draw(); } } }),
+      document.createTextNode(` ${label}`),
+    ]);
+    const own = q.on_their_own;
+    return make("div", { className: "explain" }, [
+      make("p", {}, [make("b", { text: `Pause ${name}?` })]),
+      tick(q.would_pause.length ? `Pause ${listNames(q.would_pause)} too` : "Pause the switches in it too", "pause_switches"),
+      own.length ? tick(`Also ${listNames(own)}, which ${own.length > ONE_NAME ? "were running on their" : "was running on its"} own`, "pause_exceptions", !q.pause_switches) : null,
+      q.cannot_pause.length ? make("p", { text: `${listNames(q.cannot_pause)} ${q.cannot_pause.length > ONE_NAME ? "have" : "has"} no Automatic schedule, so ${q.cannot_pause.length > ONE_NAME ? "they" : "it"} can't be paused.` }) : null,
+      make("p", { text: `Your answer is saved. It's also used when an automation, a dashboard or your voice pauses ${name}.` }),
+      make("div", { className: "buttons tight" }, [
+        make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.pausing = null; this.draw(); } } }),
+        make("span", { className: "space" }),
+        make("button", { className: "main", text: `Pause ${name}`, attributes: { type: "button" }, on: { click: () => this.pause() } }),
+      ]),
+    ]);
+  }
+
+  async pause() {
+    const q = this.pausing;
+    this.pausing = null;
+    // An answer that wasn't asked for isn't sent, so the one saved before stays.
+    const exceptions = q.on_their_own.length && q.pause_switches ? { pause_exceptions: q.pause_exceptions } : {};
+    await this.run(() => this.hass.callWS({ type: PAUSE, switch_id: this.switchId, pause_switches: q.pause_switches, ...exceptions }));
   }
 
   // In service by date, when set: first day, last day and the next change, as tiles.

@@ -20,6 +20,8 @@ promised; it's a list to choose from.
   as Zigbee groups, still get one command. Groups that don't say what's in them count as one plug.
 - **Virtual switches in a virtual switch, on and off:** the first part of the groups below. Choose
   them when adding a switch or on its page. Loops and repeated plugs are grayed out with the reason.
+- **Pausing a group:** turning off its Automatic schedule pauses its switches too, if the saved
+  answer is yes. One can be turned back on while the group is paused.
 
 ## Next
 
@@ -56,7 +58,7 @@ A group needn't be a new kind of thing. "Christmas" can be an ordinary virtual s
 other virtual switches assigned to it, beside or instead of plugs. One automation can then
 run them all, with the In service, dates and Automatic schedule every virtual switch has.
 
-Build order: choosing switches with on and off (built), then pausing, then the energy total, and In service
+Build order: choosing switches with on and off (built), then pausing (built), then the energy total, and In service
 last, as it has the most rules. Until then, taking "Christmas" out of service leaves its switches in
 service, and its page says so. Groups made before then keep working that way (saved as "no") until
 someone answers the question, so an update never puts anyone's switches away.
@@ -88,7 +90,7 @@ each switch goes back to its own setting.
 **One switch can run while its group is paused.** Turning the tree's Automatic schedule back on is
 allowed, never refused:
 - **It shows:** the tree says it's running although "Christmas" is paused, and "Christmas" says
-  "1 of 3 switches running on its own".
+  "Tree is running on its own".
 - **It lasts until someone changes it.** The next time "Christmas" is paused on the RolePlug page,
   it asks: "Tree was running on its own. Pause it too?" That answer is saved as well.
 - **Nobody there to ask:** the saved answer is used. Never answered: the group wins, and the tree

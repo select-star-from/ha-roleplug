@@ -19,12 +19,16 @@ WHAT THIS DOES
     "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py), and
         whether Node-RED is set up.
     "roleplug/set_assignable": whether a plug is offered when choosing plugs (plug_choices.py).
+    "roleplug/pause_question": before turning off a group's Automatic schedule: which switches
+        would be paused too, and the answers saved last time.
+    "roleplug/pause": save the answers and turn it off (saved_schedules.py).
     Admins only, like the page itself.
 READS
     The saved switches, the entity, device and area registries, the plugs' states.
 WRITES
     A new, changed or deleted virtual switch (a sub-entry of RolePlug); __init__.py
-    then starts, restarts or removes it. Which plugs are assignable.
+    then starts, restarts or removes it. Which plugs are assignable. A group's answers
+    about pausing.
 """
 
 from types import MappingProxyType
@@ -56,6 +60,7 @@ from .assign_choices import assign_choices, check_tree, describe_chains_above, o
 from .plug_overview import describe_every_plug
 from .group_members import is_group, plugs_for_sharing
 from .real_plugs import leads_back_to
+from .saved_schedules import PAUSE_EXCEPTIONS, PAUSE_SWITCHES, saved_schedules
 from .shared_texts import shared_texts
 from .plug_sharing import switches_sharing_plugs, switches_to_take_out_of_service
 from .switch_usage import automations_and_scripts_using
@@ -65,6 +70,7 @@ from .other_virtual_switches import (
     names_of_other_switches,
     roleplug_entries,
     running_switch_of,
+    running_switches,
     saved_switches,
     summaries_of_other_switches,
 )
@@ -104,6 +110,8 @@ ADD_CHOICES = f"{DOMAIN}/add_choices"
 ASSIGN_CHOICES = f"{DOMAIN}/assign_choices"
 PLUG_POWER_SENSORS = f"{DOMAIN}/plug_power_sensors"
 ADD_SWITCH = f"{DOMAIN}/add_switch"
+PAUSE_QUESTION = f"{DOMAIN}/pause_question"
+PAUSE = f"{DOMAIN}/pause"
 UPDATE_SWITCH = f"{DOMAIN}/update_switch"
 DELETE_SWITCH = f"{DOMAIN}/delete_switch"
 TEXTS = f"{DOMAIN}/texts"
@@ -160,7 +168,7 @@ def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
         list_switches, switch_details, add_choices, assign_choices_now, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
-        list_plugs, set_assignable,
+        list_plugs, set_assignable, pause_question, pause,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -453,6 +461,61 @@ async def set_assignable(
 ) -> None:
     await plug_choices(hass).set_assignable(message["entity_id"], message["assignable"])
     connection.send_result(message["id"], {"saved": True})
+
+
+# ── Pausing a group ───────────────────────────────────────────────────────
+@websocket_api.websocket_command({vol.Required("type"): PAUSE_QUESTION, vol.Required("switch_id"): str})
+@websocket_api.require_admin
+@callback
+def pause_question(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    """Asked at that moment, not when the page opened: who's paused may have changed since."""
+    switch_id = message["switch_id"]
+    running = running_switches(hass)
+    if switch_id not in running:
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
+    schedules = saved_schedules(hass)
+    question = schedules.question(switch_id)
+    can_pause = {each for each, found in running.items() if found.settings[SCHEDULE_SWITCH]}
+
+    def names(switch_ids: list[str]) -> list[str]:
+        return [running[each].name for each in switch_ids]
+
+    saved = schedules.schedules[switch_id]
+    connection.send_result(
+        message["id"],
+        {
+            "would_pause": names([each for each in question.would_pause if each in can_pause]),
+            "on_their_own": names([each for each in question.on_their_own if each in can_pause]),
+            "cannot_pause": names([each for each in question.would_pause if each not in can_pause]),
+            PAUSE_SWITCHES: saved.pause_switches is not False,
+            PAUSE_EXCEPTIONS: saved.pause_exceptions is not False,
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): PAUSE,
+        vol.Required("switch_id"): str,
+        vol.Required(PAUSE_SWITCHES): bool,
+        vol.Optional(PAUSE_EXCEPTIONS): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def pause(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    if message["switch_id"] not in running_switches(hass):
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
+    await saved_schedules(hass).answer_and_turn_off(
+        message["switch_id"], message[PAUSE_SWITCHES], message.get(PAUSE_EXCEPTIONS)
+    )
+    connection.send_result(message["id"], {"paused": True})
 
 
 # ── Deleting a switch from its page ───────────────────────────────────────
