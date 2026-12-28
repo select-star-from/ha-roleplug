@@ -4,6 +4,7 @@ Every test here runs twice, once through each. Add one whenever saving gains a r
 """
 
 import pytest
+from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry, device_registry
 
@@ -18,7 +19,7 @@ from custom_components.roleplug.settings_keys import (
     VIRTUAL_SWITCHES,
 )
 
-from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
+from .fake_plugs import PLUG_A, PLUG_B, PLUG_C, add_fake_plugs
 from .roleplug_setup import (
     answer,
     create_switch,
@@ -26,7 +27,13 @@ from .roleplug_setup import (
     roleplug_entry,
     settings_of,
 )
-from .test_groups_as_plugs import GROUP, add_group, change_group
+from .test_groups_as_plugs import (
+    CHRISTMAS_IN_SERVICE,
+    GROUP,
+    VALENTINES_IN_SERVICE,
+    add_group,
+    change_group,
+)
 from .test_panel import ask, start_web_server
 
 FOUNTAIN = "Fountain"
@@ -107,6 +114,30 @@ async def test_a_clash_from_an_edited_group_does_not_block_other_changes(hass: H
     changes = {PLUGS: [GROUP], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON}
     assert await save(christmas, PLUGS_SECTION, changes) == {}
     assert settings_of(hass, christmas)[SHOWS_ON_WHEN] == SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON
+
+
+async def test_a_clash_from_an_edited_group_does_not_block_removing_another_plug(hass: HomeAssistant, save):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A, PLUG_B, PLUG_C)
+    group = await add_group(hass, GROUP, [PLUG_B])
+    christmas = await create_switch(hass, CHRISTMAS, [GROUP, PLUG_C])
+    await create_switch(hass, VALENTINES, [PLUG_A])
+    await change_group(hass, group, [PLUG_A, PLUG_B])
+    changes = {PLUGS: [GROUP], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON}
+    assert await save(christmas, PLUGS_SECTION, changes) == {}
+    assert settings_of(hass, christmas)[PLUGS] == [GROUP]
+    for in_service in (CHRISTMAS_IN_SERVICE, VALENTINES_IN_SERVICE):
+        assert hass.states.get(in_service).state == STATE_ON  # nobody is taken out without asking
+
+
+async def test_a_repeated_plug_from_before_does_not_block_removing_a_plug(hass: HomeAssistant, save):
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A, PLUG_B, PLUG_C)
+    valentines = await create_switch(hass, VALENTINES, [PLUG_A])
+    christmas = await create_switch(hass, CHRISTMAS, [PLUG_A, PLUG_B, PLUG_C], **{VIRTUAL_SWITCHES: [valentines]})
+    changes = {PLUGS: [PLUG_A, PLUG_B], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON}
+    assert await save(christmas, PLUGS_SECTION, changes) == {}
+    assert settings_of(hass, christmas)[PLUGS] == [PLUG_A, PLUG_B]
 
 
 async def test_a_newly_chosen_plug_that_clashes_is_refused(hass: HomeAssistant, save):

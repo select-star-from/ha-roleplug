@@ -3,7 +3,7 @@
 WHAT THIS DOES
     problems_with: the checks a set of changes has to pass (setup_checks.py, and
     assign_choices.py for switches in switches), given what the other switches use.
-    Only what's being changed is checked.
+    Only what's being changed is checked, and taking a plug or switch out always passes.
     save_changes: checks, then saves the changes to a switch and keeps every other
     setting. Moves the device too when its area changes.
     A new rule about saving belongs here, so the Edit setup form (edit_setup_form.py)
@@ -86,21 +86,22 @@ def problems_with(hass: HomeAssistant, changes: dict[str, Any], saved: ConfigSub
     settings = settings_with(hass, changes, saved)
     plugs, virtual_switches = settings.get(PLUGS, []), settings.get(VIRTUAL_SWITCHES, [])
     before = saved.data if saved else {}
-    plugs_changed = set(plugs) != set(before.get(PLUGS, []))
-    switches_changed = set(virtual_switches) != set(only_existing(hass, before.get(VIRTUAL_SWITCHES, [])))
+    plugs_added = set(plugs) - set(before.get(PLUGS, []))
+    switches_added = set(virtual_switches) - set(before.get(VIRTUAL_SWITCHES, []))
     problems: dict[str, str] = {}
     words: dict[str, str] = {}
     if NAME in changes:
         problems |= check_basics(settings[NAME], names_of_other_switches(hass, switch_id))
-    # What it has already may clash if a group was edited; that mustn't stop another change being saved.
-    if saved and plugs_changed:
+    # What it has already may clash if a group was edited; that mustn't stop another change being saved,
+    # least of all removing a plug, which can't make it worse.
+    if saved and plugs_added:
         me = running_switch_of(hass, switch_id)
         problems |= check_shared_plugs(
             plugs_for_sharing(hass, plugs),
             bool(me and me.in_service),
             summaries_of_other_switches(hass, switch_id),
         )
-    if plugs_changed or switches_changed:
+    if plugs_added or switches_added:
         in_tree = check_tree(hass, switch_id, settings.get(NAME, ""), plugs, virtual_switches)
         if in_tree:
             problems[in_tree.field] = in_tree.problem
