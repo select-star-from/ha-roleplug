@@ -14,7 +14,8 @@ WHAT THIS DOES
     "roleplug/delete_switch": delete a virtual switch and everything it made.
     "roleplug/texts": the explanations, word for word as Home Assistant's own forms show
         them (strings.json), so the page never repeats them in its own words.
-    "roleplug/update_switch": save changes made on a switch's page, after the same checks.
+    "roleplug/update_switch": save changes made on a switch's page, as the Edit setup form
+        does (save_switch.py).
         Show as can't change: it decides the entity id.
     "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py), and
         whether Node-RED is set up.
@@ -54,20 +55,20 @@ from .device_contents import (
 
 from .node_red import node_red_is_set_up
 from .plug_choices import plug_choices, plugs_on_offer
-from .assign_choices import assign_choices, check_tree, describe_chains_above, only_existing
+from .assign_choices import assign_choices, describe_chains_above, only_existing
 from .plug_overview import describe_every_plug
 from .group_members import is_group, plugs_for_sharing
 from .real_plugs import leads_back_to
 from .saved_schedules import PAUSE_EXCEPTIONS, PAUSE_SWITCHES, saved_schedules
 from .shared_texts import shared_texts
 from .plug_sharing import switches_sharing_plugs, switches_to_take_out_of_service
+from .save_switch import ADDING_A_NEW_SWITCH, CLEARABLE, Problems, problems_with, save_changes, settings_with
 from .switch_usage import automations_and_scripts_using
 from .other_virtual_switches import (
     entity_id_of,
     name_of,
     names_of_other_switches,
     roleplug_entries,
-    running_switch_of,
     running_switches,
     saved_switches,
     summaries_of_other_switches,
@@ -100,7 +101,7 @@ from .settings_keys import (
     VIRTUAL_SWITCH,
     VIRTUAL_SWITCHES,
 )
-from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE, check_basics, check_power, check_season, check_shared_plugs
+from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
 
 LIST_SWITCHES = f"{DOMAIN}/switches"
 SWITCH_DETAILS = f"{DOMAIN}/switch"
@@ -115,8 +116,6 @@ DELETE_SWITCH = f"{DOMAIN}/delete_switch"
 TEXTS = f"{DOMAIN}/texts"
 LIST_PLUGS = f"{DOMAIN}/plugs"
 SET_ASSIGNABLE = f"{DOMAIN}/set_assignable"
-ADDING_A_NEW_SWITCH = None
-"""While adding there is no "this switch" yet, so every saved switch counts as "other"."""
 
 NEW_SWITCH_SETTINGS = vol.Schema(
     {
@@ -142,9 +141,6 @@ NEW_SWITCH_SETTINGS = vol.Schema(
     }
 )
 """Everything the guided Add sends: the same settings the Add form saves."""
-
-CLEARABLE = (AREA, ICON, POWER_SENSORS, IN_SERVICE_FROM, IN_SERVICE_UNTIL)
-"""Optional settings a change can remove, by sending None (or, for the power sensors, an empty list)."""
 
 
 def changeable(key: str, check: Any) -> tuple[vol.Optional, Any]:
@@ -193,11 +189,17 @@ def device_of(hass: HomeAssistant, switch_id: str):
     return None
 
 
+def area_id_of(hass: HomeAssistant, saved) -> str | None:
+    """Where the device is now: it may have been moved on the device page since the area was chosen."""
+    device = device_of(hass, saved.subentry_id)
+    return device.area_id if device else saved.data.get(AREA)
+
+
 def describe_switch(hass: HomeAssistant, saved) -> dict[str, Any]:
     """What the list shows about one switch."""
     settings = {**DEFAULT_SETTINGS, **saved.data}
     device = device_of(hass, saved.subentry_id)
-    area_id = device.area_id if device else settings.get(AREA)
+    area_id = area_id_of(hass, saved)
     area = area_registry.async_get(hass).async_get_area(area_id) if area_id else None
     return {
         "id": saved.subentry_id,
@@ -259,11 +261,15 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
         **described,
         "entities": entities,
         "settings": {
-            key: settings.get(key)
-            for key in (
-                SHOWS_ON_WHEN, POWER_SENSORS, RUNNING_ABOVE_WATTS, RUNNING_FOR_SECONDS, SCHEDULE_SWITCH, AREA,
-                IN_SERVICE_FROM, IN_SERVICE_UNTIL,
-            )
+            **{
+                key: settings.get(key)
+                for key in (
+                    SHOWS_ON_WHEN, POWER_SENSORS, RUNNING_ABOVE_WATTS, RUNNING_FOR_SECONDS, SCHEDULE_SWITCH,
+                    IN_SERVICE_FROM, IN_SERVICE_UNTIL,
+                )
+            },
+            # The page sends this back with every change, so it has to be where the device is now.
+            AREA: area_id_of(hass, saved),
         },
         "plugs": plugs,
         "virtual_switches": [
@@ -336,19 +342,11 @@ def add_switch(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
     """Check the answers like the Add form does. Problems go back by field, to show beside it."""
-    settings = {**DEFAULT_SETTINGS, **message["settings"]}
-    settings[NAME] = settings[NAME].strip()
-    settings[VIRTUAL_SWITCHES] = only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
-    in_tree = check_tree(hass, ADDING_A_NEW_SWITCH, settings[NAME], settings[PLUGS], settings[VIRTUAL_SWITCHES])
-    problems = {
-        **({in_tree.field: in_tree.problem} if in_tree else {}),
-        **check_basics(settings[NAME], names_of_other_switches(hass, ADDING_A_NEW_SWITCH)),
-        **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS)),
-        **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
-    }
+    problems = problems_with(hass, message["settings"], ADDING_A_NEW_SWITCH)
     if problems:
-        connection.send_result(message["id"], {"problems": problems, **({"words": in_tree.words} if in_tree else {})})
+        connection.send_result(message["id"], describe_problems(problems))
         return
+    settings = settings_with(hass, message["settings"], ADDING_A_NEW_SWITCH)
     new_switch = ConfigSubentry(
         data=MappingProxyType(settings),
         subentry_type=VIRTUAL_SWITCH,
@@ -358,6 +356,11 @@ def add_switch(
     (roleplug,) = roleplug_entries(hass)
     hass.config_entries.async_add_subentry(roleplug, new_switch)
     connection.send_result(message["id"], {"switch_id": new_switch.subentry_id})
+
+
+def describe_problems(problems: Problems) -> dict[str, dict[str, str]]:
+    """The answer when something couldn't be saved: each field's problem, and what to fill in in its text."""
+    return {"problems": problems.by_field, **({"words": problems.words} if problems.words else {})}
 
 
 # ── Changing a switch from its page ───────────────────────────────────────
@@ -377,47 +380,18 @@ def update_switch(
     if saved is None:
         connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
         return
-    settings = {**DEFAULT_SETTINGS, **saved.data, **message["settings"]}
-    for key in CLEARABLE:
-        if settings.get(key) in (None, []):
-            settings.pop(key, None)
-    settings[NAME] = settings[NAME].strip()
-    others = summaries_of_other_switches(hass, switch_id)
-    me = running_switch_of(hass, switch_id)
-    real_plugs = plugs_for_sharing(hass, settings[PLUGS])
-    # The plugs it has already may clash if a group was edited; that mustn't stop a new name being saved.
-    plugs_changed = set(settings[PLUGS]) != set(saved.data.get(PLUGS, []))
-    settings[VIRTUAL_SWITCHES] = only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
-    switches_changed = set(settings[VIRTUAL_SWITCHES]) != set(only_existing(hass, saved.data.get(VIRTUAL_SWITCHES, [])))
-    in_tree = (
-        check_tree(hass, switch_id, settings[NAME], settings[PLUGS], settings[VIRTUAL_SWITCHES])
-        if plugs_changed or switches_changed
-        else None
-    )
-    problems = {
-        **check_basics(settings[NAME], names_of_other_switches(hass, switch_id)),
-        **(check_shared_plugs(real_plugs, bool(me and me.in_service), others) if plugs_changed else {}),
-        **({in_tree.field: in_tree.problem} if in_tree else {}),
-        **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS)),
-        **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
-    }
+    changes = message["settings"]
+    problems = save_changes(hass, saved, changes)
     if problems:
         in_the_way = [
             {"id": other.switch_id, "name": other.name,
              "in_service_entity_id": entity_id_of(hass, other.switch_id, IN_SERVICE, SHOW_AS_SWITCH)}
-            for other in switches_to_take_out_of_service(real_plugs, others)
-        ] if problems.get(PLUGS) == PLUG_IS_IN_SERVICE_ELSEWHERE else []
-        connection.send_result(
-            message["id"],
-            {
-                "problems": problems,
-                **({"in_the_way": in_the_way} if in_the_way else {}),
-                **({"words": in_tree.words} if in_tree else {}),
-            },
-        )
+            for other in switches_to_take_out_of_service(
+                plugs_for_sharing(hass, changes[PLUGS]), summaries_of_other_switches(hass, switch_id)
+            )
+        ] if problems.by_field.get(PLUGS) == PLUG_IS_IN_SERVICE_ELSEWHERE else []
+        connection.send_result(message["id"], {**describe_problems(problems), **({"in_the_way": in_the_way} if in_the_way else {})})
         return
-    (roleplug,) = roleplug_entries(hass)
-    hass.config_entries.async_update_subentry(roleplug, saved, title=settings[NAME], data=settings)
     connection.send_result(message["id"], {"saved": True})
 
 

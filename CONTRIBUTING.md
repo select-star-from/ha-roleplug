@@ -18,6 +18,9 @@ Where a piece of code goes:
    switch is on")? **Logic.**
 3. Otherwise it talks to Home Assistant. **Wiring**, and it should be short.
 
+The forms and the sidebar page are two front ends to the same switches. Anything both can do goes
+through one shared file (saving: `save_switch.py`), so a fix reaches both.
+
 ### Tests first for logic
 
 - **Logic files are written test-first.** Each behaviour in the table above starts as a
@@ -64,6 +67,7 @@ custom_components/roleplug/
   add_switch_form.py         Add virtual switch: Basics -> Plugs -> Extras
   edit_setup_form.py         Reconfigure (Edit setup): a menu of Basics / Plugs / Running and energy use / Schedule switch
   form_sections.py           the fields of each section, shared by Add and Edit
+  save_switch.py             checks and saves every change, for the forms and the page alike
   setup_checks.py            guardrails: name taken, plug used elsewhere, no power sensor   (pure)
   shared_texts.py            the explanations, read back for forms and page
   other_virtual_switches.py  the other switches' names, plugs and in-service state, for the guardrails
@@ -138,6 +142,7 @@ tests/
   test_group_pausing.py                                      logic, no Home Assistant needed
   test_pausing_groups.py     end to end: pausing a virtual switch with switches in it
   test_groups_as_plugs.py    end to end: Home Assistant groups as plugs, loops, shared plugs in groups
+  test_save_switch.py        saving a change: the same through the page and the Edit setup form
   test_shared_plugs.py       end to end: one in service at a time, by every route
   test_panel.py              the sidebar page: added, removed, served, its list and the guided Add's commands
   test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
