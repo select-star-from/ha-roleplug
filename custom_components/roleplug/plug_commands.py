@@ -15,6 +15,7 @@ handed in, so the planning part can be tested on its own.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -50,8 +51,17 @@ def plan_plug_commands(plugs: list[str], turn_on: bool) -> list[PlugCommand]:
 
 
 async def send_plug_commands(hass: HomeAssistant, plugs: list[str], turn_on: bool) -> None:
-    """Switch every given plug, waiting until Home Assistant has handled each call."""
-    for command in plan_plug_commands(plugs, turn_on):
-        await hass.services.async_call(
-            command.domain, command.service, {ENTITY_ID: command.plugs}, blocking=True
-        )
+    """Switch every given plug, every kind at the same time, and wait until Home Assistant has
+    handled them all. If one kind fails, the others still go through; then the problem is reported."""
+    results = await asyncio.gather(
+        *(
+            hass.services.async_call(
+                command.domain, command.service, {ENTITY_ID: command.plugs}, blocking=True
+            )
+            for command in plan_plug_commands(plugs, turn_on)
+        ),
+        return_exceptions=True,
+    )
+    for result in results:
+        if isinstance(result, BaseException):
+            raise result

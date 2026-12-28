@@ -22,6 +22,7 @@ from homeassistant.helpers import entity_registry
 from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
+from .group_members import is_group
 from .other_virtual_switches import entities_made_by_virtual_switches
 from .settings_keys import DOMAIN, SWITCHABLE_PLUG_DOMAINS
 
@@ -93,11 +94,13 @@ def name_of_plug(hass: HomeAssistant, entity_id: str) -> str:
     return state.attributes.get(FRIENDLY_NAME, entity_id) if state else entity_id
 
 
-def plugs_on_offer(hass: HomeAssistant, keep: list[str]) -> list[dict[str, str]]:
+def plugs_on_offer(hass: HomeAssistant, keep: list[str]) -> list[dict[str, str | bool]]:
     """The plugs to choose from, sorted by name. keep: the plugs the switch being changed already has."""
     hidden = unassignable_plugs(hass) - set(keep)
     offered = [
-        {"entity_id": plug, "name": name_of_plug(hass, plug)} for plug in every_plug(hass) if plug not in hidden
+        {"entity_id": plug, "name": name_of_plug(hass, plug), "is_group": is_group(hass, plug)}
+        for plug in every_plug(hass)
+        if plug not in hidden
     ]
     return sorted(offered, key=lambda plug: plug["name"].casefold())
 

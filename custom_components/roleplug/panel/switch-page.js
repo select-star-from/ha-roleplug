@@ -113,6 +113,7 @@ export class SwitchPage {
       this.backLink(),
       this.heading(),
       this.note(),
+      this.fightingNote(),
       this.problem ? make("p", { className: "problem", text: this.problem, attributes: { role: "alert" } }) : null,
       make("div", { className: "page-columns" }, [
         make("div", { className: "column" }, [this.controls(), this.usedBy()]),
@@ -148,6 +149,16 @@ export class SwitchPage {
     return make("div", { className: "note" }, [
       make("span", { text: "No plugs assigned yet." }),
       make("button", { className: "plain", text: "Add plug", attributes: { type: "button" }, on: { click: () => this.edit("plugs") } }),
+    ]);
+  }
+
+  // Two switches in service on one plug: only possible when a group was edited after it was assigned.
+  fightingNote() {
+    const others = this.inService() ? this.switchesInTheWay() : [];
+    if (!others.length) return null;
+    const names = others.map((other) => other.name).join(" and ");
+    return make("div", { className: "note", attributes: { role: "status" } }, [
+      make("span", { text: `${names} ${others.length > 1 ? "are" : "is"} also in service on one of the same plugs, so turning one on or off affects the other. A group may have changed. Take one of them out of service.` }),
     ]);
   }
 
@@ -317,7 +328,8 @@ export class SwitchPage {
         make("div", { className: "what" }, [
           make("b", { text: plugName }),
           make("small", { text: plug.entity_id }),
-          shared.length ? make("small", { text: `Also used by ${shared.join(", ")}` }) : null,
+          shared.length ? make("small", { text: `${plug.is_group ? "Has a plug also used by" : "Also used by"} ${shared.join(", ")}` }) : null,
+          plug.loops_back ? make("small", { text: `Contains ${d.name} itself. Each plug is still switched only once.` }) : null,
         ]),
         make("span", { className: `chip ${chipClass}`, text: chipText }),
         iconOnly(REMOVE_ICON, `Remove ${plugName} from ${d.name}`, () => this.removePlug(plug.entity_id), { className: "remove" }),
@@ -377,7 +389,8 @@ export class SwitchPage {
   // ── Setup ──────────────────────────────────────────────────────────────
   setup() {
     const d = this.details;
-    const look = { showAs: d.show_as, entityId: d.entity_id, scheduleEntityId: d.entities.automatic_schedule, areaName: d.area, friendlyName: (id) => this.name(id) };
+    const look = { showAs: d.show_as, entityId: d.entity_id, scheduleEntityId: d.entities.automatic_schedule, areaName: d.area, friendlyName: (id) => this.name(id),
+      isGroup: (id) => d.plugs.some((plug) => plug.entity_id === id && plug.is_group) };
     return this.section("Setup", [
       summaryRows(answersFrom(d), look, (step, extra) => this.edit(step, extra), { created: true, withoutPlugs: true }),
       this.confirmingDelete ? this.deleteQuestion() : make("div", { className: "buttons tight" }, [

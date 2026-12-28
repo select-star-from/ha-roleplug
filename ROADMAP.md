@@ -10,27 +10,16 @@ promised; it's a list to choose from.
 - **0.3.1:** links to the Marketplace entry and the integration's settings in the RolePlug title
   bar.
 
+## Built, not released yet
+
+- **Energy and Running** count only while the switch is in service.
+- **Sees inside Home Assistant groups:** RolePlug works out the real plugs behind a group and
+  switches each one once, all at the same time. On or off and "only one in service" use the real
+  plugs too. Loops do no harm, and the switch's page mentions them. If a group is edited so that
+  two switches in service share a plug, both pages warn. Groups the devices know themselves, such
+  as Zigbee groups, still get one command. Groups that don't say what's in them count as one plug.
+
 ## Next
-
-### See inside Home Assistant groups
-A Home Assistant group can be chosen as a plug, but RolePlug treats it as one plug. That causes two
-problems today: a group that contains the virtual switch itself goes round forever and can freeze
-Home Assistant, and two switches can both be in service on the same plug if one has it in a group.
-
-Instead, RolePlug works out the real plugs behind everything assigned to a switch, each one once:
-- **Switching:** each real plug gets one command, however many groups it's in.
-- **All at once:** lights, switches and fans are sent their commands at the same time. Today they
-  take turns by type, so one slow light holds up every switch after it.
-- **On or off:** worked out from the real plugs too. Otherwise a loop could leave a switch stuck on.
-- **Only one in service:** compares the real plugs, so a group can't hide a shared one.
-- **Groups edited later:** the real plugs are looked up again, so changes are picked up. If an edit
-  means two switches in service now share a plug, both pages show a warning. Neither is taken out
-  of service without asking.
-- **Loops:** not blocked, as they do no harm. The switch's page shows a warning.
-- **Groups it can't see inside**, such as some Philips Hue rooms, count as one plug and get one
-  command.
-- **Loop guard:** as a backup, a command that comes back round to the same switch is stopped. That
-  covers things that can't be looked inside, such as a custom switch that turns this one on.
 
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,
@@ -65,9 +54,14 @@ A group needn't be a new kind of thing. "Christmas" can be an ordinary virtual s
 other virtual switches assigned to it, beside or instead of plugs. One automation can then
 run them all, with the In service, dates and Automatic schedule every virtual switch has.
 
+Build order: choosing switches with on and off, then pausing, then the energy total, and In service
+last, as it has the most rules. Until then, taking "Christmas" out of service leaves its switches in
+service, and its page says so. Groups made before then keep working that way (saved as "no") until
+someone answers the question, so an update never puts anyone's switches away.
+
 What already fits:
 - **On and off:** "Christmas" works out the real plugs behind all its switches and switches each
-  one once, the same way it sees inside Home Assistant groups (above).
+  one once, the same way it already does for Home Assistant groups.
 - **Shows on when:** any or all, the same choice as for plugs.
 - **Out of service:** an assigned switch that's out of service is skipped, and so are its plugs,
   like an offline plug.

@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 
 from .device_contents import unique_id_for
+from .group_members import plugs_for_sharing
 from .plug_sharing import OtherSwitch
 from .settings_keys import DOMAIN, NAME, PLUGS, VIRTUAL_SWITCH
 
@@ -62,6 +63,8 @@ def summaries_of_other_switches(
     hass: HomeAssistant, except_switch_id: str | None
 ) -> list[OtherSwitch]:
     """Name, plugs and in-service state of every other virtual switch, for plug_sharing.py.
+    The plugs are the real ones, inside any group too (group_members.py): compare them with
+    plugs_for_sharing of your own.
     A switch that isn't running counts as out of service."""
     summaries = []
     for saved in other_switches(hass, except_switch_id):
@@ -70,7 +73,7 @@ def summaries_of_other_switches(
             OtherSwitch(
                 switch_id=saved.subentry_id,
                 name=name_of(saved),
-                plugs=list(saved.data.get(PLUGS, [])),
+                plugs=plugs_for_sharing(hass, saved.data.get(PLUGS, [])),
                 in_service=bool(running and running.in_service),
             )
         )

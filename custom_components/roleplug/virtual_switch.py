@@ -2,6 +2,7 @@
 
 WHAT THIS DOES
     Plugs change   -> plug_tracking tells us -> switch_state decides -> entities update.
+                      The real plugs inside a group are followed, and the group too: it may be edited.
     Switch pressed -> switch_state lists the online plugs -> plug_commands switches them.
     Power changes  -> power_monitoring adds up the sensors, decides "running" and adds up energy
                       -> entities update.
@@ -20,7 +21,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_call_later
 
-from .other_virtual_switches import running_switch_of, summaries_of_other_switches
+from .group_members import plugs_for_sharing
+from .loop_guard import first_time_round
+from .other_virtual_switches import (
+    other_switches,
+    running_switch_of,
+    summaries_of_other_switches,
+)
 from .plug_commands import send_plug_commands
 from .plug_sharing import (
     find_switch_holding_a_shared_plug,
@@ -29,6 +36,7 @@ from .plug_sharing import (
 )
 from .plug_tracking import follow_state_changes, read_state_now
 from .power_monitoring import EnergyTotal, RunningRule, add_up_watts, read_watts, watts_to_count
+from .real_plugs import plugs_to_switch
 from .settings_keys import (
     DEFAULT_SETTINGS,
     DOMAIN,
@@ -58,9 +66,13 @@ class VirtualSwitch:
         self.switch_id = saved.subentry_id
         self.settings: dict = {**DEFAULT_SETTINGS, **saved.data}
         self.name: str = self.settings.get(NAME, saved.title)
-        self.plugs: list[str] = list(self.settings.get(PLUGS, []))
+        self.assigned: list[str] = list(self.settings.get(PLUGS, []))
+        """As chosen: plugs, and groups of plugs."""
 
-        self.plug_states: dict[str, str | None] = {plug: None for plug in self.plugs}
+        self.plug_states: dict[str, str | None] = {}
+        """Each real plug behind those, once (real_plugs.py), and its state."""
+        self._followed: set[str] = set()
+        self._stop_following_plugs: Callable[[], None] | None = None
         # Every switch starts out of service; its In service switch then decides (switch.py):
         # it restores what it was, or a brand-new switch calls start_in_service_if_free().
         # Deciding one at a time means two switches sharing a plug never both come up in service.
@@ -99,9 +111,7 @@ class VirtualSwitch:
     # ── Start and stop ────────────────────────────────────────────────────
     def start(self) -> Callable[[], None]:
         """Read every plug and power sensor now, then follow them. Returns a stop function."""
-        for plug in self.plugs:
-            self.plug_states[plug] = read_state_now(self.hass, plug)
-        stop_following_plugs = follow_state_changes(self.hass, self.plugs, self._plug_changed)
+        self._find_and_read_plugs()
 
         stop_following_power: Callable[[], None] | None = None
         if self.uses_power and self.power_sensors:
@@ -113,7 +123,8 @@ class VirtualSwitch:
             )
 
         def stop() -> None:
-            stop_following_plugs()
+            if self._stop_following_plugs:
+                self._stop_following_plugs()
             if stop_following_power:
                 stop_following_power()
             self._stop_running_recheck()
@@ -122,9 +133,22 @@ class VirtualSwitch:
 
     # ── Listening to the plugs and the power sensors ──────────────────────
     @callback
-    def _plug_changed(self, plug: str, new_state: str | None) -> None:
-        self.plug_states[plug] = new_state
+    def _plug_changed(self, _entity_id: str, _new_state: str | None) -> None:
+        self._find_and_read_plugs()
         self._refresh_entities()
+
+    def _find_and_read_plugs(self) -> None:
+        """Looked up again every time, as a group can be edited, load later than RolePlug, or hold a
+        virtual switch that goes in or out of service. It only reads memory, so it costs next to nothing."""
+        found = plugs_to_switch(self.hass, self.assigned)
+        self.plug_states = {plug: read_state_now(self.hass, plug) for plug in found.real_plugs}
+        to_follow = {*found.real_plugs, *found.looked_inside}
+        if to_follow == self._followed:
+            return
+        if self._stop_following_plugs:
+            self._stop_following_plugs()
+        self._followed = to_follow
+        self._stop_following_plugs = follow_state_changes(self.hass, list(to_follow), self._plug_changed)
 
     @callback
     def _power_changed(self, sensor: str, new_state: str | None) -> None:
@@ -175,14 +199,22 @@ class VirtualSwitch:
     async def _switch_plugs(self, turn_on: bool) -> None:
         """Only online plugs are sent the command. When the switch is unavailable (out of service,
         or every plug offline) Home Assistant itself doesn't pass commands on, so none arrive here."""
-        await send_plug_commands(self.hass, plugs_that_can_be_switched(self.plug_states), turn_on)
+        with first_time_round(self.switch_id, turn_on) as not_a_loop:
+            if not_a_loop:
+                self._find_and_read_plugs()
+                await send_plug_commands(self.hass, plugs_that_can_be_switched(self.plug_states), turn_on)
+
+    @property
+    def plugs_for_sharing(self) -> list[str]:
+        """Every real plug this switch uses, to compare with other switches."""
+        return plugs_for_sharing(self.hass, self.assigned)
 
     def set_in_service(self, in_service: bool) -> None:
         """The In service toggle. Refuses to go in service while another switch has a shared plug
         in service, and says how to fix it."""
         if in_service:
             blocker = find_switch_holding_a_shared_plug(
-                self.plugs, summaries_of_other_switches(self.hass, self.switch_id)
+                self.plugs_for_sharing, summaries_of_other_switches(self.hass, self.switch_id)
             )
             if blocker:
                 plug, other = blocker
@@ -195,6 +227,9 @@ class VirtualSwitch:
                         "this_switch": self.name,
                     },
                 )
+        self._change_in_service(in_service)
+
+    def _change_in_service(self, in_service: bool) -> None:
         self.in_service = in_service
         self._update_running_and_energy()
         self._refresh_entities()
@@ -203,7 +238,7 @@ class VirtualSwitch:
         """Take every switch sharing a plug with this one out of service, then put this one in.
         All in one go, with no waiting in between, so there is never a moment with two in service."""
         for other in switches_to_take_out_of_service(
-            self.plugs, summaries_of_other_switches(self.hass, self.switch_id)
+            self.plugs_for_sharing, summaries_of_other_switches(self.hass, self.switch_id)
         ):
             other_switch = running_switch_of(self.hass, other.switch_id)
             if other_switch:
@@ -212,19 +247,25 @@ class VirtualSwitch:
 
     def start_in_service_if_free(self) -> None:
         """A brand-new switch: in service, unless a shared plug is already in service elsewhere."""
-        self.in_service = should_start_in_service(
-            self.plugs, summaries_of_other_switches(self.hass, self.switch_id)
+        self._change_in_service(
+            should_start_in_service(
+                self.plugs_for_sharing, summaries_of_other_switches(self.hass, self.switch_id)
+            )
         )
-        self._update_running_and_energy()
-        self._refresh_entities()
 
     def restore_in_service(self, was_in_service: bool) -> None:
         """After a restart: come back the way we were, but never in service if a shared plug is
-        already in service elsewhere (e.g. this switch was disabled while another took over)."""
-        try:
-            self.set_in_service(was_in_service)
-        except ServiceValidationError:
-            self.set_in_service(False)
+        already in service elsewhere (e.g. this switch was disabled while another took over).
+        Only plugs assigned to both count here. One shared through a group may come from someone
+        editing the group: the page says so, and nobody is taken out of service without asking."""
+        self._change_in_service(was_in_service and not self._assigned_plug_is_in_service_elsewhere())
+
+    def _assigned_plug_is_in_service_elsewhere(self) -> bool:
+        for other in other_switches(self.hass, self.switch_id):
+            running = running_switch_of(self.hass, other.subentry_id)
+            if running and running.in_service and set(running.assigned) & set(self.assigned):
+                return True
+        return False
 
     def set_automatic_schedule(self, on: bool) -> None:
         self.automatic_schedule_on = on
