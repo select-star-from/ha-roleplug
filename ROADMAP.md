@@ -128,6 +128,14 @@ one did, so "why is this off?" stays answerable.
 
 ## Later
 
+- **Notice switches with nothing plugged in** (to discuss: it may not be worth the complexity).
+  For plugs that measure power. If the Christmas lights are unplugged but the smart plug stays in
+  the wall, as a repeater or because it's hard-wired, automations keep turning it on and off for
+  nothing. No real harm, but it may mean In service was left on, or an automation doesn't check the
+  Automatic schedule. RolePlug could point out a switch that's regularly turned on without using
+  any power. This would cover Node-RED too, as Home Assistant sees the plug switch either way.
+  Open concerns: some plugs show 0 W for small loads such as LED strings, and some appliances use
+  nothing for long stretches while on.
 - **Dashboard card:** one card per virtual switch, with its state, In service and Automatic
   schedule.
 - **"Tell me when it's finished":** a blueprint built on the Running sensor, for washing
