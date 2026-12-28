@@ -208,3 +208,12 @@ async def test_in_service_by_date_needs_at_least_one_date(hass: HomeAssistant):
     result = await open_section(hass, porch, SEASON)
     result = await answer(hass, result, {IN_SERVICE_BY_DATE: True})
     assert result["errors"] == {IN_SERVICE_FROM: "season_needs_a_date"}
+
+
+def test_season_summary_puts_the_month_first() -> None:
+    """US style, as the RolePlug page shows them: "Dec 1 to Jan 6"."""
+    from custom_components.roleplug.edit_setup_form import EditSetupSteps
+
+    assert EditSetupSteps.season_summary({IN_SERVICE_FROM: "12-01", IN_SERVICE_UNTIL: "01-06"}) == "Dec 1 to Jan 6"
+    assert EditSetupSteps.season_summary({IN_SERVICE_FROM: "11-25"}) == "from Nov 25"
+    assert EditSetupSteps.season_summary({IN_SERVICE_UNTIL: "02-29"}) == "until Feb 29"

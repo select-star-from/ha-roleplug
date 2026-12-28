@@ -103,7 +103,7 @@ export function answersFrom(details) {
   };
 }
 
-// The dates as answers. A switch without dates is offered both, 1 December to 6 January, to start from.
+// The dates as answers. A switch without dates is offered both, December 1 to January 6, to start from.
 function seasonAnswers(starts, ends) {
   const none = !starts && !ends;
   return {
@@ -575,7 +575,8 @@ export class GuidedAdd {
 
   ask_season() {
     const a = this.answers;
-    // One date as a day and a month (no year: it's every year), and whether it's used.
+    // One date as a month and a day, US style (no year: it's every year), and whether it's used.
+    // The month comes first because it decides which days are offered.
     // key: seasonFrom or seasonUntil; uses: seasonUsesFrom or seasonUsesUntil.
     const dayField = (id, label, key, uses) => {
       const [month, day] = a[key].split("-").map(Number);
@@ -590,13 +591,13 @@ export class GuidedAdd {
             on: { change: (event) => { a[uses] = event.target.checked; this.problem = ""; this.draw(); } } }),
           document.createTextNode(` ${label}`),
         ]),
+        make("select", { attributes: { id: `${id}-month`, "aria-label": `${label}: month`, disabled: off },
+          on: { change: (event) => { keep(Number(event.target.value), now()[1]); this.draw(); } } }, // the month decides the days offered
+          MONTHS.map((name, index) => make("option", { text: name, attributes: { value: index + 1, selected: index + 1 === month } }))),
         make("select", { attributes: { id: `${id}-day`, "aria-label": `${label}: day`, disabled: off },
           on: { change: (event) => { keep(now()[0], Number(event.target.value)); this.redrawSeasonChoice(); } } },
           Array.from({ length: DAYS_IN_MONTH[month - 1] }, (_, index) => index + FIRST_DAY).map((value) =>
             make("option", { text: String(value), attributes: { value, selected: value === day } }))),
-        make("select", { attributes: { id: `${id}-month`, "aria-label": `${label}: month`, disabled: off },
-          on: { change: (event) => { keep(Number(event.target.value), now()[1]); this.draw(); } } }, // the month decides the days offered
-          MONTHS.map((name, index) => make("option", { text: name, attributes: { value: index + 1, selected: index + 1 === month } }))),
       ]);
     };
     return {

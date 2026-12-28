@@ -1,13 +1,14 @@
 # RolePlug
 
-**Name the role, not the plug.**
+**Automate the role, not the plug.**
 
 > [!WARNING]
 > **Still in testing.** RolePlug isn't ready for everyday use yet, and its setup may change in ways
 > that mean deleting and re-adding your switches. Please don't install it on a home you rely on
 > until this notice is gone.
 
-You want to turn on the Christmas tree lights, not `smart_plug_7`. The plug can change; the job doesn't.
+You want to turn on the Christmas tree lights, not `smart_plug_7`. The plug can change; your
+automations and dashboards don't have to.
 
 RolePlug gives each role its own **virtual switch** (or light) in Home Assistant, such as
 `light.christmas_tree_lights`, and lets you assign physical smart plugs to it. Your automations,
@@ -86,12 +87,12 @@ conditions:
 ```
 
 **In service by date.** A switch can follow dates every year: a first day, a last day, or both,
-such as 1 December to 6 January. On the first day it goes in service (any switch sharing its
+such as December 1 to January 6. On the first day it goes in service (any switch sharing its
 plugs goes out of service); the day after the last day it goes out. Only those days act, so In
 service can still be changed by hand in between. With both dates, the switch matches the range as
-soon as they're set; a single date waits for its day. 29 February falls on 1 March in other
+soon as they're set; a single date waits for its day. February 29 falls on March 1 in other
 years. A date missed while Home Assistant was off is caught up when it starts. The switch's page
-shows the dates and the next change under In service. Set the dates with **Change** on *In service by date*, under Setup on the switch's page,
+shows the first and last day under In service. Set the dates with **Change** on *In service by date*, under Setup on the switch's page,
 or under **Reconfigure** on the RolePlug integration page.
 
 **Automatic schedule.** This switch does nothing by itself. Each automation that runs the schedule

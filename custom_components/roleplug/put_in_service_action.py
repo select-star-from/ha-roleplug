@@ -5,7 +5,7 @@ WHAT THIS DOES
     itself or its In service switch), puts that virtual switch in service. Any
     other switch sharing one of its plugs is taken out of service first, in the
     same step, so an automation doesn't have to get the order right.
-    Example: on 1 February, put Valentine's Lights in service; Christmas Lights,
+    Example: on February 1, put Valentine's Lights in service; Christmas Lights,
     which shares the LEDs, steps aside automatically.
 READS
     The entity registry, to find which virtual switch the chosen entity belongs to.

@@ -5,7 +5,7 @@
  *     Heading     name, entity ID, state, and the way to its device page
  *     Note        only when there are no plugs (offline plugs show in Assigned plugs)
  *     Controls    the switch itself; In service, and its dates if it has any (first
- *                 day, last day, next change); Automatic schedule (if it has one),
+ *                 day, last day); Automatic schedule (if it has one),
  *                 with which automations check it. The (i) button opens the full explanation,
  *                 the same words as everywhere else (texts.js).
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
@@ -29,8 +29,6 @@ import { NODE_RED_NOTE, goTo, iconOnly, infoButton, keepFocus, make, makeIcon } 
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
-const YEAR_AND_DASH = "2027-".length; // "2027-01-07" -> "01-07"
-
 // "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden"
 function listNames(names) {
   return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
@@ -40,7 +38,7 @@ function areOrIs(names) {
   return names.length > ONE_NAME ? "are" : "is";
 }
 
-// A labelled figure: Power now 312 W, Goes out of service 7 Jan.
+// A labelled figure: Power now 312 W, Goes out of service Jan 7.
 function tile(label, value) {
   return make("div", { className: "tile" }, [make("small", { text: label }), make("b", { text: value })]);
 }
@@ -312,31 +310,27 @@ export class SwitchPage {
     await this.run(() => this.hass.callWS({ type: PAUSE, switch_id: this.switchId, pause_switches: q.pause_switches, ...exceptions }));
   }
 
-  // In service by date, when set: first day, last day and the next change, as tiles.
-  // Changed under Setup. The next change comes worked out (panel_api.py), never guessed here.
+  // In service by date, when set: the heading on one line, then First day and Last day side by
+  // side on the next, each date beside its label (nothing under the toggles, so nothing to line up
+  // with them). Only the dates that are set. Changed under Setup.
   serviceDates() {
     const { in_service_from: starts, in_service_until: ends } = this.details.settings;
     if (!starts && !ends) return null;
-    const next = this.details.next_date_change;
-    const tiles = [
-      tile("First day", starts ? showDay(starts) : "None"),
-      tile("Last day", ends ? showDay(ends) : "None"),
-    ];
-    if (next) tiles.push(tile(next.in_service ? "Goes in service" : "Goes out of service", showDay(next.day.slice(YEAR_AND_DASH))));
-    return make("div", { className: "line-block" }, [
-      make("div", { className: "line" }, [
-        make("div", { className: "what" }, [make("b", { text: "In service by date" }), make("small", { text: "Every year. Changed under Setup." })]),
-      ]),
-      make("div", { className: "tiles" }, tiles),
+    const date = (label, saved) => make("span", {}, [make("span", { className: "label", text: label }), document.createTextNode(` ${showDay(saved)}`)]);
+    return make("div", { className: "line-block dates" }, [
+      make("b", { text: "In service by date" }),
+      make("div", { className: "date-list" }, [starts ? date("First day", starts) : null, ends ? date("Last day", ends) : null].filter(Boolean)),
     ]);
   }
 
+  // Which automations and scripts check the Automatic schedule: "Checked by:" then one per line.
   checkedBy() {
     const checks = this.details.schedule_checked_by;
-    if (!checks.length) return make("small", { text: "Checked by: none yet" });
-    return make("small", {}, [document.createTextNode("Checked by: "), ...checks.flatMap((item, index) => [
-      index ? document.createTextNode(", ") : null, this.link(item),
-    ]).filter(Boolean)]);
+    if (!checks.length) return make("small", { text: "Not currently checked by any automations or scripts." });
+    return make("small", {}, [
+      document.createTextNode("Checked by:"),
+      make("ul", { className: "checked-by" }, checks.map((item) => make("li", {}, [this.link(item)]))),
+    ]);
   }
 
   link(item) {

@@ -166,8 +166,8 @@
             "in_service_until": "Last day (optional)"
           },
           "data_description": {
-            "in_service_from": "The year is ignored. 29 February falls on 1 March in other years.",
-            "in_service_until": "The year is ignored. Can be in the next year, such as 6 January."
+            "in_service_from": "The year is ignored. February 29 falls on March 1 in other years.",
+            "in_service_until": "The year is ignored. Can be in the next year, such as January 6."
           }
         }
       },
