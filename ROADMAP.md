@@ -12,6 +12,24 @@ promised; it's a list to choose from.
 
 ## Next
 
+### See inside Home Assistant groups
+A Home Assistant group can be chosen as a plug, but RolePlug treats it as one plug. That causes two
+problems today: a group that contains the virtual switch itself goes round forever and can freeze
+Home Assistant, and two switches can both be in service on the same plug if one has it in a group.
+
+Instead, RolePlug works out the real plugs behind everything assigned to a switch, each one once:
+- **Switching:** each real plug gets one command, however many groups it's in.
+- **On or off:** worked out from the real plugs too. Otherwise a loop could leave a switch stuck on.
+- **Only one in service:** compares the real plugs, so a group can't hide a shared one.
+- **Groups edited later:** the real plugs are looked up again, so changes are picked up. If an edit
+  means two switches in service now share a plug, both pages show a warning. Neither is taken out
+  of service without asking.
+- **Loops:** not blocked, as they do no harm. The switch's page shows a warning.
+- **Groups it can't see inside**, such as some Philips Hue rooms, count as one plug and get one
+  command.
+- **Loop guard:** as a backup, a command that comes back round to the same switch is stopped. That
+  covers things that can't be looked inside, such as a custom switch that turns this one on.
+
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,
 offer **Point at <virtual switch> instead**, which changes that automation's target from the
@@ -46,11 +64,12 @@ other virtual switches assigned to it, beside or instead of plugs. One automatio
 run them all, with the In service, dates and Automatic schedule every virtual switch has.
 
 What already fits:
-- **On and off:** a command goes to each assigned switch, which passes it to its plugs. A
-  change at a plug comes back up the same way.
+- **On and off:** "Christmas" works out the real plugs behind all its switches and switches each
+  one once, the same way it sees inside Home Assistant groups (above).
 - **Shows on when:** any or all, the same choice as for plugs.
-- **Out of service:** an assigned switch that's out of service is unavailable, so it's
-  skipped like an offline plug.
+- **Out of service:** an assigned switch that's out of service is skipped, and so are its plugs,
+  like an offline plug.
+- **Home Assistant groups:** a virtual switch inside one is found and treated as assigned too.
 
 RolePlug blocks this today by leaving its own switches out of the plug choices.
 
@@ -93,24 +112,18 @@ February. It works like running while paused:
 roles. When adding a switch, they're a question of their own after the plugs, easy to skip. On a
 switch's page, they're a section of their own beside Assigned plugs.
 
-**No loops.** A switch must never contain itself, directly or through others: turning it on could
-then go round forever.
-- **When choosing:** the switch itself is left out. Any switch that already contains it is grayed
-  out, with the reason: "Contains Christmas". The integration page's own forms can't gray out a
-  choice, so they leave it out.
-- **When saving:** checked again, in case something changed in another tab since the list was
-  drawn. The message names the loop: "Downstairs already contains Christmas".
-- **When switching:** a command never passes through the same switch twice. Home Assistant groups
-  can be chosen as plugs and edited outside RolePlug, so a loop could appear after saving. The two
-  checks above look inside those groups too.
+**Loops and repeated plugs do no harm**, because each real plug is switched once. They still make no
+sense to look at, so RolePlug keeps them out of its own lists, and checks again when saving:
+- **Loops:** the switch itself is left out, and any switch that already contains it is grayed out
+  with "Contains Christmas". The integration page's own forms can't gray out a choice, so they
+  leave it out.
+- **Repeated plugs:** if Porch Lights is in "Christmas", its plug is grayed out for "Christmas" with
+  "Already in Porch Lights". The other way round, Porch Lights is grayed out with "Porch plug is
+  already in Christmas".
+- **Through a Home Assistant group:** allowed, with a warning for a loop.
 
-With those checks, groups can contain groups to any depth. A switch's page shows the whole chain
-above it, such as "Christmas > Outdoor lights > Porch lights".
-
-**No plug twice in one chain.** If Porch Lights is in "Christmas", its plug can't also be assigned to
-"Christmas" directly: it's grayed out with "Already in Porch Lights", as "Christmas" controls it
-either way. The other way round, a switch with a plug "Christmas" already has is grayed out with
-"Porch plug is already in Christmas". Like loops, this is checked again when saving.
+Groups can contain groups to any depth. A switch's page shows the whole chain above it, such as
+"Christmas > Outdoor lights > Porch lights".
 
 **A group can have its own energy total**, so you can see what "Christmas" cost this year. It adds up
 the power of its own plugs and of the switches in it. Turning it on shows a note: "Already counted
