@@ -7,6 +7,8 @@ WHAT THIS DOES
     "roleplug/switch": one switch's page: its entities, settings, plugs and who shares
         them, the automations and scripts that use it, and whether Node-RED is set up.
     "roleplug/add_choices": what the guided Add can offer: plugs, areas, names taken.
+    "roleplug/assign_choices": which virtual switches and plugs can be assigned, given the
+        answers so far, and why not (assign_choices.py).
     "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs.
     "roleplug/add_switch": save a new virtual switch, after the same checks the forms use.
     "roleplug/delete_switch": delete a virtual switch and everything it made.
@@ -17,12 +19,16 @@ WHAT THIS DOES
     "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py), and
         whether Node-RED is set up.
     "roleplug/set_assignable": whether a plug is offered when choosing plugs (plug_choices.py).
+    "roleplug/pause_question": before turning off a group's Automatic schedule: which switches
+        would be paused too, and the answers saved last time.
+    "roleplug/pause": save the answers and turn it off (saved_schedules.py).
     Admins only, like the page itself.
 READS
     The saved switches, the entity, device and area registries, the plugs' states.
 WRITES
     A new, changed or deleted virtual switch (a sub-entry of RolePlug); __init__.py
-    then starts, restarts or removes it. Which plugs are assignable.
+    then starts, restarts or removes it. Which plugs are assignable. A group's answers
+    about pausing.
 """
 
 from types import MappingProxyType
@@ -48,9 +54,11 @@ from .device_contents import (
 
 from .node_red import node_red_is_set_up
 from .plug_choices import plug_choices, plugs_on_offer
+from .assign_choices import assign_choices, check_tree, describe_chains_above, only_existing
 from .plug_overview import describe_every_plug
 from .group_members import is_group, plugs_for_sharing
 from .real_plugs import leads_back_to
+from .saved_schedules import PAUSE_EXCEPTIONS, PAUSE_SWITCHES, saved_schedules
 from .shared_texts import shared_texts
 from .plug_sharing import switches_sharing_plugs, switches_to_take_out_of_service
 from .switch_usage import automations_and_scripts_using
@@ -60,6 +68,7 @@ from .other_virtual_switches import (
     names_of_other_switches,
     roleplug_entries,
     running_switch_of,
+    running_switches,
     saved_switches,
     summaries_of_other_switches,
 )
@@ -89,14 +98,18 @@ from .settings_keys import (
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCH,
+    VIRTUAL_SWITCHES,
 )
-from .setup_checks import check_basics, check_power, check_season, check_shared_plugs
+from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE, check_basics, check_power, check_season, check_shared_plugs
 
 LIST_SWITCHES = f"{DOMAIN}/switches"
 SWITCH_DETAILS = f"{DOMAIN}/switch"
 ADD_CHOICES = f"{DOMAIN}/add_choices"
+ASSIGN_CHOICES = f"{DOMAIN}/assign_choices"
 PLUG_POWER_SENSORS = f"{DOMAIN}/plug_power_sensors"
 ADD_SWITCH = f"{DOMAIN}/add_switch"
+PAUSE_QUESTION = f"{DOMAIN}/pause_question"
+PAUSE = f"{DOMAIN}/pause"
 UPDATE_SWITCH = f"{DOMAIN}/update_switch"
 DELETE_SWITCH = f"{DOMAIN}/delete_switch"
 TEXTS = f"{DOMAIN}/texts"
@@ -112,6 +125,7 @@ NEW_SWITCH_SETTINGS = vol.Schema(
         vol.Optional(AREA): cv.string,
         vol.Optional(ICON): cv.icon,
         vol.Optional(PLUGS, default=list): [cv.entity_id],
+        vol.Optional(VIRTUAL_SWITCHES): [str],
         vol.Required(SHOWS_ON_WHEN): vol.In(SHOWS_ON_WHEN_CHOICES),
         vol.Optional(POWER_SENSORS): [cv.entity_id],
         vol.Required(TRACK_RUNNING): cv.boolean,
@@ -151,8 +165,8 @@ CHANGED_SETTINGS = vol.Schema(
 def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
-        list_switches, switch_details, add_choices, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
-        list_plugs, set_assignable,
+        list_switches, switch_details, add_choices, assign_choices_now, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
+        list_plugs, set_assignable, pause_question, pause,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -192,6 +206,7 @@ def describe_switch(hass: HomeAssistant, saved) -> dict[str, Any]:
         "in_service_entity_id": entity_id_of(hass, saved.subentry_id, IN_SERVICE, SHOW_AS_SWITCH),
         "show_as": settings.get(SHOW_AS, SHOW_AS_SWITCH),
         "plugs": list(settings.get(PLUGS, [])),
+        "switch_count": len(only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))),
         "area": area.name if area else None,
         "icon": settings.get(ICON),
         "device_id": device.id if device else None,
@@ -238,6 +253,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
         }
         for plug in described["plugs"]
     ]
+    described_switches = {each["id"]: each for each in describe_every_switch(hass)}
     schedule = entities[AUTOMATIC_SCHEDULE]
     return {
         **described,
@@ -250,6 +266,11 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
             )
         },
         "plugs": plugs,
+        "virtual_switches": [
+            described_switches[inside]
+            for inside in only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
+        ],
+        "groups_above": describe_chains_above(hass, switch_id),
         "used_by": automations_and_scripts_using(hass, described["entity_id"]) if described["entity_id"] else [],
         "schedule_checked_by": automations_and_scripts_using(hass, schedule) if schedule else [],
         "node_red": node_red_is_set_up(hass),
@@ -279,6 +300,23 @@ def add_choices(
 
 
 @websocket_api.websocket_command(
+    {
+        vol.Required("type"): ASSIGN_CHOICES,
+        vol.Optional("switch_id"): str,
+        vol.Required(PLUGS): [cv.entity_id],
+        vol.Required(VIRTUAL_SWITCHES): [str],
+    }
+)
+@websocket_api.require_admin
+@callback
+def assign_choices_now(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    virtual_switches = only_existing(hass, message[VIRTUAL_SWITCHES])
+    connection.send_result(message["id"], assign_choices(hass, message.get("switch_id"), message[PLUGS], virtual_switches))
+
+
+@websocket_api.websocket_command(
     {vol.Required("type"): PLUG_POWER_SENSORS, vol.Required(PLUGS): [cv.entity_id]}
 )
 @websocket_api.require_admin
@@ -300,13 +338,16 @@ def add_switch(
     """Check the answers like the Add form does. Problems go back by field, to show beside it."""
     settings = {**DEFAULT_SETTINGS, **message["settings"]}
     settings[NAME] = settings[NAME].strip()
+    settings[VIRTUAL_SWITCHES] = only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
+    in_tree = check_tree(hass, ADDING_A_NEW_SWITCH, settings[NAME], settings[PLUGS], settings[VIRTUAL_SWITCHES])
     problems = {
+        **({in_tree.field: in_tree.problem} if in_tree else {}),
         **check_basics(settings[NAME], names_of_other_switches(hass, ADDING_A_NEW_SWITCH)),
         **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS)),
         **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
     }
     if problems:
-        connection.send_result(message["id"], {"problems": problems})
+        connection.send_result(message["id"], {"problems": problems, **({"words": in_tree.words} if in_tree else {})})
         return
     new_switch = ConfigSubentry(
         data=MappingProxyType(settings),
@@ -346,9 +387,17 @@ def update_switch(
     real_plugs = plugs_for_sharing(hass, settings[PLUGS])
     # The plugs it has already may clash if a group was edited; that mustn't stop a new name being saved.
     plugs_changed = set(settings[PLUGS]) != set(saved.data.get(PLUGS, []))
+    settings[VIRTUAL_SWITCHES] = only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
+    switches_changed = set(settings[VIRTUAL_SWITCHES]) != set(only_existing(hass, saved.data.get(VIRTUAL_SWITCHES, [])))
+    in_tree = (
+        check_tree(hass, switch_id, settings[NAME], settings[PLUGS], settings[VIRTUAL_SWITCHES])
+        if plugs_changed or switches_changed
+        else None
+    )
     problems = {
         **check_basics(settings[NAME], names_of_other_switches(hass, switch_id)),
         **(check_shared_plugs(real_plugs, bool(me and me.in_service), others) if plugs_changed else {}),
+        **({in_tree.field: in_tree.problem} if in_tree else {}),
         **check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS)),
         **check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)),
     }
@@ -357,8 +406,15 @@ def update_switch(
             {"id": other.switch_id, "name": other.name,
              "in_service_entity_id": entity_id_of(hass, other.switch_id, IN_SERVICE, SHOW_AS_SWITCH)}
             for other in switches_to_take_out_of_service(real_plugs, others)
-        ] if PLUGS in problems else []
-        connection.send_result(message["id"], {"problems": problems, **({"in_the_way": in_the_way} if in_the_way else {})})
+        ] if problems.get(PLUGS) == PLUG_IS_IN_SERVICE_ELSEWHERE else []
+        connection.send_result(
+            message["id"],
+            {
+                "problems": problems,
+                **({"in_the_way": in_the_way} if in_the_way else {}),
+                **({"words": in_tree.words} if in_tree else {}),
+            },
+        )
         return
     (roleplug,) = roleplug_entries(hass)
     hass.config_entries.async_update_subentry(roleplug, saved, title=settings[NAME], data=settings)
@@ -396,6 +452,61 @@ async def set_assignable(
 ) -> None:
     await plug_choices(hass).set_assignable(message["entity_id"], message["assignable"])
     connection.send_result(message["id"], {"saved": True})
+
+
+# ── Pausing a group ───────────────────────────────────────────────────────
+@websocket_api.websocket_command({vol.Required("type"): PAUSE_QUESTION, vol.Required("switch_id"): str})
+@websocket_api.require_admin
+@callback
+def pause_question(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    """Asked at that moment, not when the page opened: who's paused may have changed since."""
+    switch_id = message["switch_id"]
+    running = running_switches(hass)
+    if switch_id not in running:
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
+    schedules = saved_schedules(hass)
+    question = schedules.question(switch_id)
+    can_pause = {each for each, found in running.items() if found.settings[SCHEDULE_SWITCH]}
+
+    def names(switch_ids: list[str]) -> list[str]:
+        return [running[each].name for each in switch_ids]
+
+    saved = schedules.schedules[switch_id]
+    connection.send_result(
+        message["id"],
+        {
+            "would_pause": names([each for each in question.would_pause if each in can_pause]),
+            "on_their_own": names([each for each in question.on_their_own if each in can_pause]),
+            "cannot_pause": names([each for each in question.would_pause if each not in can_pause]),
+            PAUSE_SWITCHES: saved.pause_switches is not False,
+            PAUSE_EXCEPTIONS: saved.pause_exceptions is not False,
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): PAUSE,
+        vol.Required("switch_id"): str,
+        vol.Required(PAUSE_SWITCHES): bool,
+        vol.Optional(PAUSE_EXCEPTIONS): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def pause(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    if message["switch_id"] not in running_switches(hass):
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
+    await saved_schedules(hass).answer_and_turn_off(
+        message["switch_id"], message[PAUSE_SWITCHES], message.get(PAUSE_EXCEPTIONS)
+    )
+    connection.send_result(message["id"], {"paused": True})
 
 
 # ── Deleting a switch from its page ───────────────────────────────────────

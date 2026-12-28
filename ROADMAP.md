@@ -9,11 +9,13 @@ promised; it's a list to choose from.
   added together.
 - **0.3.1:** links to the Marketplace entry and the integration's settings in the RolePlug title
   bar.
-
 - **0.4.0:** Energy and Running count only while the switch is in service. RolePlug sees inside
   Home Assistant groups: each real plug is switched once, all at the same time, loops do no harm,
   and "only one in service" looks inside groups too. Groups the devices know themselves, such as
   Zigbee groups, still get one command. Groups that don't say what's in them count as one plug.
+- **0.5.0:** a virtual switch can control other virtual switches, to any depth, and pausing one
+  pauses the switches in it too, if the saved answer is yes. This is the first part of the groups
+  below: one energy total, and taking a group out of service, are still to come.
 
 ## Next
 
@@ -50,7 +52,7 @@ A group needn't be a new kind of thing. "Christmas" can be an ordinary virtual s
 other virtual switches assigned to it, beside or instead of plugs. One automation can then
 run them all, with the In service, dates and Automatic schedule every virtual switch has.
 
-Build order: choosing switches with on and off, then pausing, then the energy total, and In service
+Build order: choosing switches with on and off (built), then pausing (built), then the energy total, and In service
 last, as it has the most rules. Until then, taking "Christmas" out of service leaves its switches in
 service, and its page says so. Groups made before then keep working that way (saved as "no") until
 someone answers the question, so an update never puts anyone's switches away.
@@ -62,8 +64,6 @@ What already fits:
 - **Out of service:** an assigned switch that's out of service is skipped, and so are its plugs,
   like an offline plug.
 - **Home Assistant groups:** a virtual switch inside one is found and treated as assigned too.
-
-RolePlug blocks this today by leaving its own switches out of the plug choices.
 
 **In service is the user's choice, asked when it matters.** Turning "Christmas" out of service on
 the RolePlug page asks: "Take its 3 switches out of service too?"
@@ -84,7 +84,7 @@ each switch goes back to its own setting.
 **One switch can run while its group is paused.** Turning the tree's Automatic schedule back on is
 allowed, never refused:
 - **It shows:** the tree says it's running although "Christmas" is paused, and "Christmas" says
-  "1 of 3 switches running on its own".
+  "Tree is running on its own".
 - **It lasts until someone changes it.** The next time "Christmas" is paused on the RolePlug page,
   it asks: "Tree was running on its own. Pause it too?" That answer is saved as well.
 - **Nobody there to ask:** the saved answer is used. Never answered: the group wins, and the tree
@@ -128,6 +128,20 @@ one did, so "why is this off?" stays answerable.
 
 ## Later
 
+- **Notice switches with nothing plugged in** (to discuss: it may not be worth the complexity).
+  For plugs that measure power. If the Christmas lights are unplugged but the smart plug stays in
+  the wall, as a repeater or because it's hard-wired, automations keep turning it on and off for
+  nothing. No real harm, but it may mean In service was left on, or an automation doesn't check the
+  Automatic schedule. RolePlug could point out a switch that's regularly turned on without using
+  any power. This would cover Node-RED too, as Home Assistant sees the plug switch either way.
+  Open concerns: some plugs show 0 W for small loads such as LED strings, and some appliances use
+  nothing for long stretches while on.
+  - **How it would tell you:** a Home Assistant notification, at most about once a month.
+  - **Fewer false alarms:** only for a switch that used to draw power and hasn't for a good while.
+  - **A related check, perhaps more useful:** notice a plug being switched without going through its
+    virtual switch, such as by an old Node-RED flow, which In service can't stop. It needs no power
+    monitoring, but has to tell a flow from someone pressing the plug's own button.
+  - **Revisit** after using RolePlug for a season: In service and dates may already be enough.
 - **Dashboard card:** one card per virtual switch, with its state, In service and Automatic
   schedule.
 - **"Tell me when it's finished":** a blueprint built on the Running sensor, for washing

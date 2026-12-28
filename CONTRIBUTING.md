@@ -102,6 +102,10 @@ custom_components/roleplug/
   look_inside.py             the real plugs behind groups, each once, whatever loops there are  (pure)
   group_members.py           what's inside a Home Assistant or hardware group; the plugs that count as shared
   real_plugs.py              the real plugs a switch controls now; whether a plug leads back to it
+  switch_tree.py             virtual switches in virtual switches: loops, repeated plugs, chains (pure)
+  assign_choices.py          which virtual switches and plugs can be assigned, and why not
+  group_pausing.py           pausing a group pauses its switches: whose schedule is on, and why   (pure)
+  saved_schedules.py         each Automatic schedule's own setting and the groups' saved answers
   loop_guard.py              stops a command that comes back round to the same switch           (pure)
   plug_sharing.py            shared plugs: who shares, who blocks, who steps aside                (pure)
   put_in_service_action.py   the "Put in service" action for automations
@@ -129,6 +133,10 @@ tests/
   test_translations.py       en.json is strings.json with the shared texts filled in
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
   test_look_inside.py  test_loop_guard.py                    logic, no Home Assistant needed
+  test_switch_tree.py                                        logic, no Home Assistant needed
+  test_switches_in_switches.py  end to end: virtual switches assigned to a virtual switch
+  test_group_pausing.py                                      logic, no Home Assistant needed
+  test_pausing_groups.py     end to end: pausing a virtual switch with switches in it
   test_groups_as_plugs.py    end to end: Home Assistant groups as plugs, loops, shared plugs in groups
   test_shared_plugs.py       end to end: one in service at a time, by every route
   test_panel.py              the sidebar page: added, removed, served, its list and the guided Add's commands
@@ -145,7 +153,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in well under a second:
 
 ```
-pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_settings_upgrades.py
+pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):

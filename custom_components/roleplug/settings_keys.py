@@ -26,6 +26,8 @@ ICON = "icon"
 
 # ── Plugs ─────────────────────────────────────────────────────────────────
 PLUGS = "plugs"
+VIRTUAL_SWITCHES = "virtual_switches"
+"""Ids of other virtual switches assigned to this one, beside or instead of plugs. Missing means none."""
 SHOWS_ON_WHEN = "shows_on_when"
 SHOWS_ON_WHEN_ANY_PLUG_IS_ON = "any"
 SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON = "all"

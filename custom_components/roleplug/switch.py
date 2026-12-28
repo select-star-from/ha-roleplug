@@ -2,7 +2,8 @@
 "In service" and "Automatic schedule".
 
 WHAT THIS DOES
-    Declares the entities; the decisions are made in switch_state.py and virtual_switch.py.
+    Declares the entities; the decisions are made in switch_state.py, virtual_switch.py and
+    saved_schedules.py.
     "In service" and "Automatic schedule" remember their last state across restarts.
 """
 
@@ -22,10 +23,16 @@ from .device_contents import (
     THE_SWITCH,
     entities_this_switch_needs,
 )
+from .other_virtual_switches import running_switches
+from .saved_schedules import saved_schedules
 from .switch_state import SwitchState
 from .virtual_switch import VirtualSwitch
 
 THIS_PLATFORM = "switch"
+PAUSED_BY = "paused_by"
+RUNNING_ALTHOUGH_PAUSED = "running_although_paused"
+RUNNING_ON_THEIR_OWN = "running_on_their_own"
+PAUSES_ITS_SWITCHES = "pauses_its_switches"
 
 
 async def async_setup_entry(
@@ -129,14 +136,41 @@ class InServiceSwitch(RememberedSwitch):
         self.virtual_switch.start_in_service_if_free()
 
 
-class AutomaticScheduleSwitch(RememberedSwitch):
-    """Schedules (automations, scripts, Node-RED flows) check this before switching. Off pauses them without editing them."""
+class AutomaticScheduleSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
+    """Schedules (automations, scripts, Node-RED flows) check this before switching. Off pauses them without
+    editing them. Also off while a group it's in is paused. Remembered in saved_schedules.py."""
 
     def __init__(self, virtual_switch: VirtualSwitch) -> None:
         super().__init__(virtual_switch, AUTOMATIC_SCHEDULE)
 
-    def _tell_virtual_switch(self, on: bool) -> None:
-        self.virtual_switch.set_automatic_schedule(on)
-
-    def _read_from_virtual_switch(self) -> bool:
+    @property
+    def is_on(self) -> bool:
         return self.virtual_switch.automatic_schedule_on
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Why it's on or off, for the page and for dashboards. Groups and switches by name."""
+        switch_id = self.virtual_switch.switch_id
+        now = saved_schedules(self.hass).now
+        return {
+            PAUSED_BY: self._names(now.paused_by[switch_id]),
+            RUNNING_ALTHOUGH_PAUSED: self._names(now.running_although_paused(switch_id)),
+            RUNNING_ON_THEIR_OWN: self._names(now.running_on_their_own(switch_id)),
+            PAUSES_ITS_SWITCHES: now.schedules[switch_id].pause_switches is not False,
+        }
+
+    def _names(self, switch_ids: list[str]) -> list[str]:
+        running = running_switches(self.hass)
+        return [running[switch_id].name for switch_id in switch_ids if switch_id in running]
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        was_on = last_state is None or last_state.state != STATE_OFF
+        await saved_schedules(self.hass).restore(self.virtual_switch.switch_id, was_on)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await saved_schedules(self.hass).turn_on(self.virtual_switch.switch_id)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await saved_schedules(self.hass).turn_off(self.virtual_switch.switch_id)

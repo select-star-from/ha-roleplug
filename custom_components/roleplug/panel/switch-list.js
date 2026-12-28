@@ -22,6 +22,7 @@ const STATE_ON = "on";
 const STATE_OFF = "off";
 const STATE_UNAVAILABLE = "unavailable";
 const ONE_PLUG = 1;
+const ONE_SWITCH = 1;
 
 const STATUS = {
   on: { label: "On", look: "on" },
@@ -132,7 +133,10 @@ export class SwitchList {
 // "Basement · 1 plug · running · energy"
 function describe(virtualSwitch) {
   const plugCount = virtualSwitch.plugs.length;
-  const parts = [plugCount === 0 ? "No plugs" : plugCount === ONE_PLUG ? "1 plug" : `${plugCount} plugs`];
+  const switchCount = virtualSwitch.switch_count;
+  const parts = [];
+  if (plugCount || !switchCount) parts.push(plugCount === 0 ? "No plugs" : plugCount === ONE_PLUG ? "1 plug" : `${plugCount} plugs`);
+  if (switchCount) parts.push(switchCount === ONE_SWITCH ? "1 virtual switch" : `${switchCount} virtual switches`);
   if (virtualSwitch.area) parts.unshift(virtualSwitch.area);
   if (virtualSwitch.track_running) parts.push("running");
   if (virtualSwitch.track_energy) parts.push("energy");

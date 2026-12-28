@@ -15,7 +15,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 
-from .device_contents import unique_id_for
+from .device_contents import THE_SWITCH, platform_of_the_switch, unique_id_for
 from .group_members import plugs_for_sharing
 from .plug_sharing import OtherSwitch
 from .settings_keys import DOMAIN, NAME, PLUGS, VIRTUAL_SWITCH
@@ -59,6 +59,15 @@ def running_switch_of(hass: HomeAssistant, switch_id: str):
     return None
 
 
+def running_switches(hass: HomeAssistant) -> dict:
+    """{switch id: VirtualSwitch}, for every running one."""
+    return {
+        switch_id: running
+        for entry in roleplug_entries(hass)
+        for switch_id, running in (getattr(entry, "runtime_data", None) or {}).items()
+    }
+
+
 def summaries_of_other_switches(
     hass: HomeAssistant, except_switch_id: str | None
 ) -> list[OtherSwitch]:
@@ -83,6 +92,17 @@ def summaries_of_other_switches(
 def entity_id_of(hass: HomeAssistant, switch_id: str, entity_key: str, platform: str) -> str | None:
     """Looked up, not worked out from the name: the entity id may have been changed by hand."""
     return entity_registry.async_get(hass).async_get_entity_id(platform, DOMAIN, unique_id_for(switch_id, entity_key))
+
+
+def entity_ids_of_switches(hass: HomeAssistant, switch_ids: list[str]) -> list[str]:
+    """The switches' own entities, in the same order. A deleted switch is left out."""
+    saved_by_id = {saved.subentry_id: saved for saved in saved_switches(hass)}
+    return [
+        entity_id
+        for switch_id in switch_ids
+        if (saved := saved_by_id.get(switch_id))
+        and (entity_id := entity_id_of(hass, switch_id, THE_SWITCH, platform_of_the_switch(saved.data)))
+    ]
 
 
 def entities_made_by_virtual_switches(hass: HomeAssistant) -> list[str]:

@@ -29,6 +29,14 @@ import { NODE_RED_NOTE, goTo, iconOnly, infoButton, keepFocus, make, makeIcon } 
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
+// "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden"
+function listNames(names) {
+  return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
+}
+
+function areOrIs(names) {
+  return names.length > ONE_NAME ? "are" : "is";
+}
 
 // A labelled figure: Power now 312 W, Goes out of service Jan 7.
 function tile(label, value) {
@@ -37,12 +45,16 @@ function tile(label, value) {
 
 const SWITCH_DETAILS = "roleplug/switch";
 const UPDATE_SWITCH = "roleplug/update_switch";
+const PAUSE_QUESTION = "roleplug/pause_question";
+const PAUSE = "roleplug/pause";
 const DELETE_SWITCH = "roleplug/delete_switch";
 const LIST_PAGE = "/roleplug";
+const SWITCH_PAGE = "/roleplug/switch/";
 const DEVICE_PAGE = "/config/devices/device/";
 const STATE_ON = "on";
 const STATE_OFF = "off";
 const ONE_PLUG = 1;
+const ONE_NAME = 1;
 const BACK_ICON = "mdi:arrow-left";
 const REMOVE_ICON = "mdi:close";
 const IN_SERVICE_HELP = "inService";
@@ -61,6 +73,7 @@ export class SwitchPage {
     this.problem = "";
     this.confirmingSwap = false;
     this.confirmingDelete = false;
+    this.pausing = null; // the question before pausing a group, while it's open
     this.helpOpen = null;
     this.editor = null;
     this.watched = [];
@@ -107,6 +120,7 @@ export class SwitchPage {
   draw() {
     const d = this.details;
     this.watched = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities), ...d.plugs.map((plug) => plug.entity_id),
+      ...d.virtual_switches.flatMap((inside) => [inside.entity_id, inside.in_service_entity_id]),
       ...d.plugs.flatMap((plug) => plug.shared_with.map((other) => other.in_service_entity_id))].filter(Boolean);
     keepFocus(this.element, () => this.element.replaceChildren(...[
       this.backLink(),
@@ -115,8 +129,8 @@ export class SwitchPage {
       this.fightingNote(),
       this.problem ? make("p", { className: "problem", text: this.problem, attributes: { role: "alert" } }) : null,
       make("div", { className: "page-columns" }, [
-        make("div", { className: "column" }, [this.controls(), this.usedBy()]),
-        make("div", { className: "column" }, [this.assignedPlugs(), d.entities.power ? this.power() : null, this.setup()]),
+        make("div", { className: "column" }, [this.controls(), this.partOf(), this.usedBy()].filter(Boolean)),
+        make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.entities.power ? this.power() : null, this.setup()]),
       ]),
     ].filter(Boolean)));
   }
@@ -144,7 +158,7 @@ export class SwitchPage {
 
   // Only when there are no plugs: an offline plug already shows in Assigned plugs.
   note() {
-    if (this.details.plugs.length) return null;
+    if (this.details.plugs.length || this.details.virtual_switches.length) return null;
     return make("div", { className: "note" }, [
       make("span", { text: "No plugs assigned yet." }),
       make("button", { className: "plain", text: "Add plug", attributes: { type: "button" }, on: { click: () => this.edit("plugs") } }),
@@ -163,11 +177,12 @@ export class SwitchPage {
 
   // Why the switch can't be turned on or off right now, or null when it can.
   whyNotSwitchable() {
-    const plugs = this.details.plugs;
+    const { plugs, virtual_switches: switches } = this.details;
     if (!this.inService()) return "Out of service";
-    if (plugs.length === 0) return "No plugs assigned";
-    const online = plugs.filter((plug) => [STATE_ON, STATE_OFF].includes(this.state(plug.entity_id)));
+    if (plugs.length + switches.length === 0) return "No plugs assigned";
+    const online = [...plugs, ...switches].filter((plug) => [STATE_ON, STATE_OFF].includes(this.state(plug.entity_id)));
     if (online.length) return null;
+    if (switches.length) return "Everything in it is offline or out of service";
     return plugs.length === ONE_PLUG ? "Plug offline" : "All plugs offline";
   }
 
@@ -227,10 +242,72 @@ export class SwitchPage {
     if (schedule) {
       const scheduleOn = this.state(schedule) === STATE_ON;
       lines.push(this.line("Automatic schedule", null,
-        this.slider(scheduleOn, "Automatic schedule", () => this.turn(schedule, !scheduleOn)),
-        { help: SCHEDULE_HELP, extra: this.checkedBy() }));
+        this.slider(scheduleOn, "Automatic schedule", () => (scheduleOn ? this.askToPause() : this.turn(schedule, true))),
+        { help: SCHEDULE_HELP, extra: make("div", {}, [...this.whyScheduleIsSo(schedule, scheduleOn), this.checkedBy()]) }));
+      if (this.pausing && scheduleOn) lines.push(this.pauseQuestion());
     }
     return this.section("Controls", lines);
+  }
+
+  // Paused by a group, running although its group is paused, or a group whose switches carry on.
+  whyScheduleIsSo(schedule, isOn) {
+    const found = this.hass.states[schedule];
+    const { paused_by: pausedBy = [], running_although_paused: although = [], running_on_their_own: onTheirOwn = [],
+      pauses_its_switches: pausesThem = true } = (found && found.attributes) || {};
+    const lines = [];
+    if (pausedBy.length) lines.push(`Paused by ${listNames(pausedBy)}. Turn it on to run ${this.details.name} on its own.`);
+    if (although.length) lines.push(`On, although ${listNames(although)} ${areOrIs(although)} paused.`);
+    if (onTheirOwn.length) lines.push(`${listNames(onTheirOwn)} ${areOrIs(onTheirOwn)} running on ${onTheirOwn.length > ONE_NAME ? "their" : "its"} own.`);
+    if (!isOn && !pausesThem && this.details.virtual_switches.length) lines.push(`Only ${this.details.name} is paused, not the switches in it.`);
+    return lines.map((text) => make("small", { text }));
+  }
+
+  // Only a group with switches that would pause too needs a question.
+  async askToPause() {
+    const schedule = this.details.entities.automatic_schedule;
+    this.problem = "";
+    try {
+      this.pausing = await this.hass.callWS({ type: PAUSE_QUESTION, switch_id: this.switchId });
+    } catch (error) {
+      this.problem = error.message || String(error);
+      return this.draw();
+    }
+    if (this.pausing.would_pause.length + this.pausing.on_their_own.length === 0) {
+      this.pausing = null;
+      return this.turn(schedule, false);
+    }
+    this.draw();
+  }
+
+  pauseQuestion() {
+    const q = this.pausing;
+    const { name } = this.details;
+    const tick = (label, key, disabled = false) => make("label", { className: "field" }, [
+      make("input", { attributes: { type: "checkbox", checked: q[key], disabled },
+        on: { change: (event) => { q[key] = event.target.checked; this.draw(); } } }),
+      document.createTextNode(` ${label}`),
+    ]);
+    const own = q.on_their_own;
+    return make("div", { className: "explain" }, [
+      make("p", {}, [make("b", { text: `Pause ${name}?` })]),
+      tick(q.would_pause.length ? `Pause ${listNames(q.would_pause)} too` : "Pause the switches in it too", "pause_switches"),
+      own.length ? tick(`Also ${listNames(own)}, which ${own.length > ONE_NAME ? "were running on their" : "was running on its"} own`, "pause_exceptions", !q.pause_switches) : null,
+      q.cannot_pause.length ? make("p", { text: `${listNames(q.cannot_pause)} ${q.cannot_pause.length > ONE_NAME ? "have" : "has"} no Automatic schedule, so ${q.cannot_pause.length > ONE_NAME ? "they" : "it"} can't be paused.` }) : null,
+      make("p", { text: `Your answer is saved. It's also used when an automation, a dashboard or your voice pauses ${name}.` }),
+      make("div", { className: "buttons tight" }, [
+        make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.pausing = null; this.draw(); } } }),
+        make("span", { className: "space" }),
+        make("button", { className: "main", text: `Pause ${name}`, attributes: { type: "button" }, on: { click: () => this.pause() } }),
+      ]),
+    ]);
+  }
+
+  async pause() {
+    const q = this.pausing;
+    this.pausing = null;
+    // An answer that wasn't asked for isn't sent, so the one saved before stays.
+    const exceptions = q.on_their_own.length && q.pause_switches ? { pause_exceptions: q.pause_exceptions } : {};
+    await this.run(() => this.hass.callWS({ type: PAUSE, switch_id: this.switchId, pause_switches: q.pause_switches, ...exceptions }));
   }
 
   // In service by date, when set: the heading on one line, then First day and Last day side by
@@ -338,11 +415,58 @@ export class SwitchPage {
     ]);
   }
 
+  // ── Virtual switches in it, and the ones it's in ───────────────────────
+  assignedSwitches() {
+    const d = this.details;
+    const rows = d.virtual_switches.map((inside) => {
+      const now = this.state(inside.entity_id);
+      const [chipClass, chipText] = this.state(inside.in_service_entity_id) === STATE_OFF ? ["packed", "Out of service"]
+        : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Unavailable"];
+      return make("div", { className: "line" }, [
+        make("div", { className: "what" }, [make("b", {}, [this.switchLink(inside)]), make("small", { text: inside.entity_id || "" })]),
+        make("span", { className: `chip ${chipClass}`, text: chipText }),
+        iconOnly(REMOVE_ICON, `Remove ${inside.name} from ${d.name}`, () => this.removeSwitch(inside.id), { className: "remove" }),
+      ]);
+    });
+    const hint = rows.length
+      ? `Turned on and off with ${d.name}. Taking ${d.name} out of service leaves them in service.`
+      : `None. Choose any that should turn on and off with ${d.name}.`;
+    return this.section("Virtual switches in it", [
+      make("p", { className: "hint", text: hint }),
+      ...rows,
+      make("div", { className: "buttons tight" }, [
+        make("button", { className: "plain", text: "Choose virtual switches", attributes: { type: "button" }, on: { click: () => this.edit("switches") } }),
+      ]),
+    ]);
+  }
+
+  // Every way down to this switch from the top: "Christmas > Outdoor lights > Porch Lights".
+  partOf() {
+    const d = this.details;
+    if (!d.groups_above.length) return null;
+    return this.section("Part of", d.groups_above.map((chain) => make("p", { className: "chain" }, [
+      ...chain.flatMap((group) => [this.switchLink(group), document.createTextNode(" > ")]),
+      document.createTextNode(d.name),
+    ])));
+  }
+
+  switchLink({ id, name }) {
+    return this.link({ name, edit_path: SWITCH_PAGE + id });
+  }
+
+  async removeSwitch(switchId) {
+    await this.saveAndReload({ virtual_switches: this.details.virtual_switches.map((inside) => inside.id).filter((id) => id !== switchId) });
+  }
+
   async removePlug(entityId) {
     const plugs = this.details.plugs.map((plug) => plug.entity_id).filter((plug) => plug !== entityId);
+    await this.saveAndReload({ plugs });
+  }
+
+  async saveAndReload(settings) {
     this.problem = "";
     try {
-      const reply = await this.hass.callWS({ type: UPDATE_SWITCH, switch_id: this.switchId, settings: { plugs } });
+      const reply = await this.hass.callWS({ type: UPDATE_SWITCH, switch_id: this.switchId, settings });
       if (reply.problems) this.problem = Object.values(reply.problems).join(", ");
     } catch (error) {
       this.problem = error.message || String(error);
@@ -400,6 +524,7 @@ export class SwitchPage {
     const d = this.details;
     const entities = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities)].filter(Boolean);
     const users = [...new Map([...d.used_by, ...d.schedule_checked_by].map((item) => [item.name, item])).values()];
+    const groups = [...new Set(d.groups_above.map((chain) => chain[chain.length - 1].name))];
     return make("div", { className: "explain danger" }, [
       make("p", {}, [make("b", { text: `Delete ${d.name}?` })]),
       make("p", { text: "These entities will be removed:" }),
@@ -410,7 +535,8 @@ export class SwitchPage {
         : [make("p", { text: "No Home Assistant automations or scripts use them." })]),
       d.node_red ? make("p", { text: "Node-RED flows can't be checked from here: check them in Node-RED." }) : null,
       make("p", { text: `${d.entities.energy ? "Their history and energy total are" : "Their history is"} lost, even if you add the switch again.` }),
-      make("p", { text: "The plugs stay as they are." }),
+      groups.length ? make("p", { text: `It's also taken out of ${groups.join(" and ")}.` }) : null,
+      make("p", { text: d.virtual_switches.length ? "The plugs and the virtual switches in it stay as they are." : "The plugs stay as they are." }),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(); } } }),
         make("span", { className: "space" }),

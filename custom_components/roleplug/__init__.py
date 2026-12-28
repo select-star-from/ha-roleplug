@@ -29,6 +29,7 @@ from .device_contents import entities_this_switch_needs, unique_id_for
 from .panel import add_panel, remove_panel, serve_panel_files
 from .panel_api import register_panel_api
 from .plug_choices import load_plug_choices, plug_choices
+from .saved_schedules import load_saved_schedules, saved_schedules
 from .season_watch import changes_made, follow_season_dates, load_changes_made
 from .put_in_service_action import register_put_in_service_action
 from .settings_keys import DOMAIN, VIRTUAL_SWITCH
@@ -60,6 +61,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     register_panel_api(hass)
     await load_plug_choices(hass)
     await load_changes_made(hass)
+    await load_saved_schedules(hass)
     await serve_panel_files(hass)
     return True
 
@@ -94,6 +96,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
         entry.runtime_data[saved.subentry_id] = virtual_switch
         entry.async_on_unload(virtual_switch.start())
 
+    await saved_schedules(hass).start()
     remove_entities_no_longer_needed(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     for virtual_switch in entry.runtime_data.values():
@@ -116,6 +119,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: RolePlugEntry) -> None:
     """RolePlug was deleted: delete its own files too."""
     await plug_choices(hass).forget()
     await changes_made(hass).forget()
+    await saved_schedules(hass).forget()
 
 
 async def restart_after_change(hass: HomeAssistant, entry: RolePlugEntry) -> None:
