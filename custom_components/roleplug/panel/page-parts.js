@@ -7,6 +7,7 @@
  *     iconOnly(), infoButton(): the round icon buttons.
  *     keepFocus(): redraws without losing a keyboard user's place.
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
+ *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
  *     goTo(): moves to another Home Assistant page without reloading.
  *     STYLE: the look, from Home Assistant's own sizes and theme colours. The rules are in DESIGN.md.
  * READS / WRITES
@@ -35,6 +36,15 @@ const NAME_ORDER = new Intl.Collator(undefined, { numeric: true, sensitivity: "a
 
 export function byName(first, second) {
   return NAME_ORDER.compare(first, second);
+}
+
+export function isOutOfService(virtualSwitch, states) {
+  return states[virtualSwitch.in_service_entity_id]?.state === "off";
+}
+
+// Otherwise in the order they came.
+export function inServiceFirst(switches, states) {
+  return [...switches].sort((first, second) => isOutOfService(first, states) - isOutOfService(second, states));
 }
 
 const INFO_ICON = "mdi:information-outline";
@@ -287,8 +297,9 @@ export const STYLE = `
                  min-height: var(--roleplug-target); }
   .switch-link ha-icon, .use-link ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
   .switch-link:hover b { text-decoration: underline; }
-  .switch-link b { display: block; font-weight: inherit; }
-  .switch-link.out-of-service ha-icon { color: var(--secondary-text-color); }
+  .switch-link b { font-weight: inherit; }
+  .switch-link > span { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ha-space-2); }
+  .switch-link.out-of-service b, .switch-link.out-of-service ha-icon { color: var(--secondary-text-color); }
   button.warn-pill { display: inline-flex; align-items: center; gap: var(--ha-space-2); border: 0; text-align: left;
                      background: var(--roleplug-warning-tint); }
   button.warn-pill ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }

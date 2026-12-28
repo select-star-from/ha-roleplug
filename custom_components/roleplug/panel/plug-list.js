@@ -6,7 +6,7 @@
  *         its icon and name (a link to its device page), and Unavailable when it's offline (red when
  *         a virtual switch depends on it); maker and model, or the entity ID when neither is known;
  *         protocol and whether it measures power (icons alone on a narrow page);
- *         the virtual switches it's assigned to, one per line;
+ *         the virtual switches it's assigned to, one per line, those out of service last;
  *         whether automations or scripts switch it directly (a column shown only when any do);
  *         whether it's assignable.
  *         Switched directly   an automation or script that names the plug itself
@@ -25,7 +25,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, byName, goTo, infoButton, keepFocus, make, makeIcon } from "./page-parts.js";
+import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -33,7 +33,6 @@ const SET_ASSIGNABLE = "roleplug/set_assignable";
 const SWITCH_PAGE = "/roleplug/switch/";
 const DEVICE_PAGE = "/config/devices/device/";
 const ONLINE = ["on", "off"];
-const STATE_OFF = "off";
 const ONE = 1;
 const AUTOMATION_ICON = "mdi:robot";
 const SCRIPT_ICON = "mdi:script-text";
@@ -210,8 +209,8 @@ export class PlugList {
 
   assignedTo(plug) {
     if (plug.switches.length === 0) return make("span", { className: "c-assigned empty-cell secondary", text: "—" });
-    return make("span", { className: "c-assigned stack" }, plug.switches.map((owner) => {
-      const outOfService = this.hass.states[owner.in_service_entity_id]?.state === STATE_OFF;
+    return make("span", { className: "c-assigned stack" }, inServiceFirst(plug.switches, this.hass.states).map((owner) => {
+      const outOfService = isOutOfService(owner, this.hass.states);
       const icon = make("ha-icon");
       icon.icon = iconOf(owner.icon, owner.show_as);
       return make("a", {

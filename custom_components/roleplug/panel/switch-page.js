@@ -25,7 +25,7 @@
  */
 
 import { GuidedAdd, answersFrom } from "./add-switch.js";
-import { NODE_RED_NOTE, goTo, iconOnly, infoButton, keepFocus, make, makeIcon } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
@@ -393,8 +393,8 @@ export class SwitchPage {
     const rows = d.plugs.map((plug) => {
       const now = this.state(plug.entity_id);
       const [chipClass, chipText] = now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Offline"];
-      const shared = plug.shared_with.map((other) =>
-        `${other.name} (${this.state(other.in_service_entity_id) === STATE_ON ? "in service" : "out of service"})`);
+      const shared = inServiceFirst(plug.shared_with, this.hass.states).map((other) =>
+        `${other.name} (${isOutOfService(other, this.hass.states) ? "out of service" : "in service"})`);
       const plugName = this.name(plug.entity_id);
       return make("div", { className: "line" }, [
         make("div", { className: "what" }, [
@@ -418,9 +418,9 @@ export class SwitchPage {
   // ── Virtual switches in it, and the ones it's in ───────────────────────
   assignedSwitches() {
     const d = this.details;
-    const rows = d.virtual_switches.map((inside) => {
+    const rows = inServiceFirst(d.virtual_switches, this.hass.states).map((inside) => {
       const now = this.state(inside.entity_id);
-      const [chipClass, chipText] = this.state(inside.in_service_entity_id) === STATE_OFF ? ["off", "Out of service"]
+      const [chipClass, chipText] = isOutOfService(inside, this.hass.states) ? ["off", "Out of service"]
         : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Unavailable"];
       return make("div", { className: "line" }, [
         make("div", { className: "what" }, [make("b", {}, [this.switchLink(inside)]), make("small", { text: inside.entity_id || "" })]),

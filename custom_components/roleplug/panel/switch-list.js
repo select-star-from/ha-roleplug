@@ -12,14 +12,13 @@
  *     Nothing.
  */
 
-import { goTo, keepFocus, make } from "./page-parts.js";
+import { goTo, isOutOfService, keepFocus, make } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
 const SWITCH_PAGE = "/roleplug/switch/";
 
 const STATE_ON = "on";
-const STATE_OFF = "off";
 const STATE_UNAVAILABLE = "unavailable";
 const OUT_OF_SERVICE = "Out of service";
 const ONE_PLUG = 1;
@@ -87,8 +86,8 @@ export class SwitchList {
     } else if (this.switches.length === 0) {
       this.list.append(message("No virtual switches yet. Add one for each job, such as Porch Lights or Dehumidifier."));
     } else {
-      const inService = this.switches.filter((virtualSwitch) => !this.isOutOfService(virtualSwitch));
-      const outOfService = this.switches.filter((virtualSwitch) => this.isOutOfService(virtualSwitch));
+      const inService = this.switches.filter((virtualSwitch) => !isOutOfService(virtualSwitch, this.hass.states));
+      const outOfService = this.switches.filter((virtualSwitch) => isOutOfService(virtualSwitch, this.hass.states));
       if (inService.length) this.list.append(this.drawRows(inService, "In service"));
       if (outOfService.length) {
         this.list.append(make("h3", { className: "list-heading", text: OUT_OF_SERVICE }), this.drawRows(outOfService, OUT_OF_SERVICE));
@@ -101,7 +100,7 @@ export class SwitchList {
   }
 
   drawRow(virtualSwitch) {
-    const outOfService = this.isOutOfService(virtualSwitch);
+    const outOfService = isOutOfService(virtualSwitch, this.hass.states);
     const status = outOfService ? null : this.statusOf(virtualSwitch);
     const icon = make("ha-icon");
     icon.icon = iconOf(virtualSwitch.icon, virtualSwitch.show_as);
@@ -125,10 +124,6 @@ export class SwitchList {
     );
     // The list item goes around the button, so screen readers announce both.
     return make("div", { className: `row-item ${outOfService ? "out-of-service" : ""}`, attributes: { role: "listitem" } }, [row]);
-  }
-
-  isOutOfService(virtualSwitch) {
-    return this.hass.states[virtualSwitch.in_service_entity_id]?.state === STATE_OFF;
   }
 
   statusOf(virtualSwitch) {
