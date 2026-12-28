@@ -3,8 +3,8 @@
 WHAT THIS DOES
     Opened by Reconfigure on a virtual switch (RolePlug's page, or the device page).
     Opens on a menu showing a one-line summary of each section. Picking one
-    shows just that section, checked by setup_checks.py. Saving stores the new
-    settings in the switch's sub-entry; __init__.py then restarts the switches with them.
+    shows just that section. save_switch.py checks and saves it, the same way as
+    for the switch's page; __init__.py then restarts the switches with the new settings.
     "Show as" isn't offered: changing it would change the entity id.
 """
 
@@ -13,8 +13,8 @@ from typing import Any
 from homeassistant.config_entries import ConfigSubentry, SubentryFlowResult
 from homeassistant.helpers import entity_registry
 
-from .assign_choices import check_tree, only_existing, switches_that_fit
-from .device import current_area_of_device, move_device_to_area
+from .assign_choices import only_existing, switches_that_fit
+from .device import current_area_of_device
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
     ENTITY_PLATFORM_OF,
@@ -35,7 +35,6 @@ from .form_sections import (
 )
 from .other_virtual_switches import (
     name_of,
-    names_of_other_switches,
     running_switch_of,
     saved_switches,
     summaries_of_other_switches,
@@ -65,7 +64,8 @@ from .settings_keys import (
 )
 from .plug_power_sensors import suggested_power_sensors
 from .season_dates import month_and_day
-from .setup_checks import check_basics, check_power, check_season_answer, check_shared_plugs
+from .save_switch import NO_PROBLEMS, Problems, save_changes
+from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE, check_season_answer
 
 ONE_PLUG = 1
 """With a single plug that isn't a group, "any" and "all" mean the same thing, so the summary leaves it out."""
@@ -232,17 +232,11 @@ class EditSetupSteps:
 
     # ── The sections ──────────────────────────────────────────────────────
     async def async_step_basics(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        problems: dict[str, str] = {}
+        problems = NO_PROBLEMS
         if user_input is not None:
-            user_input[NAME] = user_input[NAME].strip()
-            problems = check_basics(
-                user_input[NAME], names_of_other_switches(self.hass, self.switch_id)
-            )
+            problems = self.save({AREA: None, ICON: None, **user_input})
             if not problems:
-                # The device page may have moved the device; only move it if the form's area changed.
-                if user_input.get(AREA) != current_area_of_device(self.hass, *self.device_address):
-                    move_device_to_area(self.hass, *self.device_address, user_input.get(AREA))
-                return self.save(user_input)
+                return self.close()
         shown_values = {
             **self.current,
             AREA: current_area_of_device(self.hass, *self.device_address),
@@ -253,37 +247,30 @@ class EditSetupSteps:
             data_schema=self.add_suggested_values_to_schema(
                 basics_section(can_choose_show_as=False), shown_values
             ),
-            errors=problems,
+            errors=problems.by_field,
         )
 
     async def async_step_plugs(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        problems: dict[str, str] = {}
+        problems = NO_PROBLEMS
         others = summaries_of_other_switches(self.hass, self.switch_id)
         me = running_switch_of(self.hass, self.switch_id)
         my_name = self.current.get(NAME, self.subentry.title)
         fix_choices: dict[str, str] = {}
-        in_tree = None
         if user_input is not None:
             chosen_fix = user_input.pop(HOW_TO_FIX_IT, None)
             user_input = {PLUGS: [], **user_input}
-            real_plugs = plugs_for_sharing(self.hass, user_input[PLUGS])
-            in_tree = check_tree(
-                self.hass, self.switch_id, my_name, user_input[PLUGS],
-                only_existing(self.hass, self.current.get(VIRTUAL_SWITCHES, [])),
-            ) if set(user_input[PLUGS]) != set(self.current.get(PLUGS, [])) else None
-            problems = (
-                {in_tree.field: in_tree.problem}
-                if in_tree
-                else check_shared_plugs(real_plugs, bool(me and me.in_service), others)
+            standing_in_the_way = switches_to_take_out_of_service(
+                plugs_for_sharing(self.hass, user_input[PLUGS]), others
             )
-            standing_in_the_way = switches_to_take_out_of_service(real_plugs, others)
-            if problems and not in_tree and chosen_fix and me:
+            problems = self.save(user_input)
+            clash = problems.by_field.get(PLUGS) == PLUG_IS_IN_SERVICE_ELSEWHERE
+            if clash and chosen_fix and me:
                 # The user picked how to fix the clash: apply it, then save the plugs as chosen.
                 self.apply_fix(chosen_fix, me, standing_in_the_way)
-                problems = {}
+                problems = self.save(user_input)
             if not problems:
-                return self.save(user_input)
-            if standing_in_the_way and not in_tree:
+                return self.close()
+            if clash:
                 fix_choices = {
                     TAKE_THIS_SWITCH_OUT: TAKE_OUT_OF_SERVICE_LABEL.format(names=my_name),
                     TAKE_THE_OTHER_SWITCHES_OUT: TAKE_OUT_OF_SERVICE_LABEL.format(
@@ -297,35 +284,32 @@ class EditSetupSteps:
         return self.async_show_form(
             step_id="plugs",
             data_schema=self.add_suggested_values_to_schema(fields, shown_values),
-            errors=problems,
+            errors=problems.by_field,
             description_placeholders={
                 **blocker_placeholders(
                     plugs_for_sharing(self.hass, shown_values.get(PLUGS, [])), others, shown_values.get(NAME, self.subentry.title)
                 ),
-                **(in_tree.words if in_tree else {}),
+                **problems.words,
             },
         )
 
     async def async_step_virtual_switches(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Only switches that fit are offered: a form can't gray one out and say why."""
-        problems: dict[str, str] = {}
-        in_tree = None
+        problems = NO_PROBLEMS
         name = self.current.get(NAME, self.subentry.title)
         assigned = only_existing(self.hass, self.current.get(VIRTUAL_SWITCHES, []))
         if user_input is not None:
-            chosen = only_existing(self.hass, user_input.get(VIRTUAL_SWITCHES, []))
-            in_tree = check_tree(self.hass, self.switch_id, name, self.current.get(PLUGS, []), chosen)
-            if in_tree is None:
-                return self.save({VIRTUAL_SWITCHES: chosen})
-            problems = {VIRTUAL_SWITCHES: in_tree.problem}
-            assigned = chosen
+            assigned = only_existing(self.hass, user_input.get(VIRTUAL_SWITCHES, []))
+            problems = self.save({VIRTUAL_SWITCHES: assigned})
+            if not problems:
+                return self.close()
         saved = only_existing(self.hass, self.current.get(VIRTUAL_SWITCHES, []))
         choices = switches_that_fit(self.hass, self.switch_id, self.current.get(PLUGS, []), saved)
         return self.async_show_form(
             step_id="virtual_switches",
             data_schema=self.add_suggested_values_to_schema(virtual_switches_section(choices), {VIRTUAL_SWITCHES: assigned}),
-            errors=problems,
-            description_placeholders={"name": name, "plug": "", "other": "", **(in_tree.words if in_tree else {})},
+            errors=problems.by_field,
+            description_placeholders={"name": name, "plug": "", "other": "", **problems.words},
         )
 
     def apply_fix(self, chosen_fix: str, me, standing_in_the_way: list[OtherSwitch]) -> None:
@@ -341,25 +325,24 @@ class EditSetupSteps:
     async def async_step_power(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        problems: dict[str, str] = {}
+        problems = NO_PROBLEMS
         if user_input is not None:
-            problems = check_power(
-                user_input[TRACK_RUNNING], user_input[TRACK_ENERGY], user_input.get(POWER_SENSORS)
-            )
+            problems = self.save({POWER_SENSORS: None, **user_input})
             if not problems:
-                return self.save(user_input)
+                return self.close()
         shown_values = {**suggested_power_sensors(self.hass, self.current[PLUGS]), **self.current, **(user_input or {})}
         return self.async_show_form(
             step_id="power",
             data_schema=self.add_suggested_values_to_schema(power_section(), shown_values),
-            errors=problems,
+            errors=problems.by_field,
         )
 
     async def async_step_schedule_switch(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         if user_input is not None:
-            return self.save(user_input)
+            self.save(user_input)  # an on/off has nothing to check
+            return self.close()
         return self.async_show_form(
             step_id="schedule_switch",
             data_schema=self.add_suggested_values_to_schema(schedule_switch_section(), self.current),
@@ -371,19 +354,17 @@ class EditSetupSteps:
 
     async def async_step_season(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """In service by date. The date pickers give a year too; only the month and day are kept."""
-        problems: dict[str, str] = {}
+        problems = NO_PROBLEMS
         current = self.current
         if user_input is not None:
             by_date = user_input[IN_SERVICE_BY_DATE]
             starts = user_input.get(IN_SERVICE_FROM, "")[YEAR_AND_DASH:] if by_date else ""
             ends = user_input.get(IN_SERVICE_UNTIL, "")[YEAR_AND_DASH:] if by_date else ""
-            problems = check_season_answer(by_date, starts, ends)
+            problems = Problems(check_season_answer(by_date, starts, ends)) or self.save(
+                {IN_SERVICE_FROM: starts, IN_SERVICE_UNTIL: ends}
+            )
             if not problems:
-                new_settings = {key: value for key, value in current.items() if key not in (IN_SERVICE_FROM, IN_SERVICE_UNTIL)}
-                new_settings.update({key: day for key, day in ((IN_SERVICE_FROM, starts), (IN_SERVICE_UNTIL, ends)) if day})
-                return self.async_update_and_abort(
-                    self._get_entry(), self.subentry, title=new_settings[NAME], data=new_settings
-                )
+                return self.close()
         shown = {IN_SERVICE_BY_DATE: bool(current.get(IN_SERVICE_FROM) or current.get(IN_SERVICE_UNTIL))}
         for key in (IN_SERVICE_FROM, IN_SERVICE_UNTIL):
             if current.get(key):
@@ -392,7 +373,7 @@ class EditSetupSteps:
             step_id="season",
             data_schema=self.add_suggested_values_to_schema(season_section(), {**shown, **(user_input or {})}),
             description_placeholders={"name": current.get(NAME, self.subentry.title)},
-            errors=problems,
+            errors=problems.by_field,
         )
 
     def schedule_entity_id(self) -> str:
@@ -424,7 +405,7 @@ class EditSetupSteps:
                     running.set_in_service(False)
                 elif running and switch.switch_id == chosen:
                     running.put_in_service()
-            return self.save({})
+            return self.close()
 
         choices = {switch.switch_id: switch.name for switch in everyone}
         choices[NONE_IN_SERVICE] = NONE_IN_SERVICE_LABEL
@@ -438,25 +419,12 @@ class EditSetupSteps:
             description_placeholders={"switches": self.shared_plugs_summary()},
         )
 
-    def save(self, changed: dict[str, Any]) -> SubentryFlowResult:
-        """Keep every other setting; replace only this section's. The name is also the title
-        shown on RolePlug's page. Saving nothing new restarts nothing.
+    def save(self, changes: dict[str, Any]) -> Problems:
+        """Save one section, keeping every other setting; answers the problems.
+        An optional field left empty is missing from the form's answer, so each section
+        gives None for its own, which clears it."""
+        return save_changes(self.hass, self.subentry, changes)
 
-        An optional field left empty is missing from the form's answer (or, for a list, empty),
-        so clear it explicitly (e.g. removing every power sensor, or the area)."""
-        new_settings = {**self.current, **changed}
-        for optional_key in (AREA, ICON, POWER_SENSORS):
-            if optional_key in self.section_fields(changed) and not changed.get(optional_key):
-                new_settings.pop(optional_key, None)
-        return self.async_update_and_abort(
-            self._get_entry(), self.subentry, title=new_settings[NAME], data=new_settings
-        )
-
-    @staticmethod
-    def section_fields(changed: dict[str, Any]) -> set[str]:
-        """Which optional fields belong to the section that was just saved."""
-        if NAME in changed:
-            return {AREA, ICON}
-        if TRACK_RUNNING in changed:
-            return {POWER_SENSORS}
-        return set()
+    def close(self) -> SubentryFlowResult:
+        """Everything is saved already: this only closes the form, with Home Assistant's own message."""
+        return self.async_update_and_abort(self._get_entry(), self.subentry)

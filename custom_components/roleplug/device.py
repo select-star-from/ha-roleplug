@@ -3,7 +3,7 @@
 WHAT THIS DOES
     describe_device: the device card (name, maker, model) every entity points at,
     so they all appear together on one device page.
-    put_device_in_area: applies the area chosen in the form.
+    move_device_to_area: applies the area chosen for the switch, or none.
     VirtualSwitchEntity: the base every entity on the device builds on. It gives
     each one its unique id and device, and refreshes it when the switch changes.
     TheSwitchItself: adds what the on/off entity itself has: the device's name and its icon.
@@ -60,11 +60,11 @@ def current_area_of_device(hass: HomeAssistant, roleplug_entry_id: str, switch_i
 def move_device_to_area(
     hass: HomeAssistant, roleplug_entry_id: str, switch_id: str, area_id: str | None
 ) -> None:
-    """Put the device in the given area, if that area exists."""
+    """Put the device in the given area, if that area exists. None: in no area."""
     device = find_device(hass, roleplug_entry_id, switch_id)
-    if device is None or not area_id:
+    if device is None:
         return
-    if area_registry.async_get(hass).async_get_area(area_id) is None:
+    if area_id and area_registry.async_get(hass).async_get_area(area_id) is None:
         return
     device_registry.async_get(hass).async_update_device(device.id, area_id=area_id)
 
@@ -73,7 +73,7 @@ def put_new_device_in_area(hass: HomeAssistant, virtual_switch: VirtualSwitch) -
     """Give a device with no area yet the area chosen in the form.
 
     A device that already has an area keeps it: if it was moved on the device
-    page, that move wins. The Edit form moves it directly when its area changes.
+    page, that move wins. Changing the area later moves it directly (save_switch.py).
     """
     where = (virtual_switch.roleplug_entry_id, virtual_switch.switch_id)
     if current_area_of_device(hass, *where) is None:
