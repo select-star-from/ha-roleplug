@@ -10,14 +10,10 @@ promised; it's a list to choose from.
 - **0.3.1:** links to the Marketplace entry and the integration's settings in the RolePlug title
   bar.
 
-## Built, not released yet
-
-- **Energy and Running** count only while the switch is in service.
-- **Sees inside Home Assistant groups:** RolePlug works out the real plugs behind a group and
-  switches each one once, all at the same time. On or off and "only one in service" use the real
-  plugs too. Loops do no harm, and the switch's page mentions them. If a group is edited so that
-  two switches in service share a plug, both pages warn. Groups the devices know themselves, such
-  as Zigbee groups, still get one command. Groups that don't say what's in them count as one plug.
+- **0.4.0:** Energy and Running count only while the switch is in service. RolePlug sees inside
+  Home Assistant groups: each real plug is switched once, all at the same time, loops do no harm,
+  and "only one in service" looks inside groups too. Groups the devices know themselves, such as
+  Zigbee groups, still get one command. Groups that don't say what's in them count as one plug.
 
 ## Next
 
