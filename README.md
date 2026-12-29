@@ -246,9 +246,11 @@ Only the name and what the switch controls are needed to create it. The rest can
 
 ## When a plug stays offline
 
-A plug that has been offline for 24 hours shows up in Home Assistant under **Settings > Repairs**. You can
-change the time for each virtual switch, or turn it off: 1 hour for the sump pump, never for the plug you keep
-borrowing.
+**RolePlug puts a notice in Home Assistant's Repairs. If you need an urgent warning, make your own automation**
+([example below](#get-an-urgent-warning)).
+
+The notice appears under **Settings > Repairs** once a plug has been offline for 24 hours. For each virtual
+switch you can change that to 1 or 8 hours, or to never, for the plug you keep borrowing.
 
 - **Only what's in use:** plugs of a virtual switch that's out of service are left out, so a box of Christmas
   plugs in July is fine.
@@ -258,8 +260,10 @@ borrowing.
   out of service and is back in.
 - **After Home Assistant restarts,** the time starts again.
 
-It isn't sent to your phone. For something that can't wait, make an automation with the *Plug offline*
-sensor. Every virtual switch with plugs has one. It turns on as soon as one of its plugs is offline, whatever
+### Get an urgent warning
+
+A notice in Repairs waits until you look there; it isn't sent to your phone. For something that can't wait,
+make an automation with the *Plug offline* sensor. Every virtual switch with plugs has one. It turns on as soon as one of its plugs is offline, whatever
 time you chose for the warning, and stays off while the switch is out of service. Its attribute
 `plugs_offline` says which plugs.
 

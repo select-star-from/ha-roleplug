@@ -164,7 +164,7 @@
         },
         "offline": {
           "title": "Offline plugs",
-          "description": "Shows a warning in Home Assistant under Settings > Repairs when a plug assigned to {name} has been offline for this long. It goes away when the plug is back, or when {name} goes out of service.\n\n- **24 hours** suits most things: short dropouts pass unnoticed.\n- **1 hour** suits something that must keep working, such as a sump pump.\n- **Never** suits a plug you unplug often.\n\nIt isn't sent to your phone. For that, use {name}'s *Plug offline* sensor in an automation: it turns on right away, whatever you choose here. Virtual switches assigned to {name} have their own setting.",
+          "description": "Shows a warning in Home Assistant under Settings > Repairs when a plug assigned to {name} has been offline for this long. It goes away when the plug is back, or when {name} goes out of service.\n\n- **24 hours** suits most things: short dropouts pass unnoticed.\n- **1 or 8 hours** suits something you'd miss sooner, such as a freezer.\n- **Never** suits a plug you unplug often.\n\n**Need an urgent warning?** This one isn't sent to your phone. Make an automation with {name}'s *Plug offline* sensor, which turns on right away, whatever you choose here. Virtual switches assigned to {name} have their own setting.",
           "data": {
             "warn_offline_after": "Warn after"
           }
