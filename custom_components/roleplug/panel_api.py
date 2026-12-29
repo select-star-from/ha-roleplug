@@ -29,6 +29,8 @@ WHAT THIS DOES
     "roleplug/change_entity_ids": change them all to the chosen one and its endings.
     "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py), and
         whether Node-RED is set up.
+    "roleplug/energy_counted_twice": what the Energy dashboard counts twice, and what to do
+        about it (energy_dashboard.py). On its own, so that the pages still work without it.
     "roleplug/set_assignable": whether a plug is offered when choosing plugs (plug_choices.py).
     Admins only, like the page itself.
 READS
@@ -65,6 +67,7 @@ from .device_contents import (
     THE_SWITCH,
     platform_of_the_switch,
 )
+from .energy_dashboard import energy_counted_twice
 from .group_members import is_group, plugs_for_sharing, virtual_switch_behind
 from .group_power import power_from_switches
 from .matching_entity_ids import (
@@ -156,6 +159,7 @@ CHANGE_ENTITY_IDS = f"{DOMAIN}/change_entity_ids"
 DELETE_SWITCH = f"{DOMAIN}/delete_switch"
 TEXTS = f"{DOMAIN}/texts"
 LIST_PLUGS = f"{DOMAIN}/plugs"
+ENERGY_COUNTED_TWICE = f"{DOMAIN}/energy_counted_twice"
 SET_ASSIGNABLE = f"{DOMAIN}/set_assignable"
 
 NEW_SWITCH_SETTINGS = vol.Schema(
@@ -205,7 +209,7 @@ CHANGED_SETTINGS = vol.Schema(
 def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
-        list_switches, switch_details, add_choices, assign_choices_now, dates_change, plug_power_sensors, suggest_when_running, add_switch, update_switch, delete_switch, texts,
+        list_switches, switch_details, add_choices, assign_choices_now, dates_change, counted_twice_now, plug_power_sensors, suggest_when_running, add_switch, update_switch, delete_switch, texts,
         list_plugs, set_assignable, entity_id_changes, change_the_entity_ids,
     ):
         websocket_api.async_register_command(hass, command)
@@ -623,6 +627,16 @@ async def set_assignable(
 ) -> None:
     await plug_choices(hass).set_assignable(message["entity_id"], message["assignable"])
     connection.send_result(message["id"], {"saved": True})
+
+
+# ── The Energy dashboard ──────────────────────────────────────────────────
+@websocket_api.websocket_command({vol.Required("type"): ENERGY_COUNTED_TWICE})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def counted_twice_now(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    connection.send_result(message["id"], {"counted_twice": await energy_counted_twice(hass)})
 
 
 # ── Deleting a switch from its page ───────────────────────────────────────

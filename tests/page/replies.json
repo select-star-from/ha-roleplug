@@ -210,6 +210,9 @@
         }
       ]
     },
+    "energy counted twice": {
+      "counted_twice": []
+    },
     "plugs tab": {
       "plugs": [
         {

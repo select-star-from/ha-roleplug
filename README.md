@@ -254,6 +254,11 @@ Some electricity can be in two totals, so tell the dashboard which one includes 
   switches it's in, or the same energy is counted twice.
 - **The plug's own energy sensor:** add either that or the virtual switch's, not both.
 
+RolePlug checks this for you. If the dashboard counts something twice, the list of virtual switches says
+"energy counted twice", and the switch's page says with what and how to fix it. Switches that only share
+a plug are fine: one is in service at a time, so they never count at the same moment. It can't tell for a
+sensor of a whole power strip, or for helpers you made from a plug's sensor.
+
 While Christmas is out of service and Tree isn't, only Tree counts, so for that time Tree can show more
 than the Christmas it's part of.
 

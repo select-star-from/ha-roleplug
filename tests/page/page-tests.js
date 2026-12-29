@@ -160,6 +160,29 @@ test("changing the dates says what happens to energy this season, before saving"
   await expect(page.getByRole("status")).toHaveText("This also removes Energy this season, now at 0.0 kWh. The energy total stays.");
 });
 
+const COUNTED_TWICE = { "roleplug/energy_counted_twice": { counted_twice: [
+  { way_out: "set_upstream", first: "Pump", second: "Garden", switch_ids: ["id_of_Pump", "id_of_Garden"] },
+  { way_out: "plugs_own", first: "Pump", second: "Plug A energy", switch_ids: ["id_of_Pump"] },
+] } };
+
+test("energy counted twice: the list says so, and the switch's page how to fix it", async ({ page }) => {
+  await openPage(page, "", { answering: COUNTED_TWICE });
+  await expect(page.getByText(/energy counted twice/)).toHaveCount(2);
+  await openPage(page, GARDEN_PAGE, { answering: COUNTED_TWICE });
+  await expect(page.getByText("The Energy dashboard counts Pump twice: on its own and as part of Garden. In the Energy settings, set Pump's Upstream device to Garden.")).toBeVisible();
+  await expect(page.getByText(/the plug's own sensor/)).toHaveCount(0); // that one is about Pump
+  await openPage(page, PUMP_PAGE, { answering: COUNTED_TWICE });
+  await expect(page.getByText("The Energy dashboard counts both Pump and Plug A energy, the plug's own sensor for the same energy. Remove one of them there.")).toBeVisible();
+  await press(page, "Open Energy settings");
+  await expect(page).toHaveURL(/\/config\/energy$/);
+});
+
+test("the pages work without an answer about the Energy dashboard", async ({ page }) => {
+  await openPage(page, "", { failing: "roleplug/energy_counted_twice" });
+  await expect(page.locator(".row-item")).toHaveCount(3);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("changing a group's setup saves at once and keeps its energy total", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
   await press(page, "Change Counts as on");

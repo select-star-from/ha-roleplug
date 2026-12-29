@@ -117,6 +117,8 @@ custom_components/roleplug/
   look_inside.py             the real plugs behind groups, each once, whatever loops there are  (pure)
   group_members.py           what's inside a Home Assistant or hardware group; the plugs that count as shared
   real_plugs.py              the real plugs a switch controls now, and the way to each; whether a plug leads back to it
+  counted_twice.py           which devices in the Energy dashboard count the same energy          (pure)
+  energy_dashboard.py        what the Energy dashboard has in it from RolePlug, and what each counts
   group_power.py             the power of the switches in a switch, and who counts the same energy
   switch_tree.py             virtual switches in virtual switches: loops, repeated plugs, chains (pure)
   matching_entity_ids.py     a switch's entity ids: ones that match its name, or that the user typed
@@ -169,6 +171,7 @@ tests/
   test_running_suggestion.py  made-up appliances, no Home Assistant needed
   test_power_history.py      the suggestion, from readings Home Assistant's recorder has kept
   test_season_energy.py      Energy this season: the rule, and end to end
+  test_energy_dashboard.py   what the Energy dashboard counts twice: the rule, and end to end
   test_group_energy.py       end to end: power and energy of a virtual switch with switches in it
   test_groups_as_plugs.py    end to end: Home Assistant groups as plugs, loops, shared plugs in groups
   test_save_switch.py        saving a change: the same through the page and the Edit setup form

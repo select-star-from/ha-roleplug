@@ -31,7 +31,7 @@
 import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
 import {
-  NODE_RED_NOTE, byName, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, make, makeIcon,
+  NODE_RED_NOTE, byName, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, loadCountedTwice, make, makeIcon,
   problemBox, whatFailed,
 } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
@@ -59,6 +59,13 @@ const UPDATE_SWITCH = "roleplug/update_switch";
 const DELETE_SWITCH = "roleplug/delete_switch";
 const LIST_PAGE = "/roleplug";
 const SWITCH_PAGE = "/roleplug/switch/";
+const ENERGY_SETTINGS = "/config/energy";
+// By what to do about it (counted_twice.py). The first is the smaller of the two.
+const COUNTED_TWICE = {
+  set_upstream: (first, second) => `The Energy dashboard counts ${first} twice: on its own and as part of ${second}. In the Energy settings, set ${first}'s Upstream device to ${second}.`,
+  remove_one: (first, second) => `${first} and ${second} count some of the same energy in the Energy dashboard. Remove one of them there.`,
+  plugs_own: (first, second) => `The Energy dashboard counts both ${first} and ${second}, the plug's own sensor for the same energy. Remove one of them there.`,
+};
 const DEVICE_PAGE = "/config/devices/device/";
 const STATE_ON = "on";
 const STATE_OFF = "off";
@@ -88,11 +95,16 @@ export class SwitchPage {
     this.helpOpen = null;
     this.editor = null;
     this.watched = [];
+    this.countedTwice = []; // in the Energy dashboard, this switch and another
     this.element = make("div", {}, [make("p", { className: "hint", text: "Loading…" })]);
     this.load();
   }
 
   async load() {
+    loadCountedTwice(this.hass).then((found) => {
+      this.countedTwice = found.filter((each) => each.switch_ids.includes(this.switchId));
+      if (this.countedTwice.length && this.details && !this.editor) this.draw();
+    });
     try {
       [this.details, this.texts] = await Promise.all([
         this.hass.callWS({ type: SWITCH_DETAILS, switch_id: this.switchId }),
@@ -621,7 +633,15 @@ export class SwitchPage {
       const [year, ...day] = countedFrom.split("-");
       tiles.push(tile("Energy this season", reading(season), `From ${showDay(day.join("-"))}, ${year}`));
     }
-    return this.section("Power", [make("div", { className: "tiles" }, tiles)]);
+    return this.section("Power", [make("div", { className: "tiles" }, tiles), this.countedTwiceNote()].filter(Boolean));
+  }
+
+  countedTwiceNote() {
+    if (!this.countedTwice.length) return null;
+    return make("div", { className: "note counted-twice" }, [
+      make("div", {}, this.countedTwice.map(({ way_out: wayOut, first, second }) => make("p", { text: COUNTED_TWICE[wayOut](first, second) }))),
+      make("button", { className: "plain", text: "Open Energy settings", attributes: { type: "button" }, on: { click: () => goTo(ENERGY_SETTINGS) } }),
+    ]);
   }
 
   // Never a plain "No" when the switch is put away, or when there is no power reading to go by.

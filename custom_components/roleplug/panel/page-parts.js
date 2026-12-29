@@ -89,6 +89,15 @@ export function iconLink(iconName, label, address) {
 
 // "Couldn't save Pump: Connection lost." couldnt: what failed, without the period.
 // Home Assistant's errors have a message, except when the connection drops: then it's one level down.
+// What the Energy dashboard counts twice (energy_dashboard.py). A bonus: without an answer, the page works as usual.
+export async function loadCountedTwice(hass) {
+  try {
+    return (await hass.callWS({ type: "roleplug/energy_counted_twice" })).counted_twice;
+  } catch {
+    return [];
+  }
+}
+
 export function whatFailed(couldnt, error) {
   const reason = error.message || (error.error && error.error.message) || "Home Assistant didn't say why";
   return `${couldnt}: ${reason.replace(/\.$/, "")}.`;
@@ -390,6 +399,8 @@ export const STYLE = `
   .note { display: flex; align-items: center; gap: var(--ha-space-3); background: var(--roleplug-warning-tint);
           border-radius: var(--ha-border-radius-md); padding: var(--ha-space-2) var(--ha-space-2) var(--ha-space-2) var(--ha-space-4); margin: 0 0 var(--ha-space-4); }
   .note span { flex: 1; }
+  .note.counted-twice { flex-direction: column; align-items: flex-start; margin-top: var(--ha-space-3); }
+  .counted-twice p { margin: 0 0 var(--ha-space-2); }
   .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; }
   .page-columns .column { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: var(--ha-space-4); }
   .section { padding: var(--ha-space-4); }
