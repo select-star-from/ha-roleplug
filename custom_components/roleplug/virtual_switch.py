@@ -23,12 +23,15 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_call_later
 
-from .group_members import plugs_for_sharing
+from .device_contents import entities_this_switch_needs
+from .group_members import is_group, plugs_for_sharing
+from .group_power import power_sensors_to_read
 from .loop_guard import first_time_round
 from .other_virtual_switches import (
     entity_ids_of_switches,
     other_switches,
     running_switch_of,
+    running_switches,
     summaries_of_other_switches,
 )
 from .plug_commands import send_plug_commands
@@ -61,7 +64,12 @@ from .settings_keys import (
     VIRTUAL_SWITCHES,
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
-from .switch_state import SwitchState, plugs_that_can_be_switched, work_out_switch_state
+from .switch_state import (
+    SwitchState,
+    plugs_on_and_off,
+    plugs_that_can_be_switched,
+    work_out_switch_state,
+)
 
 
 def read_clock() -> float:
@@ -95,8 +103,10 @@ class VirtualSwitch:
         self.uses_power: bool = bool(self.settings[TRACK_RUNNING] or self.settings[TRACK_ENERGY])
         """Running and Energy both follow the power sensors."""
         self.power_sensors: list[str] = list(self.settings.get(POWER_SENSORS) or [])
-        self.sensor_watts: dict[str, float | None] = dict.fromkeys(self.power_sensors)
-        """Each power sensor's latest reading; None while it has none."""
+        """The ones chosen for this switch."""
+        self.sensor_watts: dict[str, float | None] = {}
+        """Each power sensor's latest reading; None while it has none. Those of the switches in it too."""
+        self._stop_following_power: Callable[[], None] | None = None
         self.watts: float | None = None
         """All the power sensors added together (power_monitoring.add_up_watts)."""
         self.running_rule = RunningRule(
@@ -114,6 +124,11 @@ class VirtualSwitch:
         time, as a switch's entity id can be changed by hand."""
         return [*self.plugs, *entity_ids_of_switches(self.hass, self.virtual_switches)]
 
+    @property
+    def entities_needed(self) -> dict[str, str]:
+        """{entity key: platform}: what its device should hold (device_contents.py)."""
+        return entities_this_switch_needs(self.settings, any(is_group(self.hass, plug) for plug in self.plugs))
+
     # ── What the entities show ────────────────────────────────────────────
     @property
     def state(self) -> SwitchState:
@@ -121,6 +136,11 @@ class VirtualSwitch:
         return work_out_switch_state(
             self.plug_states, self.settings[SHOWS_ON_WHEN], self.in_service
         )
+
+    @property
+    def plugs_on_and_off(self) -> tuple[list[str], list[str]]:
+        """Its real plugs that are on, and those that are off."""
+        return plugs_on_and_off(self.plug_states, self.in_service)
 
     @property
     def automatic_schedule_on(self) -> bool:
@@ -136,21 +156,13 @@ class VirtualSwitch:
     def start(self) -> Callable[[], None]:
         """Read every plug and power sensor now, then follow them. Returns a stop function."""
         self._find_and_read_plugs()
-
-        stop_following_power: Callable[[], None] | None = None
-        if self.uses_power and self.power_sensors:
-            for sensor in self.power_sensors:
-                self.sensor_watts[sensor] = read_watts(read_state_now(self.hass, sensor))
-            self._power_total_changed()
-            stop_following_power = follow_state_changes(
-                self.hass, self.power_sensors, self._power_changed
-            )
+        self.find_power_sensors()
 
         def stop() -> None:
             if self._stop_following_plugs:
                 self._stop_following_plugs()
-            if stop_following_power:
-                stop_following_power()
+            if self._stop_following_power:
+                self._stop_following_power()
             self._stop_running_recheck()
 
         return stop
@@ -159,6 +171,7 @@ class VirtualSwitch:
     @callback
     def _plug_changed(self, _entity_id: str, _new_state: str | None) -> None:
         self._find_and_read_plugs()
+        self.find_power_sensors()  # a group may have been edited
         self.refresh_entities()
 
     def _find_and_read_plugs(self) -> None:
@@ -174,6 +187,20 @@ class VirtualSwitch:
         self._followed = to_follow
         self._stop_following_plugs = follow_state_changes(self.hass, list(to_follow), self._plug_changed)
         saved_schedules(self.hass).work_out_again()  # a group may hold other virtual switches now
+
+    def find_power_sensors(self) -> None:
+        """Its own, and those of the switches in it while they're in service (group_power.py).
+        Looked up again when something in it may have changed."""
+        if not self.uses_power:
+            return
+        sensors = power_sensors_to_read(self.hass, self.switch_id, self.power_sensors, self.assigned)
+        if self._stop_following_power:
+            if set(sensors) == set(self.sensor_watts):
+                return
+            self._stop_following_power()
+        self.sensor_watts = {sensor: read_watts(read_state_now(self.hass, sensor)) for sensor in sensors}
+        self._stop_following_power = follow_state_changes(self.hass, sensors, self._power_changed)
+        self._power_total_changed()
 
     @callback
     def _power_changed(self, sensor: str, new_state: str | None) -> None:
@@ -257,6 +284,9 @@ class VirtualSwitch:
     def _change_in_service(self, in_service: bool) -> None:
         self.in_service = in_service
         self._update_running_and_energy()
+        # A group it's in counts its power only while it's in service.
+        for other in running_switches(self.hass).values():
+            other.find_power_sensors()
         self.refresh_entities()
 
     def put_in_service(self) -> None:

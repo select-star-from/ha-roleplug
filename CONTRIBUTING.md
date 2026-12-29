@@ -113,6 +113,7 @@ custom_components/roleplug/
   look_inside.py             the real plugs behind groups, each once, whatever loops there are  (pure)
   group_members.py           what's inside a Home Assistant or hardware group; the plugs that count as shared
   real_plugs.py              the real plugs a switch controls now; whether a plug leads back to it
+  group_power.py             the power of the switches in a switch, and who counts the same energy
   switch_tree.py             virtual switches in virtual switches: loops, repeated plugs, chains (pure)
   matching_entity_ids.py     a switch's entity ids: ones that match its name, or that the user typed
   assign_choices.py          which virtual switches and plugs can be assigned, and why not
@@ -132,7 +133,7 @@ custom_components/roleplug/
   ENTITIES
   switch.py*                 the switch, In service, Automatic schedule
   light.py*                  the switch when shown as a light
-  binary_sensor.py*          Running
+  binary_sensor.py*          Running, Partly on
   sensor.py*                 Power, Energy
   diagnostics.py*            "Download diagnostics": settings and plug states, for debugging
 
@@ -154,8 +155,10 @@ tests/
   test_look_inside.py  test_loop_guard.py                    logic, no Home Assistant needed
   test_switch_tree.py                                        logic, no Home Assistant needed
   test_switches_in_switches.py  end to end: virtual switches assigned to a virtual switch
+  test_partly_on.py          end to end: some plugs on and some off, and turning the rest on
   test_group_pausing.py                                      logic, no Home Assistant needed
   test_pausing_groups.py     end to end: pausing a virtual switch with switches in it
+  test_group_energy.py       end to end: power and energy of a virtual switch with switches in it
   test_groups_as_plugs.py    end to end: Home Assistant groups as plugs, loops, shared plugs in groups
   test_save_switch.py        saving a change: the same through the page and the Edit setup form
   test_shared_plugs.py       end to end: one in service at a time, by every route
