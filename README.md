@@ -89,6 +89,9 @@ conditions:
     state: false
 ```
 
+Turning off a whole area or device turns off the virtual switch, but leaves its In service and
+Automatic schedule as they are.
+
 **In service by date.** A switch can follow dates every year: a first day, a last day, or both,
 such as December 1 to January 6. On the first day it goes in service (any switch sharing its
 plugs goes out of service); the day after the last day it goes out. Only those days act, so In
@@ -184,7 +187,7 @@ Only the name and what the switch controls are needed to create it. The rest can
 | Counts as on | With several plugs: when any plug is on (the default), or only when every plug is on. Offline plugs are left out. |
 | Running | Shows when an appliance is really working: when it draws more than a number of watts for a number of seconds. It starts at 20 W for 5 seconds. Pick a number of watts between what it draws idle and working. |
 | Energy use | Adds a running total in kWh, for the Energy dashboard. |
-| Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. |
+| Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. On a power strip, check that it chose the right outlet's. |
 | Automatic schedule switch | Adds the switch your automations can check before they run. |
 | In service by date | A first day, a last day, or both, every year. |
 

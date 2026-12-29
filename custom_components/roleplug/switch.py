@@ -4,13 +4,14 @@
 WHAT THIS DOES
     Declares the entities; the decisions are made in switch_state.py and
     virtual_switch.py.
-    "In service" and "Automatic schedule" remember their last state across restarts.
+    "In service" and "Automatic schedule" remember their last state across restarts. Both are
+    settings to Home Assistant (config), so "turn off everything in the living room" leaves them alone.
 """
 
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -125,6 +126,8 @@ class InServiceSwitch(RememberedSwitch):
     """Off: the virtual switch shows unavailable but still exists, so nothing that uses it breaks.
     Turning it on is refused while another switch sharing a plug is in service (virtual_switch.py)."""
 
+    _attr_entity_category = EntityCategory.CONFIG
+
     def __init__(self, virtual_switch: VirtualSwitch) -> None:
         super().__init__(virtual_switch, IN_SERVICE)
 
@@ -144,6 +147,8 @@ class InServiceSwitch(RememberedSwitch):
 class AutomaticScheduleSwitch(RememberedSwitch):
     """Schedules (automations, scripts, Node-RED flows) check this before switching. Off pauses them
     without editing them. Those of the switches in it go along (virtual_switch.py)."""
+
+    _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, virtual_switch: VirtualSwitch) -> None:
         super().__init__(virtual_switch, AUTOMATIC_SCHEDULE)
