@@ -110,13 +110,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
-    """Stop every virtual switch (RolePlug removed, disabled, or about to restart after a change)."""
-    remove_panel(hass)
+    """Stop every virtual switch (RolePlug removed, disabled, or about to restart after a change).
+    The page stays during a restart: without it, Home Assistant sends whoever is looking at it
+    to their dashboard."""
+    if entry.disabled_by:
+        remove_panel(hass)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: RolePlugEntry) -> None:
-    """RolePlug was deleted: delete its own files too."""
+    """RolePlug was deleted: take away its page, and delete its own files too."""
+    remove_panel(hass)
     await plug_choices(hass).forget()
     await changes_made(hass).forget()
     await saved_schedules(hass).forget()
