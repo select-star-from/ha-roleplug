@@ -107,8 +107,11 @@ ON_WHEN_ALL_ARE_ON = " (on when all are on)"
 ON_WHEN_ANY_IS_ON = " (on when any is on)"
 NO_SENSOR_YET = "no sensor yet"
 SENSORS_OF_THE_SWITCHES = "the assigned virtual switches"
-ALREADY_COUNTED = "\n\nAlready counted in {others}. Add either {name} or its switches to the Energy dashboard, not both."
-ALSO_COUNTED = "\n\nAlso counted in {others}. Add only one of them to the Energy dashboard."
+ALREADY_COUNTED = "\n\nAlready counted in {others}. If you add both to the Energy dashboard, set *Upstream device* there to {name} for its switches."
+ALSO_COUNTED = "\n\nAlso counted in {others}. If you add both to the Energy dashboard, set {name}'s *Upstream device* there to {upstream}."
+ONE_OF_THEM = "one of them"
+"""The Energy dashboard takes only one upstream device."""
+ONE_GROUP = 1
 """The page says the same (add-switch.js)."""
 SENSOR_SEPARATOR = ", "
 POWER_OFF = "off"
@@ -360,7 +363,7 @@ class EditSetupSteps:
         counted = power_from_switches(self.hass, self.switch_id, plugs, virtual_switches)
         name = self.current.get(NAME, self.subentry.title)
         return "".join(
-            text.format(others=NAMES_SEPARATOR.join(names), name=name)
+            text.format(others=NAMES_SEPARATOR.join(names), name=name, upstream=names[0] if len(names) == ONE_GROUP else ONE_OF_THEM)
             for text, names in ((ALREADY_COUNTED, counted["energy_inside"]), (ALSO_COUNTED, counted["energy_above"]))
             if names
         )

@@ -28,15 +28,6 @@ promised; it's a list to choose from.
 
 ## Next
 
-### Dashboards and the Energy dashboard, in words
-- **README:** how to show a card only while its switch is in service, with a visibility condition on
-  the In service switch. That's the handle for this, so there's no need for another. It works on
-  dashboards people build themselves; automatic ones still show the switch as unavailable.
-- **Upstream device:** the Energy dashboard can take both "Christmas" and "Tree", if Tree's *Upstream
-  device* is Christmas. The notes that say "not both" should say this instead. So no second,
-  "without its switches" total is needed. Two limits to mention: a device has only one upstream device,
-  and the numbers don't line up while Christmas is out of service and Tree isn't.
-
 ### Every plug behind a switch
 On a switch's page, a card with every real plug it controls, at any depth. Only when virtual switches
 are assigned to it.

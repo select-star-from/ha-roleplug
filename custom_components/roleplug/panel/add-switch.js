@@ -591,12 +591,12 @@ export class GuidedAdd {
     };
   }
 
-  // The same electricity in two totals: only one of them belongs in the Energy dashboard.
+  // The same electricity in two totals: the Energy dashboard counts it once if it knows which is upstream, and it takes only one.
   alsoCounted() {
     const { energy_inside: inside, energy_above: above } = this.answers.fromSwitches;
     const notes = [];
-    if (inside.length) notes.push(`Already counted in ${listNames(inside)}. Add either ${this.name} or its switches to the Energy dashboard, not both.`);
-    if (above.length) notes.push(`Also counted in ${listNames(above)}. Add only one of them to the Energy dashboard.`);
+    if (inside.length) notes.push(`Already counted in ${listNames(inside)}. If you add both to the Energy dashboard, set Upstream device there to ${this.name} for its switches.`);
+    if (above.length) notes.push(`Also counted in ${listNames(above)}. If you add both to the Energy dashboard, set ${this.name}'s Upstream device there to ${above.length === 1 ? above[0] : "one of them"}.`);
     return notes.map((text) => make("p", { className: "note" }, [make("span", { text })]));
   }
 

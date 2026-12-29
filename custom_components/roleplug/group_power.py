@@ -6,7 +6,7 @@ WHAT THIS DOES
     sensors_of_switch: the ones chosen for a switch or, if none are, its plugs' own. So the
         switches in a group needn't track power themselves.
     power_from_switches: the same for a setup that isn't saved yet, and which switches count
-        the same electricity, so nobody adds both to the Energy dashboard.
+        the same electricity, so the Energy dashboard can be told (its Upstream device).
 READS
     The running switches, the saved switches, and the plugs' devices.
 WRITES

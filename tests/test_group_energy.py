@@ -249,6 +249,10 @@ async def test_the_edit_form_says_what_is_already_counted(hass: HomeAssistant):
     assert "Already counted in Tree." in form["description_placeholders"]["already_counted"]
     form = await open_section(hass, house.tree, "power")
     assert "Also counted in Christmas." in form["description_placeholders"]["already_counted"]
+    assert "set Tree's *Upstream device* there to Christmas." in form["description_placeholders"]["already_counted"]
+    await create_switch(hass, OUTDOOR, [], **{VIRTUAL_SWITCHES: [house.tree], TRACK_ENERGY: True})
+    form = await open_section(hass, house.tree, "power")
+    assert "there to one of them." in form["description_placeholders"]["already_counted"]
     form = await open_section(hass, house.porch, "power")
     assert "Tree" not in form["description_placeholders"]["already_counted"]
 
