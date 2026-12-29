@@ -7,7 +7,7 @@ to find a plug's power sensor.
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry, entity_registry
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 PLUG_MAKER = "some_plug_brand"
 """Stands in for the integration that made the plug."""
