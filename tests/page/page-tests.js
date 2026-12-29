@@ -140,6 +140,15 @@ test("a switch in a group that tracks energy says so too", async ({ page }) => {
   await expect(page.getByText("Also counted in Garden. If you add both to the Energy dashboard, set Pump's Upstream device there to Garden.")).toBeVisible();
 });
 
+test("energy this season says which day it counts from, and isn't there before the first season", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await expect(page.getByText("Energy this season")).toBeVisible();
+  await expect(page.getByText("From Jun 15, 2026")).toBeVisible();
+  await openPage(page, PUMP_PAGE, { changed: { "sensor.pump_energy_this_season": { state: "unknown", attributes: { counted_from: null } } } });
+  await expect(page.getByText("Energy used")).toBeVisible();
+  await expect(page.getByText("Energy this season")).toHaveCount(0);
+});
+
 test("changing a group's setup saves at once and keeps its energy total", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
   await press(page, "Change Counts as on");

@@ -128,6 +128,7 @@ custom_components/roleplug/
   plug_commands.py           turns plugs on or off using each plug's own type (switch, light, fan)
   season_dates.py            in service by date: which day changes what                          (pure)
   season_watch.py            in service by date: makes those changes at midnight, and after a restart
+  season_energy.py           Energy this season: when it starts from zero, and when it counts      (pure)
   power_monitoring.py        the "running" rule, and energy that carries over a plug swap           (pure)
   running_suggestion.py      suggests when something counts as running, from its past power       (pure)
   power_history.py           gets that past power from Home Assistant's recorder
@@ -139,7 +140,7 @@ custom_components/roleplug/
   switch.py*                 the switch, In service, Automatic schedule
   light.py*                  the switch when shown as a light
   binary_sensor.py*          Running, Partly on
-  sensor.py*                 Power, Energy
+  sensor.py*                 Power, Energy, Energy this season
   diagnostics.py*            "Download diagnostics": settings and plug states, for debugging
 
 scripts/
@@ -167,6 +168,7 @@ tests/
   test_switches_go_along.py  In service and Automatic schedule: a switch takes those in it along
   test_running_suggestion.py  made-up appliances, no Home Assistant needed
   test_power_history.py      the suggestion, from readings Home Assistant's recorder has kept
+  test_season_energy.py      Energy this season: the rule, and end to end
   test_group_energy.py       end to end: power and energy of a virtual switch with switches in it
   test_groups_as_plugs.py    end to end: Home Assistant groups as plugs, loops, shared plugs in groups
   test_save_switch.py        saving a change: the same through the page and the Edit setup form

@@ -9,6 +9,7 @@ WHAT THIS DOES
     missed while Home Assistant was off is caught up when it starts.
     Changing the dates forgets the last change, so the new dates act at once.
     A switch may have a first day, a last day, or both.
+    Each switch is told about the new day first, for Energy this season (season_energy.py).
 READS
     Each switch's two dates, today's local date, RolePlug's own storage file.
 WRITES
@@ -89,7 +90,7 @@ def dates_key(starts: str | None, ends: str | None) -> str:
 
 
 async def make_due_changes(hass: HomeAssistant, virtual_switches: Iterable[VirtualSwitch]) -> None:
-    """In the order of their days, so catching up after a while ends the same way as being on all along.
+    """Those whose day has come, in the order of their days, so catching up after a while ends the same way as being on all along.
     On the same day, going out comes first: a switch handing a plug over lets go before the next goes in."""
     today = dt_util.now().date()
     due = []
@@ -112,11 +113,17 @@ async def make_due_changes(hass: HomeAssistant, virtual_switches: Iterable[Virtu
         await changes_made(hass).remember(virtual_switch.switch_id, dates, change.day)
 
 
-async def follow_season_dates(hass: HomeAssistant, virtual_switches: list[VirtualSwitch]) -> Callable[[], None]:
-    """Make any change due now, then check again every midnight. Returns a stop function."""
+async def start_the_day(hass: HomeAssistant, virtual_switches: list[VirtualSwitch]) -> None:
+    for virtual_switch in virtual_switches:
+        virtual_switch.new_day(dt_util.now().date())
     await make_due_changes(hass, virtual_switches)
 
+
+async def follow_season_dates(hass: HomeAssistant, virtual_switches: list[VirtualSwitch]) -> Callable[[], None]:
+    """Make any change due now, then check again every midnight. Returns a stop function."""
+    await start_the_day(hass, virtual_switches)
+
     async def at_midnight(_now: datetime) -> None:
-        await make_due_changes(hass, virtual_switches)
+        await start_the_day(hass, virtual_switches)
 
     return async_track_time_change(hass, at_midnight, **MIDNIGHT)

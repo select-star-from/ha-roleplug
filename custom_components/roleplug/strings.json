@@ -163,7 +163,7 @@
         },
         "season": {
           "title": "In service by date",
-          "description": "A first day, a last day, or both, every year. On the first day {name} goes in service, and switches sharing its plugs go out. The day after the last day, {name} goes out of service. Virtual switches assigned to it go in and out with it. In between, In service can still be changed by hand.",
+          "description": "A first day, a last day, or both, every year. On the first day {name} goes in service, and switches sharing its plugs go out. The day after the last day, {name} goes out of service. Virtual switches assigned to it go in and out with it. In between, In service can still be changed by hand.\n\nIf {name} tracks energy, a first day also adds Energy this season, which starts from zero each year.",
           "data": {
             "in_service_by_date": "In service by date",
             "in_service_from": "First day (optional)",
@@ -224,6 +224,9 @@
       },
       "energy": {
         "name": "Energy"
+      },
+      "energy_this_season": {
+        "name": "Energy this season"
       }
     }
   },

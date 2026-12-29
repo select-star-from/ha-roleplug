@@ -16,6 +16,7 @@ from pathlib import Path
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry, device_registry
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.roleplug.panel_api import SUGGEST_RUNNING, TEXTS
 from custom_components.roleplug.settings_keys import (
@@ -47,6 +48,8 @@ PUMP, POND, GARDEN = "Pump", "Pond", "Garden"
 NEW_SWITCH = "New"
 PLUG_NAMES = {"plug_a": "Plug A", "plug_b": "Plug B", "plug_c": "Plug C"}
 PUMP_WATTS = 40
+COUNTED_FROM = "counted_from"
+RECORDED_ON = "2026-06-15"  # stands in for today, so the recording is the same every day
 # Nothing at its standard value, so a setting the page loses is noticed.
 PUMP_SETTINGS = {
     ICON: "mdi:pump",
@@ -67,7 +70,7 @@ WATERING = {
 }
 WHEN_RECORDED = {"start": 1_700_000_000, "end": 1_700_864_000}
 """Instead of the last ten days, which are others every time."""
-ATTRIBUTES_THE_PAGE_READS = ("friendly_name", "device_class", "unit_of_measurement", "plugs_on", "plugs_off")
+ATTRIBUTES_THE_PAGE_READS = ("friendly_name", "device_class", "unit_of_measurement", "plugs_on", "plugs_off", COUNTED_FROM)
 
 
 async def set_up_the_house(hass: HomeAssistant) -> dict[str, str]:
@@ -102,10 +105,11 @@ def with_names(value, names: dict[str, str]):
 
 
 def states_the_page_reads(hass: HomeAssistant) -> dict[str, dict]:
+    today = dt_util.now().date().isoformat()
     return {
         state.entity_id: {
             "state": state.state,
-            "attributes": {key: state.attributes[key] for key in ATTRIBUTES_THE_PAGE_READS if key in state.attributes},
+            "attributes": {key: RECORDED_ON if state.attributes[key] == today else state.attributes[key] for key in ATTRIBUTES_THE_PAGE_READS if key in state.attributes},
         }
         for state in sorted(hass.states.async_all(), key=lambda state: state.entity_id)
     }
