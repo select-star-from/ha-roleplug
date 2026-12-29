@@ -16,6 +16,7 @@ WRITES
 
 import time
 from collections.abc import Callable
+from datetime import datetime
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
@@ -202,7 +203,7 @@ class VirtualSwitch:
             return
 
         @callback
-        def recheck(_now) -> None:
+        def recheck(_now: datetime) -> None:
             self._stop_waiting_to_recheck_running = None
             self.refresh_entities()
 
