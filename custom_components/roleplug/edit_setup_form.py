@@ -26,6 +26,7 @@ from .form_sections import (
     basics_section,
     blocker_placeholders,
     how_to_fix_it_field,
+    offline_section,
     plugs_section,
     power_section,
     schedule_switch_section,
@@ -59,6 +60,7 @@ from .settings_keys import (
     IN_SERVICE_FROM,
     IN_SERVICE_UNTIL,
     NAME,
+    NEVER,
     PLUGS,
     POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
@@ -70,6 +72,7 @@ from .settings_keys import (
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCHES,
+    WARN_OFFLINE_AFTER,
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE, check_season_answer
 
@@ -81,7 +84,7 @@ ONE_PLUG = 1
 
 EDIT_SETUP_MENU = "reconfigure"
 """The first step, named by Home Assistant: Reconfigure opens it."""
-SECTIONS = ["basics", "plugs", "virtual_switches", "power", "schedule_switch", "season"]
+SECTIONS = ["basics", "plugs", "virtual_switches", "power", "schedule_switch", "season", "offline"]
 """Menu order. Each name is also a step below and a label in strings.json."""
 SHARED_PLUGS = "shared_plugs"
 """Extra menu section, shown only when another switch shares one of this switch's plugs."""
@@ -126,6 +129,8 @@ SEASON_SUMMARY = "{starts} to {ends}"
 SEASON_FROM_ONLY = "from {starts}"
 SEASON_UNTIL_ONLY = "until {ends}"
 SEASON_OFF = "off"
+OFFLINE_NEVER = "never warn"
+OFFLINE_SUMMARY = "warn after {hours} h"
 MONTH_NAMES = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 SHOWN_YEAR = "2028-"
 """A leap year, so a saved February 29 can be shown in the date picker too."""
@@ -212,6 +217,7 @@ class EditSetupSteps:
             "schedule_switch": SCHEDULE_SWITCH_ADDED if settings[SCHEDULE_SWITCH] else NOTHING,
             "shared_plugs": self.shared_plugs_summary(),
             "season": self.season_summary(settings),
+            "offline": OFFLINE_NEVER if settings[WARN_OFFLINE_AFTER] == NEVER else OFFLINE_SUMMARY.format(hours=settings[WARN_OFFLINE_AFTER]),
         }
 
     @staticmethod
@@ -405,6 +411,16 @@ class EditSetupSteps:
             data_schema=self.add_suggested_values_to_schema(season_section(), {**shown, **(user_input or {})}),
             description_placeholders={"name": current.get(NAME, self.subentry.title)},
             errors=problems.by_field,
+        )
+
+    async def async_step_offline(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        if user_input is not None:
+            self.save(user_input)  # one of the choices: nothing to check
+            return self.close()
+        return self.async_show_form(
+            step_id="offline",
+            data_schema=self.add_suggested_values_to_schema(offline_section(), self.current),
+            description_placeholders={"name": self.current.get(NAME, self.subentry.title)},
         )
 
     def schedule_entity_id(self) -> str:

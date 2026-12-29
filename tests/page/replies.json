@@ -17,6 +17,27 @@
         "plugs_off": []
       }
     },
+    "binary_sensor.garden_plug_offline": {
+      "state": "off",
+      "attributes": {
+        "friendly_name": "Garden Plug offline",
+        "device_class": "problem"
+      }
+    },
+    "binary_sensor.pond_plug_offline": {
+      "state": "off",
+      "attributes": {
+        "friendly_name": "Pond Plug offline",
+        "device_class": "problem"
+      }
+    },
+    "binary_sensor.pump_plug_offline": {
+      "state": "off",
+      "attributes": {
+        "friendly_name": "Pump Plug offline",
+        "device_class": "problem"
+      }
+    },
     "binary_sensor.pump_running": {
       "state": "off",
       "attributes": {
@@ -314,6 +335,7 @@
         "schedule_switch": true,
         "in_service_from": "01-01",
         "in_service_until": "12-31",
+        "warn_offline_after": "24",
         "area": "backyard"
       },
       "virtual_switches": [],
@@ -631,6 +653,7 @@
         "schedule_switch": true,
         "in_service_from": null,
         "in_service_until": null,
+        "warn_offline_after": "24",
         "area": null
       },
       "virtual_switches": [
@@ -839,6 +862,9 @@
         }
       ]
     },
+    "saved: Pump warns after an hour": {
+      "saved": true
+    },
     "saved: Pump renamed": {
       "saved": true
     },
@@ -872,6 +898,10 @@
         {
           "now": "sensor.pump_energy_this_season",
           "ending": "_energy_this_season"
+        },
+        {
+          "now": "binary_sensor.pump_plug_offline",
+          "ending": "_plug_offline"
         }
       ],
       "used_by": [

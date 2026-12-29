@@ -32,6 +32,7 @@ from .device_contents import entities_this_switch_needs
 from .group_members import is_group, plugs_for_sharing
 from .group_power import power_sensors_to_read
 from .loop_guard import first_time_round
+from .offline_watch import offline_watch
 from .other_virtual_switches import (
     entity_ids_of_switches,
     other_switches,
@@ -78,6 +79,7 @@ from .switch_state import (
     every_plug_is_offline,
     plugs_on_and_off,
     plugs_that_can_be_switched,
+    plugs_that_dropped_out,
     work_out_switch_state,
 )
 
@@ -161,6 +163,11 @@ class VirtualSwitch:
         return plugs_on_and_off(self.plug_states, self.in_service)
 
     @property
+    def plugs_offline(self) -> list[str]:
+        """Out of service: none, as nobody expects them online."""
+        return plugs_that_dropped_out(self.plug_states) if self.in_service else []
+
+    @property
     def running(self) -> bool:
         """Running, by the rule in power_monitoring.py."""
         return self.running_rule.is_running(read_clock())
@@ -187,6 +194,7 @@ class VirtualSwitch:
     def _plug_changed(self, _entity_id: str, _new_state: str | None) -> None:
         self._find_and_read_plugs()
         self._log_plugs_offline_or_back()
+        offline_watch(self.hass).look_again()
         self.find_power_sensors()  # a group may have been edited
         self.refresh_entities()
 
@@ -349,6 +357,7 @@ class VirtualSwitch:
     def _change_in_service(self, in_service: bool) -> None:
         self.in_service = in_service
         self._log_plugs_offline_or_back()
+        offline_watch(self.hass).look_again()
         self._update_running_and_energy()
         # A group it's in counts its power only while it's in service.
         for other in running_switches(self.hass).values():

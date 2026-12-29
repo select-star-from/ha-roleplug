@@ -130,6 +130,8 @@ custom_components/roleplug/
   plug_commands.py           turns plugs on or off using each plug's own type (switch, light, fan)
   season_dates.py            in service by date: which day changes what                          (pure)
   season_watch.py            in service by date: makes those changes at midnight, and after a restart
+  offline_plugs.py           which offline plugs are worth a warning, and which were ignored       (pure)
+  offline_watch.py           shows those warnings in Home Assistant's Repairs, and takes them away
   season_energy.py           Energy this season: when it starts from zero, and when it counts      (pure)
   power_monitoring.py        the "running" rule, and energy that carries over a plug swap           (pure)
   running_suggestion.py      suggests when something counts as running, from its past power       (pure)
@@ -172,6 +174,9 @@ tests/
   test_power_history.py      the suggestion, from readings Home Assistant's recorder has kept
   test_season_energy.py      Energy this season: the rule, and end to end
   test_energy_dashboard.py   what the Energy dashboard counts twice: the rule, and end to end
+  test_offline_plugs.py      which offline plugs get a warning, no Home Assistant needed
+  test_readme_automation.py  the README's sump pump automation, run as written there
+  test_offline_watch.py      end to end: the warnings in Repairs, Ignore, and going out of service
   test_group_energy.py       end to end: power and energy of a virtual switch with switches in it
   test_groups_as_plugs.py    end to end: Home Assistant groups as plugs, loops, shared plugs in groups
   test_save_switch.py        saving a change: the same through the page and the Edit setup form
@@ -201,7 +206,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in a few seconds:
 
 ```
-pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_running_suggestion.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
+pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_running_suggestion.py tests/test_offline_plugs.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):

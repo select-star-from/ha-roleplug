@@ -23,6 +23,12 @@
       },
       "partly_on": {
         "default": "mdi:circle-half-full"
+      },
+      "plug_offline": {
+        "default": "mdi:power-plug",
+        "state": {
+          "on": "mdi:power-plug-off"
+        }
       }
     }
   },
