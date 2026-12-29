@@ -169,6 +169,7 @@ tests/
     page-tests.js              adding and changing a switch, failures and refusals, phone width
     stand-in.js                stands in for Home Assistant, answering from replies.json
     theme.js                   Home Assistant's standard colors and sizes, light and dark
+  test_diagnostics.py        the diagnostics file to attach to a bug report
   test_plugs_offline_log.py  what the log says when every plug is offline, and when one is back
   test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
   test_plug_power_sensors.py finding a plug's own power sensor

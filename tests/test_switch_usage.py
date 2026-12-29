@@ -6,7 +6,13 @@ inside Node-RED where Home Assistant can't see them, so the page can only say
 whether Node-RED is set up.
 """
 
+import sys
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -77,3 +83,34 @@ def test_the_node_red_add_on_is_recognised_by_its_name():
     assert looks_like_node_red("a0d7b954_nodered")
     assert looks_like_node_red("Node-RED")
     assert not looks_like_node_red("core_mosquitto")
+
+
+ADD_ON_MANAGER = "homeassistant.components.hassio"
+
+
+@pytest.fixture
+def add_on_list(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> Mock:
+    """Home Assistant OS's list of add-ons. A stand-in: the real one needs packages only Home Assistant OS has."""
+    get_addons_list = Mock()
+    monkeypatch.setitem(sys.modules, ADD_ON_MANAGER, SimpleNamespace(get_addons_list=get_addons_list))
+    hass.config.components.add("hassio")
+    return get_addons_list
+
+
+async def test_node_red_is_noticed_among_the_add_ons(hass: HomeAssistant, add_on_list: Mock):
+    add_on_list.return_value = [{"slug": "core_mosquitto", "name": "Mosquitto broker"}]
+    assert not node_red_is_set_up(hass)
+    add_on_list.return_value = [{"slug": "a0d7b954_nodered", "name": "Node-RED"}]
+    assert node_red_is_set_up(hass)
+
+
+async def test_an_add_on_list_that_is_not_ready_counts_as_no_node_red(hass: HomeAssistant, add_on_list: Mock):
+    """Just after a start. It only decides which explanation is shown, so it mustn't break the page."""
+    add_on_list.side_effect = HomeAssistantError
+    assert not node_red_is_set_up(hass)
+
+
+async def test_without_the_add_on_packages_there_is_no_node_red(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setitem(sys.modules, ADD_ON_MANAGER, None)  # what makes an import fail
+    hass.config.components.add("hassio")
+    assert not node_red_is_set_up(hass)

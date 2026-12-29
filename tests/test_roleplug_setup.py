@@ -11,10 +11,14 @@ from homeassistant import config_entries
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import device_registry, entity_registry
+from homeassistant.helpers import area_registry, device_registry, entity_registry
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.roleplug.config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
+from custom_components.roleplug.device import (
+    current_area_of_device,
+    move_device_to_area,
+)
 from custom_components.roleplug.settings_keys import (
     DOMAIN,
     INTEGRATION_TITLE,
@@ -171,3 +175,26 @@ async def test_a_switch_saved_with_one_power_sensor_keeps_it(hass: HomeAssistant
     assert settings[POWER_SENSORS] == [FAKE_POWER_SENSOR]
     assert OLD_POWER_SENSOR not in settings
     assert hass.states.get(DEHUMIDIFIER_RUNNING) is not None
+
+
+ONE_ENTRY_PER_SWITCH = 1
+
+
+async def test_an_entry_from_the_first_test_version_says_what_to_do(hass: HomeAssistant, caplog):
+    entry = MockConfigEntry(domain=DOMAIN, title=PORCH, version=ONE_ENTRY_PER_SWITCH, data={})
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is config_entries.ConfigEntryState.MIGRATION_ERROR
+    assert "Delete it, add RolePlug again" in caplog.text
+
+
+async def test_an_area_or_a_switch_that_is_gone_moves_nothing(hass: HomeAssistant):
+    """E.g. deleted in another tab, between choosing it and saving."""
+    await add_fake_plugs(hass, PLUG_A)
+    garden = area_registry.async_get(hass).async_create("Garden")
+    porch = await create_switch(hass, PORCH, [PLUG_A])
+    entry_id = roleplug_entry(hass).entry_id
+    move_device_to_area(hass, entry_id, porch, garden.id)
+    move_device_to_area(hass, entry_id, porch, "deleted_area")
+    move_device_to_area(hass, entry_id, "deleted_switch", garden.id)
+    assert current_area_of_device(hass, entry_id, porch) == garden.id

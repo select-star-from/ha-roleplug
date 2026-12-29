@@ -3,6 +3,7 @@
 import pytest
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.roleplug.panel_api import (
     ADD_SWITCH,
@@ -276,6 +277,22 @@ async def test_reconfigure_refuses_a_plug_already_in_the_group(hass: HomeAssista
     result = await answer(hass, result, {MENU_CHOICE: "plugs"})
     result = await answer(hass, result, {PLUGS: [PLUG_A], SHOWS_ON_WHEN: "any"})
     assert result["errors"] == {PLUGS: "plug_already_in_group"}
+    result = await answer(hass, result, {PLUGS: [PLUG_C], SHOWS_ON_WHEN: "any"})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert settings_of(hass, ids[CHRISTMAS])[PLUGS] == [PLUG_C]
+
+
+async def test_reconfigure_refuses_a_loop_made_while_the_form_was_open(hass: HomeAssistant):
+    """Porch was fine when the form opened. Then someone assigned Tree to it."""
+    _, ids = await christmas_with_tree_and_porch(hass)
+    result = await open_section(hass, ids[TREE], "virtual_switches")
+    await change_switch(hass, ids[PORCH], **{VIRTUAL_SWITCHES: [ids[TREE]]})
+    result = await answer(hass, result, {VIRTUAL_SWITCHES: [ids[PORCH]]})
+    assert result["errors"] == {VIRTUAL_SWITCHES: "switch_would_loop"}
+    result = await answer(hass, result, {VIRTUAL_SWITCHES: []})
+    assert result["type"] is FlowResultType.ABORT
+    assert not settings_of(hass, ids[TREE]).get(VIRTUAL_SWITCHES)
 
 
 @pytest.mark.parametrize("settings", [{}, {VIRTUAL_SWITCHES: []}])

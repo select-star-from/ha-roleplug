@@ -9,6 +9,7 @@ import json
 from http import HTTPStatus
 from pathlib import Path
 
+import pytest
 from homeassistant.components import frontend
 from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
@@ -28,6 +29,7 @@ from custom_components.roleplug.panel_api import (
     ADD_CHOICES,
     ADD_SWITCH,
     DELETE_SWITCH,
+    ENTITY_ID_CHANGES,
     LIST_SWITCHES,
     PLUG_POWER_SENSORS,
     SWITCH_DETAILS,
@@ -380,6 +382,20 @@ async def test_switch_page_for_a_switch_that_no_longer_exists(hass: HomeAssistan
     await install_roleplug(hass)
     reply = await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=UNKNOWN_SWITCH)
     assert not reply["success"]
+    assert reply["error"]["code"] == "not_found"
+
+
+@pytest.mark.parametrize(
+    ("command", "fields"),
+    [(UPDATE_SWITCH, {"settings": {NAME: FOUNTAIN}}), (DELETE_SWITCH, {}), (ENTITY_ID_CHANGES, {})],
+)
+async def test_page_cannot_change_a_switch_that_no_longer_exists(
+    hass: HomeAssistant, hass_ws_client, command: str, fields: dict
+):
+    """E.g. deleted in another tab."""
+    await start_web_server(hass)
+    await install_roleplug(hass)
+    reply = await ask(hass, hass_ws_client, command, switch_id=UNKNOWN_SWITCH, **fields)
     assert reply["error"]["code"] == "not_found"
 
 
