@@ -8,6 +8,10 @@
     "panel_custom",
     "script"
   ],
+  "categories": [
+    "plugs_switches",
+    "helpers"
+  ],
   "codeowners": [
     "@select-star-from"
   ],

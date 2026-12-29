@@ -2,7 +2,7 @@
 
 from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant, State
-from pytest_homeassistant_custom_component.common import mock_restore_cache
+from pytest_homeassistant.common import mock_restore_cache
 
 from custom_components.roleplug.panel_api import PAUSE, PAUSE_QUESTION
 from custom_components.roleplug.settings_keys import (

@@ -26,7 +26,7 @@ through one shared file (saving: `save_switch.py`), so a fix reaches both.
 - **Logic files are written test-first.** Each behaviour in the table above starts as a
   failing test, then gets just enough code to pass. These tests run offline in under a second.
 - **Wiring and forms are tested alongside**, using Home Assistant's test harness
-  (`pytest-homeassistant-custom-component`) with the fake plugs. HA's own API dictates their shape,
+  (`pytest-homeassistant`) with the fake plugs. HA's own API dictates their shape,
   so the test is written with the code rather than before it.
 - **`test_whole_switch.py`** checks the layers together: create, switch, unplug, swap, out of service.
 
@@ -164,7 +164,6 @@ tests/
   test_switch_usage.py       automations and scripts that use a switch; noticing Node-RED
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
-  conftest.py                lets the test harness load RolePlug
   plug_devices.py            helper: a plug's device with its own power sensors
   roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
 ```
@@ -174,7 +173,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in a few seconds:
 
 ```
-pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_code_rules.py tests/test_fuzz_logic.py
+pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_code_rules.py tests/test_fuzz_logic.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):

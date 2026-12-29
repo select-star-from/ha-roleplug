@@ -13,3 +13,4 @@ node_modules/
 .hypothesis/
 test-results/
 playwright-report/
+tests/testing_config/
