@@ -163,6 +163,10 @@ one did, so "why is this off?" stays answerable.
   Decide after using the Plugs tab for a while.
 - **Dashboard card:** one card per virtual switch, with its state, In service and Automatic
   schedule.
+- **Plug details when choosing plugs** (to discuss). The Plugs tab shows each plug's maker and model,
+  protocol, and whether it measures power. A lighter version could help when choosing plugs for a
+  virtual switch: small icons for protocol and power, and the maker in gray. It may not be needed, as
+  by then you've often already picked the plug.
 - **"Tell me when it's finished":** a blueprint built on the Running sensor, for washing
   machines and the like.
 - **More languages:** every text is already in `strings.json`, ready for translations.
