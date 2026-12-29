@@ -40,7 +40,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import area_registry, device_registry
+from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.helpers import config_validation as cv
 
 from .assign_choices import assign_choices, describe_chains_above, only_existing
@@ -49,6 +49,7 @@ from .device_contents import (
     ENERGY,
     ENTITY_PLATFORM_OF,
     IN_SERVICE,
+    PARTLY_ON,
     POWER,
     RUNNING,
     THE_SWITCH,
@@ -245,8 +246,9 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
     described = describe_switch(hass, saved)
     entities = {
         key: entity_id_of(hass, switch_id, key, ENTITY_PLATFORM_OF[key])
-        for key in (AUTOMATIC_SCHEDULE, RUNNING, POWER, ENERGY)
+        for key in (AUTOMATIC_SCHEDULE, RUNNING, POWER, ENERGY, PARTLY_ON)
     }
+    registry = entity_registry.async_get(hass)
     others = summaries_of_other_switches(hass, switch_id)
     in_service_entity_of = {
         other.switch_id: entity_id_of(hass, other.switch_id, IN_SERVICE, SHOW_AS_SWITCH) for other in others
@@ -254,6 +256,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
     plugs = [
         {
             "entity_id": plug,
+            "device_id": registered.device_id if (registered := registry.async_get(plug)) else None,
             "is_group": is_group(hass, plug),
             "loops_back": leads_back_to(hass, switch_id, plug),
             "shared_with": [

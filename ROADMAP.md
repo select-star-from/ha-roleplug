@@ -17,7 +17,20 @@ promised; it's a list to choose from.
   pauses the switches in it too, if the saved answer is yes. This is the first part of the groups
   below: one energy total, and taking a group out of service, are still to come.
 
+- **0.6.0:** a virtual switch adds up the power and energy of the virtual switches in it, and says
+  when the same energy is counted twice. *Partly on* shows when only some plugs are on, and the
+  page can turn the rest on or off.
+
 ## Next
+
+### Energy this season
+A second number beside the energy total, for a switch with dates that tracks energy: "what did
+Christmas cost this year?"
+- It starts from zero when the dates put the switch in service. The total never does.
+- After the season it keeps showing that season's number until the next one starts.
+- Taking the switch out of service by hand, and back, doesn't start it again.
+- A switch without dates doesn't get it: Home Assistant's Energy dashboard shows any range of dates.
+- How it works goes in the README and in the page's own explanation.
 
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,

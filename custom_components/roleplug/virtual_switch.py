@@ -22,7 +22,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_call_later
 
-from .group_members import plugs_for_sharing
+from .device_contents import entities_this_switch_needs
+from .group_members import is_group, plugs_for_sharing
 from .group_power import power_sensors_to_read
 from .loop_guard import first_time_round
 from .other_virtual_switches import (
@@ -62,7 +63,12 @@ from .settings_keys import (
     VIRTUAL_SWITCHES,
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
-from .switch_state import SwitchState, plugs_that_can_be_switched, work_out_switch_state
+from .switch_state import (
+    SwitchState,
+    plugs_on_and_off,
+    plugs_that_can_be_switched,
+    work_out_switch_state,
+)
 
 
 def read_clock() -> float:
@@ -117,6 +123,11 @@ class VirtualSwitch:
         time, as a switch's entity id can be changed by hand."""
         return [*self.plugs, *entity_ids_of_switches(self.hass, self.virtual_switches)]
 
+    @property
+    def entities_needed(self) -> dict[str, str]:
+        """{entity key: platform}: what its device should hold (device_contents.py)."""
+        return entities_this_switch_needs(self.settings, any(is_group(self.hass, plug) for plug in self.plugs))
+
     # ── What the entities show ────────────────────────────────────────────
     @property
     def state(self) -> SwitchState:
@@ -124,6 +135,11 @@ class VirtualSwitch:
         return work_out_switch_state(
             self.plug_states, self.settings[SHOWS_ON_WHEN], self.in_service
         )
+
+    @property
+    def plugs_on_and_off(self) -> tuple[list[str], list[str]]:
+        """Its real plugs that are on, and those that are off."""
+        return plugs_on_and_off(self.plug_states, self.in_service)
 
     @property
     def automatic_schedule_on(self) -> bool:

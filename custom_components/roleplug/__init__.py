@@ -25,7 +25,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
 from .device import put_new_device_in_area
-from .device_contents import entities_this_switch_needs, unique_id_for
+from .device_contents import unique_id_for
 from .panel import add_panel, remove_panel, serve_panel_files
 from .panel_api import register_panel_api
 from .plug_choices import load_plug_choices, plug_choices
@@ -134,7 +134,7 @@ def remove_entities_no_longer_needed(hass: HomeAssistant, entry: RolePlugEntry) 
     needed_unique_ids = {
         unique_id_for(switch_id, key)
         for switch_id, virtual_switch in entry.runtime_data.items()
-        for key in entities_this_switch_needs(virtual_switch.settings)
+        for key in virtual_switch.entities_needed
     }
     entities = entity_registry.async_get(hass)
     for registered in entity_registry.async_entries_for_config_entry(entities, entry.entry_id):

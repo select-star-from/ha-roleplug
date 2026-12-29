@@ -25,7 +25,7 @@
  */
 
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
-import { NODE_RED_NOTE, goTo, iconOnly, infoButton, keepFocus, listNames, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, iconLink, iconOnly, infoButton, keepFocus, listNames, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
@@ -51,6 +51,7 @@ const STATE_OFF = "off";
 const ONE_PLUG = 1;
 const ONE_NAME = 1;
 const BACK_ICON = "mdi:arrow-left";
+const OPEN_ICON = "mdi:open-in-new";
 const REMOVE_ICON = "mdi:close";
 const IN_SERVICE_HELP = "inService";
 const SCHEDULE_HELP = "schedule";
@@ -219,6 +220,21 @@ export class SwitchPage {
     }, [make("span", { className: "knob" })]);
   }
 
+  // "Partly on: 1 of 4 plugs", or null when all are the same.
+  partlyOn() {
+    const partlyOn = this.details.entities.partly_on;
+    if (this.state(partlyOn) !== STATE_ON) return null;
+    const { plugs_on: on, plugs_off: off } = this.hass.states[partlyOn].attributes;
+    return `Partly on: ${on.length} of ${on.length + off.length} plugs`;
+  }
+
+  // The toggle can only go one way, so both ways are offered. Those already there stay as they are.
+  theRest() {
+    const { entity_id: entityId, name } = this.details;
+    const button = (text, on) => make("button", { className: "plain", text, attributes: { type: "button" }, on: { click: () => this.turn(entityId, on, `the rest of ${name}`) } });
+    return make("div", { className: "rest" }, [button("Turn the rest on", true), button("Turn the rest off", false)]);
+  }
+
   // ── Controls ───────────────────────────────────────────────────────────
   controls() {
     const d = this.details;
@@ -226,7 +242,7 @@ export class SwitchPage {
     const now = this.state(d.entity_id);
     const why = this.whyNotSwitchable();
     const lines = [
-      this.line("On / off", why, this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) })),
+      this.line("On / off", why || this.partlyOn(), this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) }), { extra: this.partlyOn() ? this.theRest() : null }),
       this.line("In service", null,
         this.slider(inService, "In service", () => (inService ? this.takeOutOfService() : this.askToPutInService())),
         { help: IN_SERVICE_HELP }),
@@ -396,16 +412,18 @@ export class SwitchPage {
   // ── Assigned plugs ─────────────────────────────────────────────────────
   assignedPlugs() {
     const d = this.details;
+    const names = d.plugs.map((plug) => this.name(plug.entity_id));
     const rows = d.plugs.map((plug) => {
       const now = this.state(plug.entity_id);
       const [chipClass, chipText] = now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Offline"];
       const shared = plug.shared_with.map((other) =>
         `${other.name} (${this.state(other.in_service_entity_id) === STATE_ON ? "in service" : "out of service"})`);
       const plugName = this.name(plug.entity_id);
-      return make("div", { className: "line" }, [
+      const sameName = names.filter((name) => name === plugName).length > ONE_NAME;
+      return make("div", { className: "line item" }, [
         make("div", { className: "what" }, [
-          make("b", { text: plugName }),
-          make("small", { text: plug.entity_id }),
+          make("b", {}, [document.createTextNode(plugName), plug.device_id ? iconLink(OPEN_ICON, `Open ${plugName}'s device page`, DEVICE_PAGE + plug.device_id) : null]),
+          sameName ? make("small", { text: plug.entity_id }) : null,
           shared.length ? make("small", { text: `${plug.is_group ? "Has a plug also used by" : "Also used by"} ${shared.join(", ")}` }) : null,
           plug.loops_back ? make("small", { text: `Contains ${d.name} itself. Each plug is still switched only once.` }) : null,
         ]),
@@ -428,8 +446,8 @@ export class SwitchPage {
       const now = this.state(inside.entity_id);
       const [chipClass, chipText] = this.state(inside.in_service_entity_id) === STATE_OFF ? ["packed", "Out of service"]
         : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Unavailable"];
-      return make("div", { className: "line" }, [
-        make("div", { className: "what" }, [make("b", {}, [this.switchLink(inside)]), make("small", { text: inside.entity_id || "" })]),
+      return make("div", { className: "line item" }, [
+        make("div", { className: "what" }, [make("b", {}, [document.createTextNode(inside.name), iconLink(OPEN_ICON, `Open ${inside.name}`, SWITCH_PAGE + inside.id)])]),
         make("span", { className: `chip ${chipClass}`, text: chipText }),
         iconOnly(REMOVE_ICON, `Remove ${inside.name} from ${d.name}`, () => this.removeSwitch(inside.id), { className: "remove" }),
       ]);

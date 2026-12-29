@@ -209,6 +209,9 @@
     "binary_sensor": {
       "running": {
         "name": "Running"
+      },
+      "partly_on": {
+        "name": "Partly on"
       }
     },
     "sensor": {

@@ -56,7 +56,7 @@ PUMP_SETTINGS = {
     IN_SERVICE_FROM: "01-01",  # all year, so it doesn't matter when the test runs
     IN_SERVICE_UNTIL: "12-31",
 }
-ATTRIBUTES_THE_PAGE_READS = ("friendly_name", "device_class", "unit_of_measurement")
+ATTRIBUTES_THE_PAGE_READS = ("friendly_name", "device_class", "unit_of_measurement", "plugs_on", "plugs_off")
 
 
 async def set_up_the_house(hass: HomeAssistant) -> dict[str, str]:

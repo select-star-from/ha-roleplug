@@ -118,6 +118,27 @@ Each switch's Automatic schedule then shows off, so its automations stop. When C
 each goes back to its own setting. You can turn one back on while Christmas is paused, and its page
 says so.
 
+**When only some are on.** A virtual switch with several plugs, or with other virtual switches in it,
+also has a *Partly on* sensor: on while some of its plugs are on and some are off. Its attributes
+`plugs_on` and `plugs_off` say which. On the switch's page you can then turn the rest on or off.
+A dashboard toggle only flips, but the *turn on* action always turns everything on and leaves
+what's on already alone. This button does that, and shows only when it's needed:
+
+```yaml
+type: button
+name: Turn the rest on
+icon: mdi:lightbulb-group
+tap_action:
+  action: perform-action
+  perform_action: light.turn_on   # switch.turn_on if it shows as a switch
+  target:
+    entity_id: light.christmas_lights
+visibility:
+  - condition: state
+    entity: binary_sensor.christmas_lights_partly_on
+    state: "on"
+```
+
 If you later remove the Automatic schedule switch, remove those conditions too: an automation that
 checks a switch that no longer exists will never go ahead.
 

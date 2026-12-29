@@ -33,7 +33,8 @@ Always pair a color with words. On a tinted background, use the normal text colo
 
 - **Home Assistant elements:** use only `ha-icon`, `ha-state-icon` and `ha-menu-button` freely. Others may not be loaded on a custom page, so check first and provide a fallback, as the icon picker does.
 - **Buttons:** one filled button per view or open question. All others are plain text buttons.
-- **Rows:** 56px minimum. If a row opens something, the whole row is the target.
+- **Rows:** 56px minimum; 48px for the plugs and switches listed in a card. If a row opens something, the whole row is the target.
+- **Links in a list with other controls:** plain name, then `iconLink()`, so the card isn't all blue. Entity IDs only where two names are the same.
 - **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.
 - **Targets:** things to press have a target of at least 40px. What's drawn, including the hover background, fits the content: a small icon or pill can look smaller, with its target extended past its edge.
 - **Hover:** a faint tint of the button's own color (Material's state layer), not the gray surface color.

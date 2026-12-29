@@ -120,6 +120,28 @@ test("taking every switch out of a group keeps its energy total", async ({ page 
   expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Garden emptied"]);
 });
 
+test("partly on: the rest can be turned on without turning any off", async ({ page }) => {
+  await openPage(page, GARDEN_PAGE);
+  await expect(page.getByRole("button", { name: "Turn the rest on" })).toHaveCount(0);
+
+  const attributes = { plugs_on: ["switch.plug_a"], plugs_off: ["switch.plug_b"] };
+  await openPage(page, GARDEN_PAGE, { changed: { "binary_sensor.garden_partly_on": { state: "on", attributes } } });
+  await expect(page.getByText("Partly on: 1 of 2 plugs")).toBeVisible();
+  await press(page, "Turn the rest on");
+  await press(page, "Turn the rest off");
+  const actions = (await messagesSent(page)).filter((sent) => sent.service);
+  expect(actions).toEqual(["turn_on", "turn_off"].map((service) => ({ domain: "switch", service, data: { entity_id: "switch.garden" } })));
+});
+
+test("plugs and switches in a card open by the icon beside their name", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await expect(page.getByRole("link", { name: "Open Plug A's device page" })).toHaveAttribute("href", "/config/devices/device/device_of_plug_a");
+  await openPage(page, GARDEN_PAGE);
+  await page.getByRole("link", { name: "Open Pump", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Change Name" })).toBeVisible();
+  await expect(page).toHaveURL(/id_of_Pump$/);
+});
+
 test("changing the name keeps every other setting", async ({ page }) => {
   await openPage(page, PUMP_PAGE);
   await press(page, "Change Name");

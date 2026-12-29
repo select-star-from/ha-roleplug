@@ -1,5 +1,16 @@
 {
   "states": {
+    "binary_sensor.garden_partly_on": {
+      "state": "off",
+      "attributes": {
+        "friendly_name": "Garden Partly on",
+        "plugs_on": [
+          "switch.plug_a",
+          "switch.plug_b"
+        ],
+        "plugs_off": []
+      }
+    },
     "binary_sensor.pump_running": {
       "state": "off",
       "attributes": {
@@ -226,6 +237,7 @@
       "plugs": [
         {
           "entity_id": "switch.plug_a",
+          "device_id": "device_of_plug_a",
           "is_group": false,
           "loops_back": false,
           "shared_with": []
@@ -241,7 +253,8 @@
         "automatic_schedule": "switch.pump_automatic_schedule",
         "running": "binary_sensor.pump_running",
         "power": "sensor.pump_power",
-        "energy": "sensor.pump_energy"
+        "energy": "sensor.pump_energy",
+        "partly_on": null
       },
       "settings": {
         "shows_on_when": "any",
@@ -531,7 +544,8 @@
         "automatic_schedule": null,
         "running": null,
         "power": "sensor.garden_power",
-        "energy": "sensor.garden_energy"
+        "energy": "sensor.garden_energy",
+        "partly_on": "binary_sensor.garden_partly_on"
       },
       "settings": {
         "shows_on_when": "any",
