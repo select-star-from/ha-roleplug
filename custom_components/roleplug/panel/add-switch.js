@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { byName, keepFocus, make } from "./page-parts.js";
+import { byName, keepFocus, make, problemBox, whatFailed } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, chosenDates, severalPlugs, showDates, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
@@ -70,6 +70,14 @@ const PROBLEMS = {
   plug_already_in_group: { text: "error.plug_already_in_group", step: "plugs" },
   plug_is_in_service_elsewhere: { message: "{names} is in service on one of these plugs, and only one virtual switch can be in service on a plug.", step: "plugs" },
 };
+
+// words fill in the problem's {placeholders}.
+export function problemInWords(texts, key, words = {}) {
+  const known = PROBLEMS[key];
+  if (!known) return key;
+  const text = known.text ? texts[known.text] || key : known.message;
+  return text.replace(/\{(\w+)\}/g, (whole, word) => (word in words ? words[word] : whole));
+}
 
 // Shared texts (strings.json), by what they explain.
 const TEXT = {
@@ -160,7 +168,7 @@ export class GuidedAdd {
         loadTexts(this.hass).catch(() => ({})), // without the explanations, the questions still work
       ]);
     } catch (error) {
-      this.element.replaceChildren(make("p", { className: "problem", text: `Couldn't load your plugs: ${error.message || error}` }));
+      this.element.replaceChildren(problemBox(whatFailed("Couldn't load your plugs", error)));
       return;
     }
     this.choices.plugs.sort((first, second) => byName(first.name, second.name));
@@ -280,7 +288,7 @@ export class GuidedAdd {
       await this.lookUpPlugPowerSensors();
       if (!a.sensorChosenByHand) a.powerSensors = [...this.foundSensors];
     } catch (error) {
-      if (!a.sensorChosenByHand) this.problem = `Couldn't look up the plugs' power sensors: ${error.message || error}. Try again.`;
+      if (!a.sensorChosenByHand) this.problem = `${whatFailed("Couldn't look up the plugs' power sensors", error)} Try again.`;
     }
   }
 
@@ -309,7 +317,7 @@ export class GuidedAdd {
       make("h2", { text: question.title }),
       question.hint ? make("p", { className: "hint", text: question.hint }) : null,
       ...question.parts,
-      this.problem ? make("p", { className: "problem", text: this.problem, attributes: { role: "alert" } }) : null,
+      this.problem ? problemBox(this.problem) : null,
       this.inTheWay.length ? make("button", { className: "plain", text: `Take ${this.inTheWayNames()} out of service and save`,
         attributes: { type: "button" }, on: { click: () => this.takeOutOfServiceAndSave() } }) : null,
       make("div", { className: "buttons" }, [
@@ -633,10 +641,7 @@ export class GuidedAdd {
   // A problem's words: the forms' own (strings.json) where the page has no words of its own.
   // words fill in its {placeholders}.
   problemText(key, words = {}) {
-    const known = PROBLEMS[key];
-    if (!known) return key;
-    const text = known.text ? this.texts[known.text] || key : known.message;
-    return text.replace(/\{(\w+)\}/g, (whole, word) => (word in words ? words[word] : whole));
+    return problemInWords(this.texts, key, words);
   }
 
   ask_summary() {
@@ -687,7 +692,7 @@ export class GuidedAdd {
       this.created = { name: settings.name, entityId: this.entityId() };
       this.draw();
     } catch (error) {
-      this.problem = `Couldn't create it: ${error.message || error}`;
+      this.problem = whatFailed(`Couldn't create ${settings.name}`, error);
       this.draw();
     }
   }
@@ -724,7 +729,7 @@ export class GuidedAdd {
       }
       this.onDone();
     } catch (error) {
-      this.problem = `Couldn't save: ${error.message || error}`;
+      this.problem = whatFailed(`Couldn't save ${this.editing.details.name}`, error);
       this.draw();
     }
   }
@@ -737,7 +742,7 @@ export class GuidedAdd {
     try {
       for (const other of this.inTheWay) await this.hass.callService("switch", "turn_off", { entity_id: other.in_service_entity_id });
     } catch (error) {
-      this.problem = `Couldn't take ${this.inTheWayNames()} out of service: ${error.message || error}`;
+      this.problem = whatFailed(`Couldn't take ${this.inTheWayNames()} out of service`, error);
       return this.draw();
     }
     this.problem = "";

@@ -24,8 +24,8 @@
  *     Other changes go through add-switch.js.
  */
 
-import { GuidedAdd, answersFrom } from "./add-switch.js";
-import { NODE_RED_NOTE, goTo, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon } from "./page-parts.js";
+import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
+import { NODE_RED_NOTE, goTo, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
@@ -88,7 +88,7 @@ export class SwitchPage {
         loadTexts(this.hass).catch(() => ({})),
       ]);
     } catch (error) {
-      this.element.replaceChildren(this.backLink(), make("p", { className: "problem", text: error.message || String(error) }));
+      this.element.replaceChildren(this.backLink(), problemBox(whatFailed("Couldn't load this page", error)));
       return;
     }
     this.draw();
@@ -127,7 +127,7 @@ export class SwitchPage {
       this.heading(),
       this.note(),
       this.fightingNote(),
-      this.problem ? make("p", { className: "problem", text: this.problem, attributes: { role: "alert" } }) : null,
+      this.problem ? problemBox(this.problem) : null,
       make("div", { className: "page-columns" }, [
         make("div", { className: "column" }, [this.controls(), this.partOf(), this.usedBy()].filter(Boolean)),
         make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.entities.power ? this.power() : null, this.setup()]),
@@ -231,9 +231,9 @@ export class SwitchPage {
     const now = this.state(d.entity_id);
     const why = this.whyNotSwitchable();
     const lines = [
-      this.line("On / off", why, this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON), { disabled: Boolean(why) })),
+      this.line("On / off", why, this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) })),
       this.line("In service", null,
-        this.slider(inService, "In service", () => (inService ? this.turn(d.in_service_entity_id, false) : this.askToPutInService())),
+        this.slider(inService, "In service", () => (inService ? this.takeOutOfService() : this.askToPutInService())),
         { help: IN_SERVICE_HELP }),
       this.confirmingSwap ? this.swapQuestion() : null,
       this.serviceDates(),
@@ -242,7 +242,7 @@ export class SwitchPage {
     if (schedule) {
       const scheduleOn = this.state(schedule) === STATE_ON;
       lines.push(this.line("Automatic schedule", null,
-        this.slider(scheduleOn, "Automatic schedule", () => (scheduleOn ? this.askToPause() : this.turn(schedule, true))),
+        this.slider(scheduleOn, "Automatic schedule", () => (scheduleOn ? this.askToPause() : this.turn(schedule, true, this.scheduleName()))),
         { help: SCHEDULE_HELP, extra: make("div", {}, [...this.whyScheduleIsSo(schedule, scheduleOn), this.checkedBy()]) }));
       if (this.pausing && scheduleOn) lines.push(this.pauseQuestion());
     }
@@ -269,14 +269,18 @@ export class SwitchPage {
     try {
       this.pausing = await this.hass.callWS({ type: PAUSE_QUESTION, switch_id: this.switchId });
     } catch (error) {
-      this.problem = error.message || String(error);
+      this.problem = whatFailed(`Couldn't turn off ${this.scheduleName()}`, error);
       return this.draw();
     }
     if (this.pausing.would_pause.length + this.pausing.on_their_own.length === 0) {
       this.pausing = null;
-      return this.turn(schedule, false);
+      return this.turn(schedule, false, this.scheduleName());
     }
     this.draw();
+  }
+
+  scheduleName() {
+    return `${this.details.name}'s Automatic schedule`;
   }
 
   pauseQuestion() {
@@ -307,7 +311,7 @@ export class SwitchPage {
     this.pausing = null;
     // An answer that wasn't asked for isn't sent, so the one saved before stays.
     const exceptions = q.on_their_own.length && q.pause_switches ? { pause_exceptions: q.pause_exceptions } : {};
-    await this.run(() => this.hass.callWS({ type: PAUSE, switch_id: this.switchId, pause_switches: q.pause_switches, ...exceptions }));
+    await this.run(`Couldn't pause ${this.details.name}`, () => this.hass.callWS({ type: PAUSE, switch_id: this.switchId, pause_switches: q.pause_switches, ...exceptions }));
   }
 
   // In service by date, when set: the heading on one line, then First day and Last day side by
@@ -369,20 +373,27 @@ export class SwitchPage {
 
   async putInService() {
     this.confirmingSwap = false;
-    await this.run(() => this.hass.callService("roleplug", "put_in_service", { entity_id: this.details.in_service_entity_id }));
+    await this.run(`Couldn't put ${this.details.name} in service`, () => this.hass.callService("roleplug", "put_in_service", { entity_id: this.details.in_service_entity_id }));
   }
 
-  async turn(entityId, on) {
+  async takeOutOfService() {
+    await this.run(`Couldn't take ${this.details.name} out of service`,
+      () => this.hass.callService("switch", "turn_off", { entity_id: this.details.in_service_entity_id }));
+  }
+
+  // name: what's turned on or off, to say if that fails.
+  async turn(entityId, on, name) {
     const [domain] = entityId.split(".");
-    await this.run(() => this.hass.callService(domain, on ? "turn_on" : "turn_off", { entity_id: entityId }));
+    await this.run(`Couldn't turn ${on ? "on" : "off"} ${name}`, () => this.hass.callService(domain, on ? "turn_on" : "turn_off", { entity_id: entityId }));
   }
 
-  async run(action) {
+  // couldnt: what to say if it fails, before the reason.
+  async run(couldnt, action) {
     this.problem = "";
     try {
       await action();
     } catch (error) {
-      this.problem = error.message || String(error);
+      this.problem = whatFailed(couldnt, error);
     }
     this.draw();
   }
@@ -455,21 +466,31 @@ export class SwitchPage {
   }
 
   async removeSwitch(switchId) {
-    await this.saveAndReload({ virtual_switches: this.details.virtual_switches.map((inside) => inside.id).filter((id) => id !== switchId) });
+    await this.removeAndReload(this.nameOfSwitchInside(switchId), { virtual_switches: this.details.virtual_switches.map((inside) => inside.id).filter((id) => id !== switchId) });
   }
 
   async removePlug(entityId) {
     const plugs = this.details.plugs.map((plug) => plug.entity_id).filter((plug) => plug !== entityId);
-    await this.saveAndReload({ plugs });
+    await this.removeAndReload(this.name(entityId), { plugs });
   }
 
-  async saveAndReload(settings) {
+  nameOfSwitchInside(switchId) {
+    return this.details.virtual_switches.find((inside) => inside.id === switchId).name;
+  }
+
+  // removed: the name of the plug or virtual switch. settings: what's left.
+  async removeAndReload(removed, settings) {
+    const couldnt = `Couldn't remove ${removed} from ${this.details.name}`;
     this.problem = "";
     try {
       const reply = await this.hass.callWS({ type: UPDATE_SWITCH, switch_id: this.switchId, settings });
-      if (reply.problems) this.problem = Object.values(reply.problems).join(", ");
+      if (reply.problems) {
+        const [first] = Object.values(reply.problems);
+        const names = listNames((reply.in_the_way || []).map((other) => other.name));
+        this.problem = `${couldnt}: ${problemInWords(this.texts, first, { ...reply.words, names })}`;
+      }
     } catch (error) {
-      this.problem = error.message || String(error);
+      this.problem = whatFailed(couldnt, error);
     }
     await this.load();
   }
@@ -549,7 +570,7 @@ export class SwitchPage {
     try {
       await this.hass.callWS({ type: DELETE_SWITCH, switch_id: this.switchId });
     } catch (error) {
-      this.problem = `Couldn't delete ${this.details.name}: ${error.message || error}`;
+      this.problem = whatFailed(`Couldn't delete ${this.details.name}`, error);
       this.confirmingDelete = false;
       return this.draw();
     }

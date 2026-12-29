@@ -25,7 +25,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon } from "./page-parts.js";
+import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -92,7 +92,7 @@ export class PlugList {
       this.plugs.sort((first, second) => byName(first.name, second.name));
       this.problem = null;
     } catch (error) {
-      this.problem = error.message || String(error);
+      this.problem = whatFailed("Couldn't load your plugs", error);
     }
     this.draw();
   }
@@ -105,13 +105,13 @@ export class PlugList {
   drawAll() {
     this.drawFilters();
     this.list.replaceChildren();
-    if (this.problem) return this.list.append(make("p", { className: "message", text: `Couldn't load your plugs: ${this.problem}` }));
+    if (this.problem) return this.list.append(make("p", { className: "message", text: this.problem }));
     if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
     const anyDirect = this.plugs.some((plug) => plug.used_by.length > 0);
     this.list.classList.toggle("no-direct", !anyDirect);
     const shown = this.plugs.filter((plug) => FILTERS[this.filter].keep(plug) || this.justChanged.has(plug.entity_id))
       .filter((plug) => matches(plug, this.words));
-    if (this.saveProblem) this.list.append(make("p", { className: "problem message", text: this.saveProblem, attributes: { role: "alert" } }));
+    if (this.saveProblem) this.list.append(problemBox(this.saveProblem));
     this.list.append(this.headings(anyDirect));
     if (this.explaining) this.list.append(make("div", { className: "explain column-help" }, [
       make("p", { text: "Assignable plugs are offered when choosing plugs for a virtual switch. Turning this off doesn't take the plug away from a switch it's already assigned to." }),
@@ -259,7 +259,7 @@ export class PlugList {
       await this.hass.callWS({ type: SET_ASSIGNABLE, entity_id: plug.entity_id, assignable });
     } catch (error) {
       plug.assignable = !assignable;
-      this.saveProblem = `Couldn't change ${plug.name}: ${error.message || error}`;
+      this.saveProblem = whatFailed(`Couldn't change ${plug.name}`, error);
       this.draw();
     }
   }

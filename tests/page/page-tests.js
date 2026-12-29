@@ -1,0 +1,178 @@
+/*
+ * The page, clicked through in a real browser the way a person would.
+ *
+ * Home Assistant is a stand-in (stand-in.js) that answers with what RolePlug really says. The house:
+ * Pump is on plug A, Pond on plug B, and plug C is free. When a bug turns up in the page, add a test
+ * here that shows it, then fix it.
+ */
+import { expect, test } from "@playwright/test";
+import { answerNext, contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
+
+const PHONE = { width: 375, height: 740 };
+const PUMP_PAGE = "/switch/id_of_Pump";
+const LOOKUP = "roleplug/plug_power_sensors";
+const THEMES = ["light", "dark"];
+const READABLE = 4.5; // DESIGN.md
+const EVERY_VIEW = {
+  "the list": (page) => openPage(page, ""),
+  "the Plugs tab": (page) => openPage(page, "/plugs"),
+  "a switch's page": (page) => openPage(page, PUMP_PAGE),
+  "adding a switch": (page) => openPage(page, "/add"),
+  "choosing its plugs": (page) => answerUpToThePlugs(page, "Fountain"),
+};
+
+const press = (page, name) => page.getByRole("button", { name, exact: true }).click();
+const question = (page) => page.getByRole("heading", { level: 2 });
+
+async function answerUpToThePlugs(page, name, options) {
+  await openPage(page, "/add", options);
+  await page.getByRole("radio", { name: /^An appliance/ }).click();
+  await press(page, "Next");
+  await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await press(page, "Next");
+  await page.getByRole("checkbox", { name: /^Plug C/ }).check();
+}
+
+test.afterEach(({ page }) => {
+  expect(page.wentWrong, "errors in the page").toEqual([]);
+});
+
+test("adding a switch asks every question and saves the answers", async ({ page }) => {
+  await answerUpToThePlugs(page, "Fountain");
+  await press(page, "Next");
+  await expect(question(page)).toHaveText("Should Fountain control other virtual switches too?");
+  await press(page, "Skip");
+  await expect(question(page)).toHaveText("Do you want to know when Fountain is actually working?");
+  await page.getByRole("radio", { name: /^Yes/ }).click();
+  await press(page, "Next");
+  await expect(question(page)).toHaveText("Keep a running total of the energy Fountain uses?");
+  await page.getByRole("radio", { name: /^Yes/ }).click();
+  await press(page, "Next");
+  await expect(question(page)).toHaveText("Will automations turn Fountain on and off on a schedule?");
+  await page.getByRole("radio", { name: /^No/ }).click();
+  await press(page, "Next");
+  await press(page, "Create Fountain");
+  await expect(question(page)).toContainText("Fountain");
+  expect((await messagesSent(page)).at(-1)).toEqual(MESSAGES["saved: Fountain added"]);
+});
+
+test("a failed power sensor lookup is said, and Next tries again", async ({ page }) => {
+  await answerUpToThePlugs(page, "Fountain");
+  await failNext(page, LOOKUP);
+  await press(page, "Next");
+  await expect(page.getByRole("alert")).toContainText("Couldn't look up the plugs' power sensors: Connection lost.");
+  await expect(question(page)).toHaveText("Which plugs power Fountain?");
+  await expect(page.getByRole("checkbox", { name: /^Plug C/ })).toBeChecked();
+
+  await press(page, "Next");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await press(page, "Skip");
+  await expect(question(page)).toHaveText("Do you want to know when Fountain is actually working?");
+});
+
+test("changing the name keeps every other setting", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Change Name");
+  await page.getByRole("textbox", { name: "Name" }).fill("Garden Pump");
+  await press(page, "Save");
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Pump renamed"]);
+});
+
+test("a refused save goes back to the question it's about, and says why", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Add plug");
+  await page.getByRole("checkbox", { name: /^Plug B/ }).check();
+  await press(page, "Next");
+  await expect(question(page)).toHaveText("When should Pump count as on?"); // new, now that there are two plugs
+  await page.getByRole("radio", { name: /^Only when every plug is on/ }).click();
+  await press(page, "Save");
+
+  await expect(question(page)).toHaveText("Which plugs power Pump?");
+  await expect(page.getByRole("alert")).toContainText("Pond is in service on one of these plugs");
+  await expect(page.getByRole("button", { name: "Take Pond out of service and save" })).toBeVisible();
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["refused: Pump with plug B, where Pond is in service"]);
+});
+
+// What fails, what to press, and what it then says. The reason comes after it.
+const FAILURES = [
+  ["switch.turn_off", "Pump on or off", "Couldn't turn off Pump"],
+  ["switch.turn_off", "In service", "Couldn't take Pump out of service"],
+  ["roleplug/pause_question", "Automatic schedule", "Couldn't turn off Pump's Automatic schedule"],
+  ["roleplug/update_switch", "Remove Plug A from Pump", "Couldn't remove Plug A from Pump"],
+  ["roleplug/delete_switch", "Delete Pump", "Couldn't delete Pump"],
+];
+for (const [kind, control, said] of FAILURES) {
+  test(`when the connection drops, it says what failed: ${said}`, async ({ page }) => {
+    await openPage(page, PUMP_PAGE);
+    await failNext(page, kind);
+    await page.getByRole(/^(Remove|Delete)/.test(control) ? "button" : "switch", { name: control, exact: true }).click();
+    if (control.startsWith("Delete")) await press(page, control); // asks to confirm first
+    await expect(page.getByRole("alert")).toHaveText(`${said}: Connection lost.`);
+  });
+}
+
+const LOADING = [
+  ["", "roleplug/switches", "Couldn't load your virtual switches"],
+  ["/plugs", "roleplug/plugs", "Couldn't load your plugs"],
+  [PUMP_PAGE, "roleplug/switch", "Couldn't load this page"],
+  ["/add", "roleplug/add_choices", "Couldn't load your plugs"],
+];
+for (const [address, failing, said] of LOADING) {
+  test(`when a view can't load, it says so: ${address || "the list"}`, async ({ page }) => {
+    await openPage(page, address, { failing });
+    await expect(page.getByText(`${said}: Connection lost.`)).toBeVisible();
+  });
+}
+
+test("a refusal by Home Assistant is passed on in its own words", async ({ page }) => {
+  await openPage(page, PUMP_PAGE, { changed: { "switch.pump_in_service": "off" } });
+  await failNext(page, "roleplug.put_in_service", { code: "service_validation_error", message: "Take Pond out of service first." });
+  await page.getByRole("switch", { name: "In service", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("Couldn't put Pump in service: Take Pond out of service first.");
+});
+
+test("a plug that can't be removed says why in words, not in code", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await answerNext(page, "roleplug/update_switch", "refused: Pump with plug B, where Pond is in service");
+  await press(page, "Remove Plug A from Pump");
+  await expect(page.getByRole("alert")).toContainText("Couldn't remove Plug A from Pump: Pond is in service on one of these plugs");
+});
+
+test("virtual switches are in name order, with those out of service last", async ({ page }) => {
+  const names = page.locator(".row-item .name b");
+  await openPage(page, "");
+  await expect(names).toHaveText(["Pond", "Pump"]);
+  await openPage(page, "", { changed: { "switch.pond_in_service": "off" } });
+  await expect(names).toHaveText(["Pump", "Pond"]);
+});
+
+for (const [view, open] of Object.entries(EVERY_VIEW)) {
+  test(`nothing is cut off or scrolls sideways on a phone: ${view}`, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await open(page);
+    await expect(page.locator("main")).not.toContainText("Loading");
+    const tooWide = await page.locator("html, main, .card").evaluateAll((boxes) =>
+      boxes.filter((box) => box.scrollWidth > box.clientWidth).map((box) => `${box.localName}.${box.className}`));
+    expect(tooWide).toEqual([]);
+  });
+}
+
+for (const theme of THEMES) {
+  test(`whatever is red can be read: ${theme}`, async ({ page }) => {
+    await answerUpToThePlugs(page, "Fountain", { theme });
+    await failNext(page, LOOKUP);
+    await press(page, "Next");
+    expect.soft(await contrastOf(page.getByText(/^Couldn't look up/)), "error message").toBeGreaterThanOrEqual(READABLE);
+
+    await openPage(page, PUMP_PAGE, { theme });
+    await press(page, "Delete Pump");
+    const reallyDelete = page.getByRole("button", { name: "Delete Pump" });
+    expect.soft(await contrastOf(reallyDelete), "Delete, when asked to confirm").toBeGreaterThanOrEqual(READABLE);
+    await press(page, "Cancel");
+    expect.soft(await contrastOf(page.getByRole("button", { name: "Delete Pump" })), "Delete").toBeGreaterThanOrEqual(READABLE);
+
+    await openPage(page, "/plugs", { theme, changed: { "switch.plug_a": "unavailable" } });
+    expect.soft(await contrastOf(page.getByText("Unavailable", { exact: true })), "Unavailable").toBeGreaterThanOrEqual(READABLE);
+  });
+}
