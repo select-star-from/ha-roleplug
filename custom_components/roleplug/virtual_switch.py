@@ -7,6 +7,9 @@ WHAT THIS DOES
     Switch pressed -> switch_state lists the online plugs -> plug_commands switches them.
     Power changes  -> power_monitoring adds up the sensors, decides "running" and adds up energy
                       -> entities update.
+    Out of service -> every virtual switch in it goes out too, and back in with it. The same for
+                      its Automatic schedule. Nothing is remembered: each can still be changed on
+                      its own, and the last change wins.
     It holds the state every entity on the device shows, so they always agree.
 READS
     The saved settings (its sub-entry of the RolePlug entry), plug and power sensor states.
@@ -50,8 +53,7 @@ from .power_monitoring import (
     read_watts,
     watts_to_count,
 )
-from .real_plugs import plugs_to_switch
-from .saved_schedules import saved_schedules
+from .real_plugs import plugs_to_switch, switches_inside
 from .settings_keys import (
     DEFAULT_SETTINGS,
     DOMAIN,
@@ -60,6 +62,7 @@ from .settings_keys import (
     POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
+    SCHEDULE_SWITCH,
     SHOWS_ON_WHEN,
     TRACK_ENERGY,
     TRACK_RUNNING,
@@ -105,6 +108,8 @@ class VirtualSwitch:
         # it restores what it was, or a brand-new switch calls start_in_service_if_free().
         # Deciding one at a time means two switches sharing a plug never both come up in service.
         self.in_service = False
+        self.automatic_schedule_on = True
+        """Automations check this before switching. Restored by its own switch (switch.py)."""
 
         self.uses_power: bool = bool(self.settings[TRACK_RUNNING] or self.settings[TRACK_ENERGY])
         """Running and Energy both follow the power sensors."""
@@ -147,11 +152,6 @@ class VirtualSwitch:
     def plugs_on_and_off(self) -> tuple[list[str], list[str]]:
         """Its real plugs that are on, and those that are off."""
         return plugs_on_and_off(self.plug_states, self.in_service)
-
-    @property
-    def automatic_schedule_on(self) -> bool:
-        """Its own setting, unless a group is pausing it (saved_schedules.py)."""
-        return saved_schedules(self.hass).is_on(self.switch_id)
 
     @property
     def running(self) -> bool:
@@ -208,7 +208,6 @@ class VirtualSwitch:
             self._stop_following_plugs()
         self._followed = to_follow
         self._stop_following_plugs = follow_state_changes(self.hass, list(to_follow), self._plug_changed)
-        saved_schedules(self.hass).work_out_again()  # a group may hold other virtual switches now
 
     def find_power_sensors(self) -> None:
         """Its own, and those of the switches in it while they're in service (group_power.py).
@@ -283,9 +282,17 @@ class VirtualSwitch:
         """Every real plug this switch uses, to compare with other switches."""
         return plugs_for_sharing(self.hass, self.assigned)
 
+    @property
+    def switches_in_it(self) -> list[VirtualSwitch]:
+        """Every virtual switch in this one, at any depth, in a Home Assistant group too."""
+        inside = switches_inside(self.hass, self.assigned, only_in_service=False)
+        running = running_switches(self.hass)
+        return [running[each] for each in inside if each != self.switch_id and each in running]
+
     def set_in_service(self, in_service: bool) -> None:
-        """The In service toggle. Refuses to go in service while another switch has a shared plug
-        in service, and says how to fix it."""
+        """The In service toggle. Everything in it goes along, except a switch whose plug another one
+        has in service: that one stays out. Refuses to go in service while another switch has one of
+        its own shared plugs in service, and says how to fix it."""
         if in_service:
             blocker = find_switch_holding_a_shared_plug(
                 self.plugs_for_sharing, summaries_of_other_switches(self.hass, self.switch_id)
@@ -302,6 +309,25 @@ class VirtualSwitch:
                     },
                 )
         self._change_in_service(in_service)
+        for inside in self.switches_in_it:
+            if inside.in_service == in_service:
+                continue
+            if in_service:
+                inside.start_in_service_if_free()
+            else:
+                inside._change_in_service(False)
+
+    def set_automatic_schedule(self, on: bool) -> None:
+        """The Automatic schedule toggle. Those of the switches in it go along. One without an
+        Automatic schedule is left alone: nobody could see that it's off, or turn it back on."""
+        for each in [self, *self.switches_in_it]:
+            if each.settings[SCHEDULE_SWITCH]:
+                each.restore_automatic_schedule(on)
+
+    def restore_automatic_schedule(self, on: bool) -> None:
+        """Only its own: after a restart, each comes back the way it was."""
+        self.automatic_schedule_on = on
+        self.refresh_entities()
 
     def _change_in_service(self, in_service: bool) -> None:
         self.in_service = in_service
@@ -324,7 +350,8 @@ class VirtualSwitch:
         self.set_in_service(True)
 
     def start_in_service_if_free(self) -> None:
-        """A brand-new switch: in service, unless a shared plug is already in service elsewhere."""
+        """A brand-new switch, or one that goes along with its group: in service, unless a shared
+        plug is already in service elsewhere."""
         self._change_in_service(
             should_start_in_service(
                 self.plugs_for_sharing, summaries_of_other_switches(self.hass, self.switch_id)

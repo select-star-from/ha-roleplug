@@ -113,9 +113,10 @@ async def test_everything_in_it_put_away_makes_it_unavailable(hass: HomeAssistan
     assert state_of(hass, CHRISTMAS_SWITCH) == STATE_OFF
 
 
-async def test_putting_the_group_away_leaves_its_switches_in_service(hass: HomeAssistant):
+async def test_a_switch_put_back_on_its_own_works_while_the_group_is_away(hass: HomeAssistant):
     await christmas_with_tree_and_porch(hass)
     await press(hass, TURN_OFF, CHRISTMAS_IN_SERVICE)
+    await press(hass, TURN_ON, TREE_IN_SERVICE)
     assert state_of(hass, CHRISTMAS_SWITCH) == STATE_UNAVAILABLE
     await press(hass, TURN_ON, TREE_SWITCH)
     assert state_of(hass, TREE_SWITCH) == STATE_ON

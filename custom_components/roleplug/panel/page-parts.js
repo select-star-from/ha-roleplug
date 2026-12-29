@@ -441,6 +441,7 @@ export const STYLE = `
   button.main.danger { background: var(--roleplug-error-filled); }
   .explain.danger { background: var(--roleplug-error-tint); }
   .buttons.tight { margin-top: var(--ha-space-2); }
+  .explain > .buttons.tight { margin-bottom: var(--ha-space-3); }
 
   /* The "running" demonstration */
   .demo { border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); padding: var(--ha-space-3) var(--ha-space-4); margin: 0 0 var(--ha-space-4); }

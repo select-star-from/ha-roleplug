@@ -120,8 +120,6 @@ custom_components/roleplug/
   switch_tree.py             virtual switches in virtual switches: loops, repeated plugs, chains (pure)
   matching_entity_ids.py     a switch's entity ids: ones that match its name, or that the user typed
   assign_choices.py          which virtual switches and plugs can be assigned, and why not
-  group_pausing.py           pausing a group pauses its switches: whose schedule is on, and why   (pure)
-  saved_schedules.py         each Automatic schedule's own setting and the groups' saved answers
   loop_guard.py              stops a command that comes back round to the same switch           (pure)
   plug_sharing.py            shared plugs: who shares, who blocks, who steps aside                (pure)
   put_in_service_action.py   the "Put in service" action for automations
@@ -162,8 +160,7 @@ tests/
   test_switch_tree.py                                        logic, no Home Assistant needed
   test_switches_in_switches.py  end to end: virtual switches assigned to a virtual switch
   test_partly_on.py          end to end: some plugs on and some off, and turning the rest on
-  test_group_pausing.py                                      logic, no Home Assistant needed
-  test_pausing_groups.py     end to end: pausing a virtual switch with switches in it
+  test_switches_go_along.py  In service and Automatic schedule: a switch takes those in it along
   test_group_energy.py       end to end: power and energy of a virtual switch with switches in it
   test_groups_as_plugs.py    end to end: Home Assistant groups as plugs, loops, shared plugs in groups
   test_save_switch.py        saving a change: the same through the page and the Edit setup form
@@ -193,7 +190,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in a few seconds:
 
 ```
-pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
+pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):
