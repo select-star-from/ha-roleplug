@@ -29,6 +29,8 @@ Use theme variables only, so light, dark and custom themes all work.
 
 Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1). Home Assistant's red is too faint for text: use `--roleplug-error-text` instead, and `--roleplug-error-filled` behind white text.
 
+One deliberate exception: links and buttons keep Home Assistant's own blue, so they match the rest of Home Assistant. In its light theme that's about 3:1. Don't use blue for anything that must be read, such as a message.
+
 ## Components
 
 - **Home Assistant elements:** use only `ha-icon`, `ha-state-icon` and `ha-menu-button` freely. Others may not be loaded on a custom page, so check first and provide a fallback, as the icon picker does.

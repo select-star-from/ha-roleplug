@@ -470,7 +470,7 @@ export class GuidedAdd {
 
   ask_onWhen() {
     const { plugs, virtualSwitches } = this.answers;
-    const has = virtualSwitches.length ? "other virtual switches in it" : plugs.some((id) => this.isGroup(id)) ? "a group of plugs" : `${plugs.length} plugs`;
+    const has = virtualSwitches.length ? "other virtual switches assigned" : plugs.some((id) => this.isGroup(id)) ? "a group of plugs" : `${plugs.length} plugs`;
     return {
       title: `When should ${this.name} count as on?`,
       hint: `${this.name} has ${has}. If just one ${virtualSwitches.length ? "plug behind them" : "of them"} is on, should ${this.name} show as on?`,

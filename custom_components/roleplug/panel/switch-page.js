@@ -182,7 +182,7 @@ export class SwitchPage {
     if (plugs.length + switches.length === 0) return "No plugs assigned";
     const online = [...plugs, ...switches].filter((plug) => [STATE_ON, STATE_OFF].includes(this.state(plug.entity_id)));
     if (online.length) return null;
-    if (switches.length) return "Everything in it is offline or out of service";
+    if (switches.length) return "Everything assigned is offline or out of service";
     return plugs.length === ONE_PLUG ? "Plug offline" : "All plugs offline";
   }
 
@@ -258,7 +258,7 @@ export class SwitchPage {
     if (pausedBy.length) lines.push(`Paused by ${listNames(pausedBy)}. Turn it on to run ${this.details.name} on its own.`);
     if (although.length) lines.push(`On, although ${listNames(although)} ${areOrIs(although)} paused.`);
     if (onTheirOwn.length) lines.push(`${listNames(onTheirOwn)} ${areOrIs(onTheirOwn)} running on ${onTheirOwn.length > ONE_NAME ? "their" : "its"} own.`);
-    if (!isOn && !pausesThem && this.details.virtual_switches.length) lines.push(`Only ${this.details.name} is paused, not the switches in it.`);
+    if (!isOn && !pausesThem && this.details.virtual_switches.length) lines.push(`Only ${this.details.name} is paused, not its assigned switches.`);
     return lines.map((text) => make("small", { text }));
   }
 
@@ -294,7 +294,7 @@ export class SwitchPage {
     const own = q.on_their_own;
     return make("div", { className: "explain" }, [
       make("p", {}, [make("b", { text: `Pause ${name}?` })]),
-      tick(q.would_pause.length ? `Pause ${listNames(q.would_pause)} too` : "Pause the switches in it too", "pause_switches"),
+      tick(q.would_pause.length ? `Pause ${listNames(q.would_pause)} too` : "Pause its assigned switches too", "pause_switches"),
       own.length ? tick(`Also ${listNames(own)}, which ${own.length > ONE_NAME ? "were running on their" : "was running on its"} own`, "pause_exceptions", !q.pause_switches) : null,
       q.cannot_pause.length ? make("p", { text: `${listNames(q.cannot_pause)} ${q.cannot_pause.length > ONE_NAME ? "have" : "has"} no Automatic schedule, so ${q.cannot_pause.length > ONE_NAME ? "they" : "it"} can't be paused.` }) : null,
       make("p", { text: `Your answer is saved. It's also used when an automation, a dashboard or your voice pauses ${name}.` }),
@@ -426,7 +426,7 @@ export class SwitchPage {
     ]);
   }
 
-  // ── Virtual switches in it, and the ones it's in ───────────────────────
+  // ── Assigned virtual switches, and the ones it's assigned to ───────────
   assignedSwitches() {
     const d = this.details;
     const rows = d.virtual_switches.map((inside) => {
@@ -442,7 +442,7 @@ export class SwitchPage {
     const hint = rows.length
       ? `Turned on and off with ${d.name}. Taking ${d.name} out of service leaves them in service.`
       : `None. Choose any that should turn on and off with ${d.name}.`;
-    return this.section("Virtual switches in it", [
+    return this.section("Assigned virtual switches", [
       make("p", { className: "hint", text: hint }),
       ...rows,
       make("div", { className: "buttons tight" }, [
@@ -557,7 +557,7 @@ export class SwitchPage {
       d.node_red ? make("p", { text: "Node-RED flows can't be checked from here: check them in Node-RED." }) : null,
       make("p", { text: `${d.entities.energy ? "Their history and energy total are" : "Their history is"} lost, even if you add the switch again.` }),
       groups.length ? make("p", { text: `It's also taken out of ${groups.join(" and ")}.` }) : null,
-      make("p", { text: d.virtual_switches.length ? "The plugs and the virtual switches in it stay as they are." : "The plugs stay as they are." }),
+      make("p", { text: d.virtual_switches.length ? "The assigned plugs and virtual switches stay as they are." : "The plugs stay as they are." }),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(); } } }),
         make("span", { className: "space" }),
