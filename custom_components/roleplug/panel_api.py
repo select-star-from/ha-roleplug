@@ -17,6 +17,9 @@ WHAT THIS DOES
     "roleplug/update_switch": save changes made on a switch's page, as the Edit setup form
         does (save_switch.py).
         Show as can't change: it decides the entity id.
+    "roleplug/entity_id_changes": after a rename: the entity ids that no longer match the
+        name, and the automations and scripts that use them (matching_entity_ids.py).
+    "roleplug/change_entity_ids": change those entity ids.
     "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py), and
         whether Node-RED is set up.
     "roleplug/set_assignable": whether a plug is offered when choosing plugs (plug_choices.py).
@@ -28,7 +31,7 @@ READS
     The saved switches, the entity, device and area registries, the plugs' states.
 WRITES
     A new, changed or deleted virtual switch (a sub-entry of RolePlug); __init__.py
-    then starts, restarts or removes it. Which plugs are assignable. A group's answers
+    then starts, restarts or removes it. A switch's entity ids. Which plugs are assignable. A group's answers
     about pausing.
 """
 
@@ -54,6 +57,11 @@ from .device_contents import (
     platform_of_the_switch,
 )
 from .group_members import is_group, plugs_for_sharing
+from .matching_entity_ids import (
+    change_entity_ids,
+    entity_ids_to_change,
+    wait_until_restarted,
+)
 from .node_red import node_red_is_set_up
 from .other_virtual_switches import (
     entity_id_of,
@@ -118,6 +126,8 @@ ADD_SWITCH = f"{DOMAIN}/add_switch"
 PAUSE_QUESTION = f"{DOMAIN}/pause_question"
 PAUSE = f"{DOMAIN}/pause"
 UPDATE_SWITCH = f"{DOMAIN}/update_switch"
+ENTITY_ID_CHANGES = f"{DOMAIN}/entity_id_changes"
+CHANGE_ENTITY_IDS = f"{DOMAIN}/change_entity_ids"
 DELETE_SWITCH = f"{DOMAIN}/delete_switch"
 TEXTS = f"{DOMAIN}/texts"
 LIST_PLUGS = f"{DOMAIN}/plugs"
@@ -168,7 +178,7 @@ def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
         list_switches, switch_details, add_choices, assign_choices_now, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
-        list_plugs, set_assignable, pause_question, pause,
+        list_plugs, set_assignable, pause_question, pause, entity_id_changes, change_the_entity_ids,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -398,6 +408,39 @@ def update_switch(
         ] if problems.by_field.get(PLUGS) == PLUG_IS_IN_SERVICE_ELSEWHERE else []
         connection.send_result(message["id"], {**describe_problems(problems), **({"in_the_way": in_the_way} if in_the_way else {})})
         return
+    connection.send_result(message["id"], {"saved": True})
+
+
+# ── Entity ids that match the name ────────────────────────────────────────
+@websocket_api.websocket_command({vol.Required("type"): ENTITY_ID_CHANGES, vol.Required("switch_id"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def entity_id_changes(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    await wait_until_restarted(hass)
+    changes = entity_ids_to_change(hass, message["switch_id"])
+    used_by = {
+        user["entity_id"]: user for entity_id in changes for user in automations_and_scripts_using(hass, entity_id)
+    }
+    connection.send_result(
+        message["id"],
+        {
+            "changes": [{"from": now, "to": matching} for now, matching in changes.items()],
+            "used_by": list(used_by.values()),
+            "node_red": node_red_is_set_up(hass),
+        },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): CHANGE_ENTITY_IDS, vol.Required("switch_id"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def change_the_entity_ids(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    await wait_until_restarted(hass)
+    change_entity_ids(hass, message["switch_id"])
     connection.send_result(message["id"], {"saved": True})
 
 

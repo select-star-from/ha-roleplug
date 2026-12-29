@@ -2,7 +2,7 @@
  * The page, clicked through in a real browser the way a person would.
  *
  * Home Assistant is a stand-in (stand-in.js) that answers with what RolePlug really says. The house:
- * Pump is on plug A, Pond on plug B, and plug C is free. When a bug turns up in the page, add a test
+ * Pump is on plug A, Pond on plug B, and plug C is free. The automation "Water the garden" uses Pump. When a bug turns up in the page, add a test
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
@@ -75,8 +75,36 @@ test("changing the name keeps every other setting", async ({ page }) => {
   await press(page, "Change Name");
   await page.getByRole("textbox", { name: "Name" }).fill("Garden Pump");
   await press(page, "Save");
+  await press(page, "Keep entity IDs");
   await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
-  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Pump renamed"]);
+  const sent = await messagesSent(page);
+  expect(sent).toContainEqual(MESSAGES["saved: Pump renamed"]);
+  expect(sent).not.toContainEqual(MESSAGES["Garden Pump: entity IDs changed"]);
+});
+
+async function renamePump(page, options) {
+  await openPage(page, PUMP_PAGE, options);
+  await press(page, "Change Name");
+  await page.getByRole("textbox", { name: "Name" }).fill("Garden Pump");
+  await press(page, "Save");
+}
+
+test("after a new name, it offers entity IDs that match and says what uses the old ones", async ({ page }) => {
+  await renamePump(page);
+  await expect(question(page)).toHaveText("Change the entity IDs to match the name?");
+  await expect(page.getByText("switch.pump becomes switch.garden_pump", { exact: true })).toBeVisible();
+  await expect(page.getByText("Water the garden")).toBeVisible();
+  await failNext(page, "roleplug/change_entity_ids");
+  await press(page, "Change entity IDs");
+  await expect(page.getByRole("alert")).toHaveText("Couldn't change the entity IDs: Connection lost.");
+  await press(page, "Change entity IDs");
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["Garden Pump: entity IDs changed"]);
+});
+
+test("when the entity IDs can't be looked up, the new name is still saved", async ({ page }) => {
+  await renamePump(page, { failing: "roleplug/entity_id_changes" });
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
 });
 
 test("a refused save goes back to the question it's about, and says why", async ({ page }) => {

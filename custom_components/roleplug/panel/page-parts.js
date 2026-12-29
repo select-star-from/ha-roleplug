@@ -249,6 +249,8 @@ export const STYLE = `
   .finished { text-align: center; padding: var(--ha-space-3) 0; }
   .explain { background: var(--secondary-background-color); border-radius: var(--ha-border-radius-md); padding: var(--ha-space-1) var(--ha-space-4);
              margin: var(--ha-space-4) 0; overflow-wrap: anywhere; }
+  .new-ids { padding-left: var(--ha-space-6); overflow-wrap: anywhere; }
+  .new-ids code { font-family: var(--ha-font-family-code); font-size: var(--ha-font-size-s); }
   .explain ul { padding-left: var(--ha-space-6); margin: var(--ha-space-1) 0; }
   .explain code { font-family: var(--ha-font-family-code); font-size: var(--ha-font-size-s); }
   .explain b { font-weight: var(--ha-font-weight-medium); }

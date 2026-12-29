@@ -1,5 +1,11 @@
 {
   "states": {
+    "automation.water_the_garden": {
+      "state": "on",
+      "attributes": {
+        "friendly_name": "Water the garden"
+      }
+    },
     "binary_sensor.pump_running": {
       "state": "off",
       "attributes": {
@@ -215,7 +221,14 @@
       },
       "virtual_switches": [],
       "groups_above": [],
-      "used_by": [],
+      "used_by": [
+        {
+          "entity_id": "automation.water_the_garden",
+          "name": "Water the garden",
+          "kind": "automation",
+          "edit_path": "/config/automation/edit/watering"
+        }
+      ],
       "schedule_checked_by": [],
       "node_red": false
     },
@@ -383,6 +396,46 @@
       ]
     },
     "saved: Pump renamed": {
+      "saved": true
+    },
+    "Garden Pump: entity IDs that don't match": {
+      "changes": [
+        {
+          "from": "switch.pump",
+          "to": "switch.garden_pump"
+        },
+        {
+          "from": "switch.pump_in_service",
+          "to": "switch.garden_pump_in_service"
+        },
+        {
+          "from": "switch.pump_automatic_schedule",
+          "to": "switch.garden_pump_automatic_schedule"
+        },
+        {
+          "from": "binary_sensor.pump_running",
+          "to": "binary_sensor.garden_pump_running"
+        },
+        {
+          "from": "sensor.pump_power",
+          "to": "sensor.garden_pump_power"
+        },
+        {
+          "from": "sensor.pump_energy",
+          "to": "sensor.garden_pump_energy"
+        }
+      ],
+      "used_by": [
+        {
+          "entity_id": "automation.water_the_garden",
+          "name": "Water the garden",
+          "kind": "automation",
+          "edit_path": "/config/automation/edit/watering"
+        }
+      ],
+      "node_red": false
+    },
+    "Garden Pump: entity IDs changed": {
       "saved": true
     },
     "saved: Fountain added": {

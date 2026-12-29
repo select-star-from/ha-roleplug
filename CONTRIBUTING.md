@@ -107,6 +107,7 @@ custom_components/roleplug/
   group_members.py           what's inside a Home Assistant or hardware group; the plugs that count as shared
   real_plugs.py              the real plugs a switch controls now; whether a plug leads back to it
   switch_tree.py             virtual switches in virtual switches: loops, repeated plugs, chains (pure)
+  matching_entity_ids.py     entity ids that match a switch's new name, for the page to offer
   assign_choices.py          which virtual switches and plugs can be assigned, and why not
   group_pausing.py           pausing a group pauses its switches: whose schedule is on, and why   (pure)
   saved_schedules.py         each Automatic schedule's own setting and the groups' saved answers

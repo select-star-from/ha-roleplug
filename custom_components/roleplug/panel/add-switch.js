@@ -14,16 +14,19 @@
  *     In service by date is asked only from Change on the summary: most switches
  *     don't need it.
  *     Changing (Change on a switch's page): asks just that one question, plus any
- *     new question the answer brings up, then saves.
+ *     new question the answer brings up, then saves. After the name, offers entity IDs
+ *     that match it, if they don't.
  *     The explanations are the forms' own (texts.js), word for word.
  * READS
  *     "roleplug/add_choices"        the assignable plugs, areas and names already taken
  *     "roleplug/assign_choices"     which plugs and virtual switches fit, and why not
  *     "roleplug/plug_power_sensors" the chosen plugs' own power sensors
+ *     "roleplug/entity_id_changes"  entity IDs that don't match the name, and what uses them
  *     Live power readings straight from Home Assistant.
  * WRITES
  *     "roleplug/add_switch" or "roleplug/update_switch", checked again by Home
  *     Assistant with the same rules as the forms (setup_checks.py).
+ *     "roleplug/change_entity_ids"
  */
 
 import { keepFocus, make, problemBox, whatFailed } from "./page-parts.js";
@@ -36,6 +39,8 @@ const ASSIGN_CHOICES = "roleplug/assign_choices";
 const PLUG_POWER_SENSORS = "roleplug/plug_power_sensors";
 const ADD_SWITCH = "roleplug/add_switch";
 const UPDATE_SWITCH = "roleplug/update_switch";
+const ENTITY_ID_CHANGES = "roleplug/entity_id_changes";
+const CHANGE_ENTITY_IDS = "roleplug/change_entity_ids";
 
 // The same defaults as settings_keys.py.
 const DEFAULT_RUNNING_ABOVE_WATTS = 20;
@@ -726,6 +731,7 @@ export class GuidedAdd {
         this.problem = this.problemText(first, { ...reply.words, names: this.inTheWayNames() });
         return this.open(SWITCHES_FIELD in reply.problems ? "switches" : known ? known.step : this.at);
       }
+      if (this.at === "name") return this.offerNewEntityIds();
       this.onDone();
     } catch (error) {
       this.problem = whatFailed(`Couldn't save ${this.editing.details.name}`, error);
@@ -735,6 +741,53 @@ export class GuidedAdd {
 
   inTheWayNames() {
     return this.inTheWay.map((other) => other.name).join(" and ");
+  }
+
+  // Everything is saved by now. If the lookup fails there's just no offer.
+  async offerNewEntityIds() {
+    try {
+      this.newIds = await this.hass.callWS({ type: ENTITY_ID_CHANGES, switch_id: this.editing.details.id });
+    } catch {
+      this.newIds = null;
+    }
+    if (!this.newIds || !this.newIds.changes.length) return this.onDone();
+    this.problem = "";
+    this.drawNewEntityIds();
+  }
+
+  drawNewEntityIds() {
+    const { changes, used_by: usedBy, node_red: nodeRed } = this.newIds;
+    const elsewhere = `Dashboards, groups and voice assistants can use them too, and can't be checked from here.${nodeRed ? " Neither can Node-RED flows." : ""}`;
+    this.element.replaceChildren(...[
+      make("p", { className: "step", text: `${this.name} · saved` }),
+      make("h2", { text: "Change the entity IDs to match the name?" }),
+      make("ul", { className: "new-ids" }, changes.map((change) => make("li", {}, [
+        make("code", { text: change.from }), document.createTextNode(" becomes "), make("code", { text: change.to }),
+      ]))),
+      make("div", { className: "explain" }, [
+        ...(usedBy.length
+          ? [make("p", { text: "These use the current IDs, and will stop working until you choose the new ones in them:" }),
+            make("ul", {}, usedBy.map((item) => make("li", { text: item.name })))]
+          : [make("p", { text: "No Home Assistant automations or scripts use the current IDs." })]),
+        make("p", { text: elsewhere }),
+      ]),
+      this.problem ? problemBox(this.problem) : null,
+      make("div", { className: "buttons" }, [
+        make("button", { className: "plain", text: "Keep entity IDs", attributes: { type: "button" }, on: { click: () => this.onDone() } }),
+        make("span", { className: "space" }),
+        make("button", { className: "main", text: "Change entity IDs", attributes: { type: "button" }, on: { click: () => this.changeEntityIds() } }),
+      ]),
+    ].filter(Boolean));
+  }
+
+  async changeEntityIds() {
+    try {
+      await this.hass.callWS({ type: CHANGE_ENTITY_IDS, switch_id: this.editing.details.id });
+      this.onDone();
+    } catch (error) {
+      this.problem = whatFailed("Couldn't change the entity IDs", error);
+      this.drawNewEntityIds();
+    }
   }
 
   async takeOutOfServiceAndSave() {
