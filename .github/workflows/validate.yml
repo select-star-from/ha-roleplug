@@ -3,6 +3,9 @@ name: Validate
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "0 0 * * *"  # every night, as the rules these check can change without a push
+  workflow_dispatch:
 
 jobs:
   hassfest:
