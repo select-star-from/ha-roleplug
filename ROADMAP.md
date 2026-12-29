@@ -25,6 +25,7 @@ promised; it's a list to choose from.
 - **Not released yet:** turning off a whole area no longer takes its switches out of service or pauses
   them, and one outlet of a power strip no longer counts the whole strip's power.
   Running can wait a while before it turns off, so a washing machine that pauses doesn't look finished.
+  *Energy this season* says what a switch with dates used since its first day.
   The page of a switch with virtual switches in it lists every plug behind it, and the way to each.
 
 ## Next
@@ -43,15 +44,6 @@ Compare what's really in the Energy dashboard with what each switch counts, and 
 duplicates that have no upstream device. Beyond a switch and the group it's in, this covers:
 - two groups that share a switch, such as "Christmas" and "All downstairs", which nothing mentions today;
 - a plug's own energy sensor beside its virtual switch's, probably the most common one.
-
-### Energy this season
-A second number beside the energy total, for a switch with dates that tracks energy: "what did
-Christmas cost this year?"
-- It starts from zero when the dates put the switch in service. The total never does.
-- After the season it keeps showing that season's number until the next one starts.
-- Taking the switch out of service by hand, and back, doesn't start it again.
-- A switch without dates doesn't get it: Home Assistant's Energy dashboard shows any range of dates.
-- How it works goes in the README and in the page's own explanation.
 
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,

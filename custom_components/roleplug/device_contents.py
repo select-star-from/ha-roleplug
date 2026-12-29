@@ -10,7 +10,9 @@ WRITES
     Nothing.
 """
 
+from .season_energy import has_seasons
 from .settings_keys import (
+    IN_SERVICE_FROM,
     PLUGS,
     SCHEDULE_SWITCH,
     SHOW_AS,
@@ -27,6 +29,7 @@ AUTOMATIC_SCHEDULE = "automatic_schedule"
 RUNNING = "running"
 POWER = "power"
 ENERGY = "energy"
+ENERGY_THIS_SEASON = "energy_this_season"
 PARTLY_ON = "partly_on"
 
 ENTITY_PLATFORM_OF = {
@@ -35,6 +38,7 @@ ENTITY_PLATFORM_OF = {
     RUNNING: "binary_sensor",
     POWER: "sensor",
     ENERGY: "sensor",
+    ENERGY_THIS_SEASON: "sensor",
     PARTLY_ON: "binary_sensor",
 }
 """The Home Assistant platform (entity file) that creates each entity. The switch itself depends on "show as"."""
@@ -63,6 +67,8 @@ def entities_this_switch_needs(settings: dict, has_group: bool = False) -> dict[
         needed[RUNNING] = ENTITY_PLATFORM_OF[RUNNING]
     if settings.get(TRACK_ENERGY):
         needed[ENERGY] = ENTITY_PLATFORM_OF[ENERGY]
+        if has_seasons(settings.get(IN_SERVICE_FROM)):
+            needed[ENERGY_THIS_SEASON] = ENTITY_PLATFORM_OF[ENERGY_THIS_SEASON]
     if settings.get(TRACK_RUNNING) or settings.get(TRACK_ENERGY):
         needed[POWER] = ENTITY_PLATFORM_OF[POWER]
     return needed
