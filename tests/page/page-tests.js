@@ -79,7 +79,7 @@ test("changing the name keeps every other setting", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
   const sent = await messagesSent(page);
   expect(sent).toContainEqual(MESSAGES["saved: Pump renamed"]);
-  expect(sent).not.toContainEqual(MESSAGES["Garden Pump: entity IDs changed"]);
+  expect(sent.map((message) => message.type)).not.toContain("roleplug/change_entity_ids");
 });
 
 async function renamePump(page, options) {
@@ -99,7 +99,26 @@ test("after a new name, it offers entity IDs that match and says what uses the o
   await expect(page.getByRole("alert")).toHaveText("Couldn't change the entity IDs: Connection lost.");
   await press(page, "Change entity IDs");
   await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
-  expect(await messagesSent(page)).toContainEqual(MESSAGES["Garden Pump: entity IDs changed"]);
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["Garden Pump: entity IDs changed to match"]);
+});
+
+test("an entity ID can be typed, and one that can't be used is refused in words", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Change Entity ID");
+  const box = page.getByRole("textbox", { name: "Entity ID" });
+  await expect(box).toHaveValue("pump");
+  await box.fill("back pump");
+  await press(page, "Change entity IDs");
+  await expect(page.getByRole("alert")).toContainText("switch.back pump can't be used");
+  await box.fill("pond");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await press(page, "Change entity IDs");
+  await expect(page.getByRole("alert")).toContainText("switch.pond is already used");
+  await box.fill("switch.Back_Pump"); // the whole ID, as someone might paste it
+  await expect(page.getByText("switch.pump_in_service becomes switch.back_pump_in_service", { exact: true })).toBeVisible();
+  await press(page, "Change entity IDs");
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["Garden Pump: entity IDs changed to typed ones"]);
 });
 
 test("when the entity IDs can't be looked up, the new name is still saved", async ({ page }) => {

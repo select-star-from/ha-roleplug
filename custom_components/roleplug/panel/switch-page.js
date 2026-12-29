@@ -24,6 +24,7 @@
  *     Other changes go through add-switch.js.
  */
 
+import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
 import { NODE_RED_NOTE, goTo, iconOnly, infoButton, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
@@ -579,10 +580,24 @@ export class SwitchPage {
 
   // One question from the guided Add, then back here.
   edit(step, extra = {}) {
+    if (step === "entityIds") return this.changeEntityIds(this.details.name);
     this.editor = new GuidedAdd(this.hass, {
       editing: { details: this.details, step, extra },
-      onDone: () => { this.editor = null; this.load(); },
+      onDone: ({ newName = null } = {}) => {
+        if (newName) return this.changeEntityIds(newName, { renamed: true });
+        this.closeEditor();
+      },
     });
     this.element.replaceChildren(this.editor.element);
+  }
+
+  changeEntityIds(name, { renamed = false } = {}) {
+    this.editor = new ChangeEntityIds(this.hass, { switchId: this.switchId, name, renamed, onDone: () => this.closeEditor() });
+    this.element.replaceChildren(this.editor.element);
+  }
+
+  closeEditor() {
+    this.editor = null;
+    this.load();
   }
 }

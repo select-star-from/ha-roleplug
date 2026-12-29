@@ -399,30 +399,31 @@
       "saved": true
     },
     "Garden Pump: entity IDs that don't match": {
-      "changes": [
+      "suggested": "garden_pump",
+      "entities": [
         {
-          "from": "switch.pump",
-          "to": "switch.garden_pump"
+          "now": "switch.pump",
+          "ending": ""
         },
         {
-          "from": "switch.pump_in_service",
-          "to": "switch.garden_pump_in_service"
+          "now": "switch.pump_in_service",
+          "ending": "_in_service"
         },
         {
-          "from": "switch.pump_automatic_schedule",
-          "to": "switch.garden_pump_automatic_schedule"
+          "now": "switch.pump_automatic_schedule",
+          "ending": "_automatic_schedule"
         },
         {
-          "from": "binary_sensor.pump_running",
-          "to": "binary_sensor.garden_pump_running"
+          "now": "binary_sensor.pump_running",
+          "ending": "_running"
         },
         {
-          "from": "sensor.pump_power",
-          "to": "sensor.garden_pump_power"
+          "now": "sensor.pump_power",
+          "ending": "_power"
         },
         {
-          "from": "sensor.pump_energy",
-          "to": "sensor.garden_pump_energy"
+          "now": "sensor.pump_energy",
+          "ending": "_energy"
         }
       ],
       "used_by": [
@@ -435,7 +436,18 @@
       ],
       "node_red": false
     },
-    "Garden Pump: entity IDs changed": {
+    "refused: an entity ID with a space": {
+      "problem": "not_valid",
+      "entity_id": "switch.back pump"
+    },
+    "refused: the entity ID of Pond": {
+      "problem": "taken",
+      "entity_id": "switch.pond"
+    },
+    "Garden Pump: entity IDs changed to match": {
+      "saved": true
+    },
+    "Garden Pump: entity IDs changed to typed ones": {
       "saved": true
     },
     "saved: Fountain added": {

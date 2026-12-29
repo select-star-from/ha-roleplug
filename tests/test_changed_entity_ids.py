@@ -44,7 +44,14 @@ SAVED_KILOWATT_HOURS = 12.5
 
 async def changes_offered(hass: HomeAssistant, hass_ws_client, switch_id: str) -> dict[str, str]:
     reply = (await ask(hass, hass_ws_client, ENTITY_ID_CHANGES, switch_id=switch_id))["result"]
-    return {change["from"]: change["to"] for change in reply["changes"]}
+    wanted = {each["now"]: f"{each['now'].split('.')[0]}.{reply['suggested']}{each['ending']}" for each in reply["entities"]}
+    return {now: matching for now, matching in wanted.items() if now != matching}
+
+
+async def change_to(hass: HomeAssistant, hass_ws_client, switch_id: str, chosen: str) -> dict[str, str]:
+    reply = (await ask(hass, hass_ws_client, CHANGE_ENTITY_IDS, switch_id=switch_id, chosen=chosen))["result"]
+    await hass.async_block_till_done()
+    return reply
 
 
 async def rename_pump(hass: HomeAssistant, hass_ws_client, **settings) -> str:
@@ -99,8 +106,7 @@ async def test_changing_them_keeps_everything_as_it_was(hass: HomeAssistant, has
     fountain.energy.restore(SAVED_KILOWATT_HOURS)
     fountain.refresh_entities()
 
-    assert (await ask(hass, hass_ws_client, CHANGE_ENTITY_IDS, switch_id=switch_id))["success"]
-    await hass.async_block_till_done()
+    assert await change_to(hass, hass_ws_client, switch_id, "fountain") == {"saved": True}
     for restarted in (False, True):
         if restarted:
             await hass.config_entries.async_reload(roleplug_entry(hass).entry_id)
@@ -115,9 +121,23 @@ async def test_changing_them_keeps_everything_as_it_was(hass: HomeAssistant, has
 async def test_a_switch_it_is_assigned_to_still_turns_it_on_and_off(hass: HomeAssistant, hass_ws_client):
     switch_id = await rename_pump(hass, hass_ws_client)
     await create_switch(hass, GARDEN, [], **{VIRTUAL_SWITCHES: [switch_id]})
-    await ask(hass, hass_ws_client, CHANGE_ENTITY_IDS, switch_id=switch_id)
-    await hass.async_block_till_done()
+    await change_to(hass, hass_ws_client, switch_id, "fountain")
     for service, state in ((TURN_ON, STATE_ON), (TURN_OFF, STATE_OFF)):
         await hass.services.async_call("switch", service, {"entity_id": "switch.garden"}, blocking=True)
         await hass.async_block_till_done()
         assert hass.states.get("switch.fountain").state == hass.states.get("switch.garden").state == state
+
+
+@pytest.mark.parametrize("typed", ["", "back pump", "Pump", "_pump", "pump_", "back__pump", "switch.pump", "bombé"])
+async def test_an_entity_id_home_assistant_would_not_accept_is_refused(hass: HomeAssistant, hass_ws_client, typed):
+    switch_id = await rename_pump(hass, hass_ws_client)
+    assert (await change_to(hass, hass_ws_client, switch_id, typed))["problem"] == "not_valid"
+    assert hass.states.get("switch.pump")
+
+
+async def test_when_one_of_them_is_taken_none_are_changed(hass: HomeAssistant, hass_ws_client):
+    hass.states.async_set("sensor.back_pump_energy", "1")
+    switch_id = await rename_pump(hass, hass_ws_client, **EVERYTHING_ON)
+    reply = await change_to(hass, hass_ws_client, switch_id, "back_pump")
+    assert reply == {"problem": "taken", "entity_id": "sensor.back_pump_energy"}
+    assert all(hass.states.get(entity_id) for entity_id in EVERY_CHANGE)

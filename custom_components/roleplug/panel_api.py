@@ -17,9 +17,9 @@ WHAT THIS DOES
     "roleplug/update_switch": save changes made on a switch's page, as the Edit setup form
         does (save_switch.py).
         Show as can't change: it decides the entity id.
-    "roleplug/entity_id_changes": after a rename: the entity ids that no longer match the
-        name, and the automations and scripts that use them (matching_entity_ids.py).
-    "roleplug/change_entity_ids": change those entity ids.
+    "roleplug/entity_id_changes": a switch's entity ids, the one that matches its name, and
+        the automations and scripts that use them (matching_entity_ids.py).
+    "roleplug/change_entity_ids": change them all to the chosen one and its endings.
     "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py), and
         whether Node-RED is set up.
     "roleplug/set_assignable": whether a plug is offered when choosing plugs (plug_choices.py).
@@ -59,7 +59,8 @@ from .device_contents import (
 from .group_members import is_group, plugs_for_sharing
 from .matching_entity_ids import (
     change_entity_ids,
-    entity_ids_to_change,
+    endings_of,
+    suggested_id,
     wait_until_restarted,
 )
 from .node_red import node_red_is_set_up
@@ -411,7 +412,7 @@ def update_switch(
     connection.send_result(message["id"], {"saved": True})
 
 
-# ── Entity ids that match the name ────────────────────────────────────────
+# ── Changing the entity ids ────────────────────────────────────────
 @websocket_api.websocket_command({vol.Required("type"): ENTITY_ID_CHANGES, vol.Required("switch_id"): str})
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -419,29 +420,35 @@ async def entity_id_changes(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
     await wait_until_restarted(hass)
-    changes = entity_ids_to_change(hass, message["switch_id"])
+    endings = endings_of(hass, message["switch_id"])
+    if not endings:
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
     used_by = {
-        user["entity_id"]: user for entity_id in changes for user in automations_and_scripts_using(hass, entity_id)
+        user["entity_id"]: user for entity_id in endings for user in automations_and_scripts_using(hass, entity_id)
     }
     connection.send_result(
         message["id"],
         {
-            "changes": [{"from": now, "to": matching} for now, matching in changes.items()],
+            "suggested": suggested_id(hass, message["switch_id"]),
+            "entities": [{"now": entity_id, "ending": ending} for entity_id, ending in endings.items()],
             "used_by": list(used_by.values()),
             "node_red": node_red_is_set_up(hass),
         },
     )
 
 
-@websocket_api.websocket_command({vol.Required("type"): CHANGE_ENTITY_IDS, vol.Required("switch_id"): str})
+@websocket_api.websocket_command(
+    {vol.Required("type"): CHANGE_ENTITY_IDS, vol.Required("switch_id"): str, vol.Required("chosen"): str}
+)
 @websocket_api.require_admin
 @websocket_api.async_response
 async def change_the_entity_ids(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
     await wait_until_restarted(hass)
-    change_entity_ids(hass, message["switch_id"])
-    connection.send_result(message["id"], {"saved": True})
+    problem = change_entity_ids(hass, message["switch_id"], message["chosen"])
+    connection.send_result(message["id"], problem or {"saved": True})
 
 
 # ── Texts shared with the forms ───────────────────────────────────────────
