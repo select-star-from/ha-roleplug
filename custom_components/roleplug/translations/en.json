@@ -60,11 +60,11 @@
             "schedule_switch": "Add an automatic schedule switch"
           },
           "data_description": {
-            "power_sensors": "Their readings, in watts, are added together. The total shows when this virtual switch is actually working (Running) and how much energy it uses (Energy). A sensor that's offline counts as 0 W.",
+            "power_sensors": "Their readings, in watts, are added together. The total shows when this virtual switch is actually working (Running) and how much energy it uses (Energy). A sensor that's offline counts as 0 W. The power of assigned virtual switches is added by itself.",
             "track_running": "Switched on only means the plug is supplying power. Many appliances then decide for themselves when to work: a dehumidifier runs until the air is dry, then sits idle, still switched on. Running is on only while the appliance is actually working, judged from the power it draws, and always off while the switch is out of service. Useful for \"tell me when the washing machine has finished\", \"how long did the dehumidifier run today\" or \"warn me if the sump pump hasn't run for two days\". Not needed for lights.",
             "running_above_watts": "Pick a number between what the appliance draws when idle and when working. Watch the power reading once in each state if unsure.",
             "running_for_seconds": "Stops a brief start-up spike counting as running.",
-            "track_energy": "Adds Energy: a running total in kWh, for the Energy dashboard. The plug's own count starts again when the plug is swapped; this total carries on. It counts only while the switch is in service, so switches that share a plug don't count the same energy twice.",
+            "track_energy": "Adds Energy: a running total in kWh, for the Energy dashboard. The plug's own count starts again when the plug is swapped; this total carries on. It counts only while the switch is in service, so switches that share a plug don't count the same energy twice. With virtual switches assigned to it, it counts theirs too, while they're in service.",
             "schedule_switch": "Adds the **Automatic schedule** switch: a condition automations can check (see above)."
           }
         },
@@ -121,7 +121,7 @@
         },
         "power": {
           "title": "Running and energy use",
-          "description": "Both read the plugs' power sensors, added together, and either one also adds Power: the watts being drawn right now.",
+          "description": "Both read the plugs' power sensors, added together, and either one also adds Power: the watts being drawn right now.{already_counted}",
           "data": {
             "power_sensors": "Power sensors",
             "track_running": "Show when it's running",
@@ -130,11 +130,11 @@
             "track_energy": "Track energy use"
           },
           "data_description": {
-            "power_sensors": "Their readings, in watts, are added together. The total shows when this virtual switch is actually working (Running) and how much energy it uses (Energy). A sensor that's offline counts as 0 W.",
+            "power_sensors": "Their readings, in watts, are added together. The total shows when this virtual switch is actually working (Running) and how much energy it uses (Energy). A sensor that's offline counts as 0 W. The power of assigned virtual switches is added by itself.",
             "track_running": "Switched on only means the plug is supplying power. Many appliances then decide for themselves when to work: a dehumidifier runs until the air is dry, then sits idle, still switched on. Running is on only while the appliance is actually working, judged from the power it draws, and always off while the switch is out of service. Useful for \"tell me when the washing machine has finished\", \"how long did the dehumidifier run today\" or \"warn me if the sump pump hasn't run for two days\". Not needed for lights.",
             "running_above_watts": "Pick a number between what the appliance draws when idle and when working. Watch the power reading once in each state if unsure.",
             "running_for_seconds": "Stops a brief start-up spike counting as running.",
-            "track_energy": "Adds Energy: a running total in kWh, for the Energy dashboard. The plug's own count starts again when the plug is swapped; this total carries on. It counts only while the switch is in service, so switches that share a plug don't count the same energy twice."
+            "track_energy": "Adds Energy: a running total in kWh, for the Energy dashboard. The plug's own count starts again when the plug is swapped; this total carries on. It counts only while the switch is in service, so switches that share a plug don't count the same energy twice. With virtual switches assigned to it, it counts theirs too, while they're in service."
           }
         },
         "schedule_switch": {
@@ -209,6 +209,9 @@
     "binary_sensor": {
       "running": {
         "name": "Running"
+      },
+      "partly_on": {
+        "name": "Partly on"
       }
     },
     "sensor": {

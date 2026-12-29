@@ -20,6 +20,9 @@
         "state": {
           "off": "mdi:engine-off"
         }
+      },
+      "partly_on": {
+        "default": "mdi:circle-half-full"
       }
     }
   },

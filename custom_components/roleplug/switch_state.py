@@ -44,6 +44,13 @@ def every_plug_is_offline(plug_states: dict[str, str | None]) -> bool:
     return bool(plug_states) and not plugs_that_can_be_switched(plug_states)
 
 
+def plugs_on_and_off(plug_states: dict[str, str | None], in_service: bool) -> tuple[list[str], list[str]]:
+    """(on, off), of the online plugs. With some in both, the switch is partly on. Out of service: none."""
+    online = plugs_that_can_be_switched(plug_states) if in_service else []
+    on = [plug for plug in online if plug_states[plug] == PLUG_IS_ON]
+    return on, [plug for plug in online if plug not in on]
+
+
 def work_out_switch_state(
     plug_states: dict[str, str | None],
     shows_on_when: str,

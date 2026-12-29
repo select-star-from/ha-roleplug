@@ -34,6 +34,7 @@ from .form_sections import (
     virtual_switches_section,
 )
 from .group_members import is_group, plugs_for_sharing
+from .group_power import power_from_switches
 from .other_virtual_switches import (
     name_of,
     running_switch_of,
@@ -104,6 +105,10 @@ SUMMARY_SEPARATOR = ", "
 ON_WHEN_ALL_ARE_ON = " (on when all are on)"
 ON_WHEN_ANY_IS_ON = " (on when any is on)"
 NO_SENSOR_YET = "no sensor yet"
+SENSORS_OF_THE_SWITCHES = "the assigned virtual switches"
+ALREADY_COUNTED = "\n\nAlready counted in {others}. Add either {name} or its switches to the Energy dashboard, not both."
+ALSO_COUNTED = "\n\nAlso counted in {others}. Add only one of them to the Energy dashboard."
+"""The page says the same (add-switch.js)."""
 SENSOR_SEPARATOR = ", "
 POWER_OFF = "off"
 SCHEDULE_SWITCH_ADDED = "added"
@@ -234,7 +239,8 @@ class EditSetupSteps:
             tracked.append(ENERGY_SUMMARY)
         if not tracked:
             return POWER_OFF
-        sensors = SENSOR_SEPARATOR.join(settings.get(POWER_SENSORS) or []) or NO_SENSOR_YET
+        sources = [*(settings.get(POWER_SENSORS) or []), *([SENSORS_OF_THE_SWITCHES] if settings.get(VIRTUAL_SWITCHES) else [])]
+        sensors = SENSOR_SEPARATOR.join(sources) or NO_SENSOR_YET
         return AND.join(tracked) + FROM_SENSORS.format(sensors=sensors)
 
     # ── The sections ──────────────────────────────────────────────────────
@@ -342,6 +348,18 @@ class EditSetupSteps:
             step_id="power",
             data_schema=self.add_suggested_values_to_schema(power_section(), shown_values),
             errors=problems.by_field,
+            description_placeholders={"already_counted": self.energy_counted_elsewhere()},
+        )
+
+    def energy_counted_elsewhere(self) -> str:
+        """Which switches in it, and which groups it's in, track the same energy. Empty if none."""
+        plugs, virtual_switches = self.current.get(PLUGS, []), self.current.get(VIRTUAL_SWITCHES, [])
+        counted = power_from_switches(self.hass, self.switch_id, plugs, virtual_switches)
+        name = self.current.get(NAME, self.subentry.title)
+        return "".join(
+            text.format(others=NAMES_SEPARATOR.join(names), name=name)
+            for text, names in ((ALREADY_COUNTED, counted["energy_inside"]), (ALSO_COUNTED, counted["energy_above"]))
+            if names
         )
 
     async def async_step_schedule_switch(

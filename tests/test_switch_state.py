@@ -6,6 +6,7 @@ from custom_components.roleplug.settings_keys import (
 from custom_components.roleplug.settings_keys import SHOWS_ON_WHEN_ANY_PLUG_IS_ON as ANY
 from custom_components.roleplug.switch_state import (
     SwitchState,
+    plugs_on_and_off,
     plugs_that_can_be_switched,
     work_out_switch_state,
 )
@@ -18,6 +19,18 @@ UNAVAILABLE = "unavailable"
 UNKNOWN = "unknown"
 IN_SERVICE = True
 OUT_OF_SERVICE = False
+
+
+PLUG_C = "switch.plug_c"
+
+
+def test_plugs_on_and_off_are_told_apart_and_offline_ones_left_out():
+    states = {PLUG_A: ON, PLUG_B: OFF, PLUG_C: UNAVAILABLE}
+    assert plugs_on_and_off(states, IN_SERVICE) == ([PLUG_A], [PLUG_B])
+
+
+def test_out_of_service_no_plug_counts_as_on_or_off():
+    assert plugs_on_and_off({PLUG_A: ON, PLUG_B: OFF}, OUT_OF_SERVICE) == ([], [])
 
 
 def test_any_policy_is_on_when_one_plug_is_on():

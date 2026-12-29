@@ -2,7 +2,8 @@
  * The page, clicked through in a real browser the way a person would.
  *
  * Home Assistant is a stand-in (stand-in.js) that answers with what RolePlug really says. The house:
- * Pump is on plug A, Pond on plug B, and plug C is free. The automation "Water the garden" uses Pump. When a bug turns up in the page, add a test
+ * Pump is on plug A, Pond on plug B, plug C is free, and Garden holds Pump and Pond. The automation
+ * "Water the garden" uses Pump. When a bug turns up in the page, add a test
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
@@ -10,6 +11,7 @@ import { answerNext, contrastOf, failNext, MESSAGES, messagesSent, openPage } fr
 
 const PHONE = { width: 375, height: 740 };
 const PUMP_PAGE = "/switch/id_of_Pump";
+const GARDEN_PAGE = "/switch/id_of_Garden";
 const LOOKUP = "roleplug/plug_power_sensors";
 const THEMES = ["light", "dark"];
 const READABLE = 4.5; // DESIGN.md
@@ -17,6 +19,7 @@ const EVERY_VIEW = {
   "the list": (page) => openPage(page, ""),
   "the Plugs tab": (page) => openPage(page, "/plugs"),
   "a switch's page": (page) => openPage(page, PUMP_PAGE),
+  "a group's page": (page) => openPage(page, GARDEN_PAGE),
   "adding a switch": (page) => openPage(page, "/add"),
   "choosing its plugs": (page) => answerUpToThePlugs(page, "Fountain"),
 };
@@ -68,6 +71,76 @@ test("a failed power sensor lookup is said, and Next tries again", async ({ page
   await expect(page.getByRole("alert")).toHaveCount(0);
   await press(page, "Skip");
   await expect(question(page)).toHaveText("Do you want to know when Fountain is actually working?");
+});
+
+test("a switch with only virtual switches in it can track their energy, and says it's counted twice", async ({ page }) => {
+  await openPage(page, "/add");
+  await page.getByRole("radio", { name: /^Something else/ }).click();
+  await press(page, "Next");
+  await page.getByRole("textbox", { name: "Name" }).fill("Terrace");
+  await press(page, "Next");
+  await press(page, "Skip for now");
+  await page.getByRole("checkbox", { name: /^Pump/ }).check();
+  await press(page, "Next");
+  await page.getByRole("radio", { name: /^When any plug is on/ }).click();
+  await press(page, "Next");
+  await expect(question(page)).toHaveText("Keep a running total of the energy Terrace uses?"); // Running isn't asked
+  await expect(page.getByText(/^Power readings from .*, now 40/)).toBeVisible();
+  await expect(page.getByText(/^Already counted/)).toHaveCount(0);
+  await page.getByRole("radio", { name: /^Yes/ }).click();
+  await expect(page.getByText("Already counted in Pump. Add either Terrace or its switches to the Energy dashboard, not both.")).toBeVisible();
+  await press(page, "Next");
+  await page.getByRole("radio", { name: /^No/ }).click();
+  await press(page, "Next");
+  await press(page, "Create Terrace");
+  expect((await messagesSent(page)).at(-1)).toEqual(MESSAGES["saved: Terrace added"]);
+});
+
+test("a switch in a group that tracks energy says so too", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Change Energy use");
+  await expect(page.getByText("Also counted in Garden. Add only one of them to the Energy dashboard.")).toBeVisible();
+});
+
+test("changing a group's setup saves at once and keeps its energy total", async ({ page }) => {
+  await openPage(page, GARDEN_PAGE);
+  await press(page, "Change Counts as on");
+  await page.getByRole("radio", { name: /^Only when every plug is on/ }).click();
+  await press(page, "Save");
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Garden counts as on when all are"]);
+});
+
+test("taking every switch out of a group keeps its energy total", async ({ page }) => {
+  await openPage(page, GARDEN_PAGE);
+  await press(page, "Choose virtual switches");
+  await page.getByRole("checkbox", { name: /^Pump/ }).uncheck();
+  await page.getByRole("checkbox", { name: /^Pond/ }).uncheck();
+  await press(page, "Save");
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Garden emptied"]);
+});
+
+test("partly on: the rest can be turned on without turning any off", async ({ page }) => {
+  await openPage(page, GARDEN_PAGE);
+  await expect(page.getByRole("button", { name: "Turn the rest on" })).toHaveCount(0);
+
+  const attributes = { plugs_on: ["switch.plug_a"], plugs_off: ["switch.plug_b"] };
+  await openPage(page, GARDEN_PAGE, { changed: { "binary_sensor.garden_partly_on": { state: "on", attributes } } });
+  await expect(page.getByText("Partly on: 1 of 2 plugs")).toBeVisible();
+  await press(page, "Turn the rest on");
+  await press(page, "Turn the rest off");
+  const actions = (await messagesSent(page)).filter((sent) => sent.service);
+  expect(actions).toEqual(["turn_on", "turn_off"].map((service) => ({ domain: "switch", service, data: { entity_id: "switch.garden" } })));
+});
+
+test("plugs and switches in a card open by the icon beside their name", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await expect(page.getByRole("link", { name: "Open Plug A's device page" })).toHaveAttribute("href", "/config/devices/device/device_of_plug_a");
+  await openPage(page, GARDEN_PAGE);
+  await page.getByRole("link", { name: "Open Pump", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Change Name" })).toBeVisible();
+  await expect(page).toHaveURL(/id_of_Pump$/);
 });
 
 test("changing the name keeps every other setting", async ({ page }) => {

@@ -4,6 +4,7 @@ from custom_components.roleplug.device_contents import (
     AUTOMATIC_SCHEDULE,
     ENERGY,
     IN_SERVICE,
+    PARTLY_ON,
     POWER,
     RUNNING,
     THE_SWITCH,
@@ -11,12 +12,14 @@ from custom_components.roleplug.device_contents import (
     unique_id_for,
 )
 from custom_components.roleplug.settings_keys import (
+    PLUGS,
     SCHEDULE_SWITCH,
     SHOW_AS,
     SHOW_AS_LIGHT,
     SHOW_AS_SWITCH,
     TRACK_ENERGY,
     TRACK_RUNNING,
+    VIRTUAL_SWITCHES,
 )
 
 
@@ -52,6 +55,13 @@ def test_energy_adds_power_and_energy_only():
 def test_neither_adds_no_power_entities():
     needed = entities_this_switch_needs({TRACK_RUNNING: False, TRACK_ENERGY: False})
     assert not {RUNNING, POWER, ENERGY} & needed.keys()
+
+
+def test_partly_on_needs_more_than_one_plug():
+    assert PARTLY_ON not in entities_this_switch_needs({PLUGS: ["switch.plug_a"]})
+    assert PARTLY_ON in entities_this_switch_needs({PLUGS: ["switch.plug_a", "switch.plug_b"]})
+    assert PARTLY_ON in entities_this_switch_needs({VIRTUAL_SWITCHES: ["id_of_tree"]})
+    assert PARTLY_ON in entities_this_switch_needs({PLUGS: ["switch.backyard_group"]}, has_group=True)
 
 
 def test_unique_id_joins_entry_and_entity_key():
