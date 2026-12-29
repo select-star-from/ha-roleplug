@@ -112,14 +112,28 @@ next season. Switching In service by hand doesn't start it again. With only a fi
 that day comes round again. The page and the `counted_from` attribute say which day it counts from: set up
 halfway through a season, that's the day you set it up.
 
-You can change the dates at any time. The page says what will happen to the number before you save:
+**Changing the dates during a season.** You can, at any time, and the page says what will happen to the
+number before you save. It doesn't matter which date you change, only whether today is inside the new
+dates. **Days that have passed are never filled in or taken away.**
 
-| You change the dates, and | *Energy this season* |
-|---|---|
-| today is still in the season | Carries on, whichever date you moved. It can't add or take away days that have passed. |
-| today isn't in the new dates | Stops and keeps its number. It starts from zero on the next first day. |
-| you set the wrong dates by mistake, and correct them before the season is over | Carries on where it stopped. What was used while the wrong dates were set isn't counted. |
-| there's no first day any more | Is removed. Set a first day again within a week and it's back; after that, it starts from zero. |
+Say it's December 20, and Christmas, set to December 1 to January 6, has used 10 kWh:
+
+| You change the dates to | Is today inside? | *Energy this season* |
+|---|---|---|
+| December 1 to **January 10** | Yes | Carries on from 10 kWh |
+| **December 10** to January 6 | Yes | Carries on from 10 kWh. December 1 to 9 stay in it |
+| December 1, **no last day** | Yes | Carries on from 10 kWh, until next December 1 |
+| December 1 to **December 15** | No | Stops at 10 kWh. Starts from zero next December 1 |
+| **December 24** to January 6 | No | Stops at 10 kWh. Starts from zero on December 24 |
+| **February 1 to February 14** | No | Stops at 10 kWh. Starts from zero on February 1 |
+| **no first day** | There's no season | Is removed. Set a first day again within a week and it's back |
+
+- **Set the wrong dates by mistake?** Correct them while the season is still going, and before a new count
+  has started, and it carries on where it stopped. What was used while the wrong dates were set isn't
+  counted. After the season, it keeps its number until the next one.
+- **Moved the first day earlier, before the season began?** On December 6 you change December 7 to
+  December 1: Christmas goes in service, and the count starts from zero that day. December 1 to 5 stay
+  missing, and the page says "From Dec 6".
 
 None of this touches *Energy*, the running total. To look back at earlier years, use that one in the Energy
 dashboard. *Energy this season* isn't offered there, so nothing is counted twice.
