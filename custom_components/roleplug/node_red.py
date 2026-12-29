@@ -14,6 +14,7 @@ WRITES
 """
 
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 
 COMPANION_INTEGRATION = "nodered"
 ADD_ON_MANAGER = "hassio"
@@ -28,7 +29,8 @@ def node_red_is_set_up(hass: HomeAssistant) -> bool:
 
 
 def installed_add_ons(hass: HomeAssistant) -> list[str]:
-    """Slugs and names of the installed add-ons. Empty without Home Assistant OS's add-ons."""
+    """Slugs and names of the installed add-ons. Empty without Home Assistant OS's add-ons,
+    and while their list isn't ready yet (just after a start)."""
     if ADD_ON_MANAGER not in hass.config.components:
         return []
     try:
@@ -37,8 +39,12 @@ def installed_add_ons(hass: HomeAssistant) -> list[str]:
         )
     except ImportError:
         return []
+    try:
+        add_ons = get_addons_list(hass) or []
+    except HomeAssistantError:
+        return []
     names: list[str] = []
-    for add_on in get_addons_list(hass) or []:
+    for add_on in add_ons:
         names += [str(add_on.get("slug", "")), str(add_on.get("name", ""))]
     return names
 

@@ -24,15 +24,14 @@
  *     Other changes go through add-switch.js.
  */
 
+import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
-import { NODE_RED_NOTE, goTo, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import {
+  NODE_RED_NOTE, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, make, makeIcon,
+  problemBox, whatFailed,
+} from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
-
-// "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden"
-function listNames(names) {
-  return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
-}
 
 function areOrIs(names) {
   return names.length > ONE_NAME ? "are" : "is";
@@ -56,6 +55,7 @@ const STATE_OFF = "off";
 const ONE_PLUG = 1;
 const ONE_NAME = 1;
 const BACK_ICON = "mdi:arrow-left";
+const OPEN_ICON = "mdi:open-in-new";
 const REMOVE_ICON = "mdi:close";
 const IN_SERVICE_HELP = "inService";
 const SCHEDULE_HELP = "schedule";
@@ -182,7 +182,7 @@ export class SwitchPage {
     if (plugs.length + switches.length === 0) return "No plugs assigned";
     const online = [...plugs, ...switches].filter((plug) => [STATE_ON, STATE_OFF].includes(this.state(plug.entity_id)));
     if (online.length) return null;
-    if (switches.length) return "Everything in it is offline or out of service";
+    if (switches.length) return "Everything assigned is offline or out of service";
     return plugs.length === ONE_PLUG ? "Plug offline" : "All plugs offline";
   }
 
@@ -224,6 +224,21 @@ export class SwitchPage {
     }, [make("span", { className: "knob" })]);
   }
 
+  // "Partly on: 1 of 4 plugs", or null when all are the same.
+  partlyOn() {
+    const partlyOn = this.details.entities.partly_on;
+    if (this.state(partlyOn) !== STATE_ON) return null;
+    const { plugs_on: on, plugs_off: off } = this.hass.states[partlyOn].attributes;
+    return `Partly on: ${on.length} of ${on.length + off.length} plugs`;
+  }
+
+  // The toggle can only go one way, so both ways are offered. Those already there stay as they are.
+  theRest() {
+    const { entity_id: entityId, name } = this.details;
+    const button = (text, on) => make("button", { className: "plain", text, attributes: { type: "button" }, on: { click: () => this.turn(entityId, on, `the rest of ${name}`) } });
+    return make("div", { className: "rest" }, [button("Turn the rest on", true), button("Turn the rest off", false)]);
+  }
+
   // ── Controls ───────────────────────────────────────────────────────────
   controls() {
     const d = this.details;
@@ -231,7 +246,7 @@ export class SwitchPage {
     const now = this.state(d.entity_id);
     const why = this.whyNotSwitchable();
     const lines = [
-      this.line("On / off", why, this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) })),
+      this.line("On / off", why || this.partlyOn(), this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) }), { extra: this.partlyOn() ? this.theRest() : null }),
       this.line("In service", null,
         this.slider(inService, "In service", () => (inService ? this.takeOutOfService() : this.askToPutInService())),
         { help: IN_SERVICE_HELP }),
@@ -258,7 +273,7 @@ export class SwitchPage {
     if (pausedBy.length) lines.push(`Paused by ${listNames(pausedBy)}. Turn it on to run ${this.details.name} on its own.`);
     if (although.length) lines.push(`On, although ${listNames(although)} ${areOrIs(although)} paused.`);
     if (onTheirOwn.length) lines.push(`${listNames(onTheirOwn)} ${areOrIs(onTheirOwn)} running on ${onTheirOwn.length > ONE_NAME ? "their" : "its"} own.`);
-    if (!isOn && !pausesThem && this.details.virtual_switches.length) lines.push(`Only ${this.details.name} is paused, not the switches in it.`);
+    if (!isOn && !pausesThem && this.details.virtual_switches.length) lines.push(`Only ${this.details.name} is paused, not its assigned switches.`);
     return lines.map((text) => make("small", { text }));
   }
 
@@ -294,7 +309,7 @@ export class SwitchPage {
     const own = q.on_their_own;
     return make("div", { className: "explain" }, [
       make("p", {}, [make("b", { text: `Pause ${name}?` })]),
-      tick(q.would_pause.length ? `Pause ${listNames(q.would_pause)} too` : "Pause the switches in it too", "pause_switches"),
+      tick(q.would_pause.length ? `Pause ${listNames(q.would_pause)} too` : "Pause its assigned switches too", "pause_switches"),
       own.length ? tick(`Also ${listNames(own)}, which ${own.length > ONE_NAME ? "were running on their" : "was running on its"} own`, "pause_exceptions", !q.pause_switches) : null,
       q.cannot_pause.length ? make("p", { text: `${listNames(q.cannot_pause)} ${q.cannot_pause.length > ONE_NAME ? "have" : "has"} no Automatic schedule, so ${q.cannot_pause.length > ONE_NAME ? "they" : "it"} can't be paused.` }) : null,
       make("p", { text: `Your answer is saved. It's also used when an automation, a dashboard or your voice pauses ${name}.` }),
@@ -401,16 +416,18 @@ export class SwitchPage {
   // ── Assigned plugs ─────────────────────────────────────────────────────
   assignedPlugs() {
     const d = this.details;
+    const names = d.plugs.map((plug) => this.name(plug.entity_id));
     const rows = d.plugs.map((plug) => {
       const now = this.state(plug.entity_id);
       const [chipClass, chipText] = now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Offline"];
       const shared = inServiceFirst(plug.shared_with, this.hass.states).map((other) =>
         `${other.name} (${isOutOfService(other, this.hass.states) ? "out of service" : "in service"})`);
       const plugName = this.name(plug.entity_id);
-      return make("div", { className: "line" }, [
+      const sameName = names.filter((name) => name === plugName).length > ONE_NAME;
+      return make("div", { className: "line item" }, [
         make("div", { className: "what" }, [
-          make("b", { text: plugName }),
-          make("small", { text: plug.entity_id }),
+          make("b", {}, [document.createTextNode(plugName), plug.device_id ? iconLink(OPEN_ICON, `Open ${plugName}'s device page`, DEVICE_PAGE + plug.device_id) : null]),
+          sameName ? make("small", { text: plug.entity_id }) : null,
           shared.length ? make("small", { text: `${plug.is_group ? "Has a plug also used by" : "Also used by"} ${shared.join(", ")}` }) : null,
           plug.loops_back ? make("small", { text: `Contains ${d.name} itself. Each plug is still switched only once.` }) : null,
         ]),
@@ -426,15 +443,15 @@ export class SwitchPage {
     ]);
   }
 
-  // ── Virtual switches in it, and the ones it's in ───────────────────────
+  // ── Assigned virtual switches, and the ones it's assigned to ───────────
   assignedSwitches() {
     const d = this.details;
     const rows = inServiceFirst(d.virtual_switches, this.hass.states).map((inside) => {
       const now = this.state(inside.entity_id);
       const [chipClass, chipText] = isOutOfService(inside, this.hass.states) ? ["off", "Out of service"]
         : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Unavailable"];
-      return make("div", { className: "line" }, [
-        make("div", { className: "what" }, [make("b", {}, [this.switchLink(inside)]), make("small", { text: inside.entity_id || "" })]),
+      return make("div", { className: "line item" }, [
+        make("div", { className: "what" }, [make("b", {}, [document.createTextNode(inside.name), iconLink(OPEN_ICON, `Open ${inside.name}`, SWITCH_PAGE + inside.id)])]),
         make("span", { className: `chip ${chipClass}`, text: chipText }),
         iconOnly(REMOVE_ICON, `Remove ${inside.name} from ${d.name}`, () => this.removeSwitch(inside.id), { className: "remove" }),
       ]);
@@ -442,7 +459,7 @@ export class SwitchPage {
     const hint = rows.length
       ? `Turned on and off with ${d.name}. Taking ${d.name} out of service leaves them in service.`
       : `None. Choose any that should turn on and off with ${d.name}.`;
-    return this.section("Virtual switches in it", [
+    return this.section("Assigned virtual switches", [
       make("p", { className: "hint", text: hint }),
       ...rows,
       make("div", { className: "buttons tight" }, [
@@ -557,7 +574,7 @@ export class SwitchPage {
       d.node_red ? make("p", { text: "Node-RED flows can't be checked from here: check them in Node-RED." }) : null,
       make("p", { text: `${d.entities.energy ? "Their history and energy total are" : "Their history is"} lost, even if you add the switch again.` }),
       groups.length ? make("p", { text: `It's also taken out of ${groups.join(" and ")}.` }) : null,
-      make("p", { text: d.virtual_switches.length ? "The plugs and the virtual switches in it stay as they are." : "The plugs stay as they are." }),
+      make("p", { text: d.virtual_switches.length ? "The assigned plugs and virtual switches stay as they are." : "The plugs stay as they are." }),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(); } } }),
         make("span", { className: "space" }),
@@ -579,10 +596,24 @@ export class SwitchPage {
 
   // One question from the guided Add, then back here.
   edit(step, extra = {}) {
+    if (step === "entityIds") return this.changeEntityIds(this.details.name);
     this.editor = new GuidedAdd(this.hass, {
       editing: { details: this.details, step, extra },
-      onDone: () => { this.editor = null; this.load(); },
+      onDone: ({ newName = null } = {}) => {
+        if (newName) return this.changeEntityIds(newName, { renamed: true });
+        this.closeEditor();
+      },
     });
     this.element.replaceChildren(this.editor.element);
+  }
+
+  changeEntityIds(name, { renamed = false } = {}) {
+    this.editor = new ChangeEntityIds(this.hass, { switchId: this.switchId, name, renamed, onDone: () => this.closeEditor() });
+    this.element.replaceChildren(this.editor.element);
+  }
+
+  closeEditor() {
+    this.editor = null;
+    this.load();
   }
 }

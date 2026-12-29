@@ -9,7 +9,8 @@ WHAT THIS DOES
     "roleplug/add_choices": what the guided Add can offer: plugs, areas, names taken.
     "roleplug/assign_choices": which virtual switches and plugs can be assigned, given the
         answers so far, and why not (assign_choices.py).
-    "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs.
+    "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs, and
+        those of the chosen virtual switches.
     "roleplug/add_switch": save a new virtual switch, after the same checks the forms use.
     "roleplug/delete_switch": delete a virtual switch and everything it made.
     "roleplug/texts": the explanations, word for word as Home Assistant's own forms show
@@ -17,6 +18,9 @@ WHAT THIS DOES
     "roleplug/update_switch": save changes made on a switch's page, as the Edit setup form
         does (save_switch.py).
         Show as can't change: it decides the entity id.
+    "roleplug/entity_id_changes": a switch's entity ids, the one that matches its name, and
+        the automations and scripts that use them (matching_entity_ids.py).
+    "roleplug/change_entity_ids": change them all to the chosen one and its endings.
     "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py), and
         whether Node-RED is set up.
     "roleplug/set_assignable": whether a plug is offered when choosing plugs (plug_choices.py).
@@ -28,7 +32,7 @@ READS
     The saved switches, the entity, device and area registries, the plugs' states.
 WRITES
     A new, changed or deleted virtual switch (a sub-entry of RolePlug); __init__.py
-    then starts, restarts or removes it. Which plugs are assignable. A group's answers
+    then starts, restarts or removes it. A switch's entity ids. Which plugs are assignable. A group's answers
     about pausing.
 """
 
@@ -39,8 +43,9 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import area_registry, device_registry
+from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.device_registry import DeviceEntry
 
 from .assign_choices import assign_choices, describe_chains_above, only_existing
 from .device_contents import (
@@ -48,12 +53,20 @@ from .device_contents import (
     ENERGY,
     ENTITY_PLATFORM_OF,
     IN_SERVICE,
+    PARTLY_ON,
     POWER,
     RUNNING,
     THE_SWITCH,
     platform_of_the_switch,
 )
 from .group_members import is_group, plugs_for_sharing
+from .group_power import power_from_switches
+from .matching_entity_ids import (
+    change_entity_ids,
+    endings_of,
+    suggested_id,
+    wait_until_restarted,
+)
 from .node_red import node_red_is_set_up
 from .other_virtual_switches import (
     entity_id_of,
@@ -118,6 +131,8 @@ ADD_SWITCH = f"{DOMAIN}/add_switch"
 PAUSE_QUESTION = f"{DOMAIN}/pause_question"
 PAUSE = f"{DOMAIN}/pause"
 UPDATE_SWITCH = f"{DOMAIN}/update_switch"
+ENTITY_ID_CHANGES = f"{DOMAIN}/entity_id_changes"
+CHANGE_ENTITY_IDS = f"{DOMAIN}/change_entity_ids"
 DELETE_SWITCH = f"{DOMAIN}/delete_switch"
 TEXTS = f"{DOMAIN}/texts"
 LIST_PLUGS = f"{DOMAIN}/plugs"
@@ -168,7 +183,7 @@ def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
         list_switches, switch_details, add_choices, assign_choices_now, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
-        list_plugs, set_assignable, pause_question, pause,
+        list_plugs, set_assignable, pause_question, pause, entity_id_changes, change_the_entity_ids,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -186,7 +201,7 @@ def describe_every_switch(hass: HomeAssistant) -> list[dict[str, Any]]:
     return [describe_switch(hass, saved) for saved in saved_switches(hass)]
 
 
-def device_of(hass: HomeAssistant, switch_id: str):
+def device_of(hass: HomeAssistant, switch_id: str) -> DeviceEntry | None:
     devices = device_registry.async_get(hass)
     for entry in roleplug_entries(hass):
         device = devices.async_get_device_by_identifier((DOMAIN, switch_id), entry.entry_id)
@@ -195,13 +210,13 @@ def device_of(hass: HomeAssistant, switch_id: str):
     return None
 
 
-def area_id_of(hass: HomeAssistant, saved) -> str | None:
+def area_id_of(hass: HomeAssistant, saved: ConfigSubentry) -> str | None:
     """Where the device is now: it may have been moved on the device page since the area was chosen."""
     device = device_of(hass, saved.subentry_id)
     return device.area_id if device else saved.data.get(AREA)
 
 
-def describe_switch(hass: HomeAssistant, saved) -> dict[str, Any]:
+def describe_switch(hass: HomeAssistant, saved: ConfigSubentry) -> dict[str, Any]:
     """What the list shows about one switch."""
     settings = {**DEFAULT_SETTINGS, **saved.data}
     device = device_of(hass, saved.subentry_id)
@@ -237,14 +252,15 @@ def switch_details(
     connection.send_result(message["id"], describe_one_switch_fully(hass, saved))
 
 
-def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
+def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dict[str, Any]:
     switch_id = saved.subentry_id
     settings = {**DEFAULT_SETTINGS, **saved.data}
     described = describe_switch(hass, saved)
     entities = {
         key: entity_id_of(hass, switch_id, key, ENTITY_PLATFORM_OF[key])
-        for key in (AUTOMATIC_SCHEDULE, RUNNING, POWER, ENERGY)
+        for key in (AUTOMATIC_SCHEDULE, RUNNING, POWER, ENERGY, PARTLY_ON)
     }
+    registry = entity_registry.async_get(hass)
     others = summaries_of_other_switches(hass, switch_id)
     in_service_entity_of = {
         other.switch_id: entity_id_of(hass, other.switch_id, IN_SERVICE, SHOW_AS_SWITCH) for other in others
@@ -252,6 +268,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
     plugs = [
         {
             "entity_id": plug,
+            "device_id": registered.device_id if (registered := registry.async_get(plug)) else None,
             "is_group": is_group(hass, plug),
             "loops_back": leads_back_to(hass, switch_id, plug),
             "shared_with": [
@@ -282,6 +299,9 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
             described_switches[inside]
             for inside in only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
         ],
+        "power_from_switches": power_from_switches(
+            hass, switch_id, settings.get(PLUGS, []), settings.get(VIRTUAL_SWITCHES, [])
+        ),
         "groups_above": describe_chains_above(hass, switch_id),
         "used_by": automations_and_scripts_using(hass, described["entity_id"]) if described["entity_id"] else [],
         "schedule_checked_by": automations_and_scripts_using(hass, schedule) if schedule else [],
@@ -329,14 +349,25 @@ def assign_choices_now(
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): PLUG_POWER_SENSORS, vol.Required(PLUGS): [cv.entity_id]}
+    {
+        vol.Required("type"): PLUG_POWER_SENSORS,
+        vol.Optional("switch_id"): str,
+        vol.Required(PLUGS): [cv.entity_id],
+        vol.Optional(VIRTUAL_SWITCHES, default=[]): [str],
+    }
 )
 @websocket_api.require_admin
 @callback
 def plug_power_sensors(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
-    connection.send_result(message["id"], {"sensors": power_sensors_of_plugs(hass, message[PLUGS])})
+    connection.send_result(
+        message["id"],
+        {
+            "sensors": power_sensors_of_plugs(hass, message[PLUGS]),
+            "from_switches": power_from_switches(hass, message.get("switch_id"), message[PLUGS], message[VIRTUAL_SWITCHES]),
+        },
+    )
 
 
 @websocket_api.websocket_command(
@@ -399,6 +430,45 @@ def update_switch(
         connection.send_result(message["id"], {**describe_problems(problems), **({"in_the_way": in_the_way} if in_the_way else {})})
         return
     connection.send_result(message["id"], {"saved": True})
+
+
+# ── Changing the entity ids ────────────────────────────────────────
+@websocket_api.websocket_command({vol.Required("type"): ENTITY_ID_CHANGES, vol.Required("switch_id"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def entity_id_changes(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    await wait_until_restarted(hass)
+    endings = endings_of(hass, message["switch_id"])
+    if not endings:
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
+    used_by = {
+        user["entity_id"]: user for entity_id in endings for user in automations_and_scripts_using(hass, entity_id)
+    }
+    connection.send_result(
+        message["id"],
+        {
+            "suggested": suggested_id(hass, message["switch_id"]),
+            "entities": [{"now": entity_id, "ending": ending} for entity_id, ending in endings.items()],
+            "used_by": list(used_by.values()),
+            "node_red": node_red_is_set_up(hass),
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): CHANGE_ENTITY_IDS, vol.Required("switch_id"): str, vol.Required("chosen"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def change_the_entity_ids(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    await wait_until_restarted(hass)
+    problem = change_entity_ids(hass, message["switch_id"], message["chosen"])
+    connection.send_result(message["id"], problem or {"saved": True})
 
 
 # ── Texts shared with the forms ───────────────────────────────────────────

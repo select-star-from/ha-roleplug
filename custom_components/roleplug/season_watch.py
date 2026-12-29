@@ -17,7 +17,7 @@ WRITES
 """
 
 from collections.abc import Callable, Iterable
-from datetime import date
+from datetime import date, datetime
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.event import async_track_time_change
@@ -115,7 +115,7 @@ async def follow_season_dates(hass: HomeAssistant, virtual_switches: list[Virtua
     """Make any change due now, then check again every midnight. Returns a stop function."""
     await make_due_changes(hass, virtual_switches)
 
-    async def at_midnight(_now) -> None:
+    async def at_midnight(_now: datetime) -> None:
         await make_due_changes(hass, virtual_switches)
 
     return async_track_time_change(hass, at_midnight, **MIDNIGHT)

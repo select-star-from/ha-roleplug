@@ -6,7 +6,7 @@ import pytest
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     async_fire_time_changed,
     mock_restore_cache,
     mock_restore_cache_with_extra_data,
@@ -18,6 +18,8 @@ from custom_components.roleplug.settings_keys import (
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH,
+    SHOW_AS,
+    SHOW_AS_LIGHT,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON,
     TRACK_ENERGY,
@@ -41,6 +43,7 @@ from .roleplug_setup import create_switch as save_switch
 
 NAME_OF_SWITCH = "Porch Lights"
 THE_SWITCH = "switch.porch_lights"
+SHOWN_AS_A_LIGHT = "light.porch_lights"
 IN_SERVICE = "switch.porch_lights_in_service"
 AUTOMATIC_SCHEDULE = "switch.porch_lights_automatic_schedule"
 RUNNING = "binary_sensor.porch_lights_running"
@@ -117,6 +120,16 @@ async def test_light_plug_is_switched_with_the_light_service(hass: HomeAssistant
     await press(hass, "turn_on")
     assert sorted(switched_log) == [("turn_on", LIGHT_PLUG), ("turn_on", PLUG_A)]
     assert state_of(hass, LIGHT_PLUG) == STATE_ON
+
+
+async def test_a_switch_shown_as_a_light_turns_its_plugs_on_and_off(hass: HomeAssistant):
+    switched_log = await add_fake_plugs(hass, PLUG_A)
+    await create_switch(hass, [PLUG_A], **{SHOW_AS: SHOW_AS_LIGHT})
+    for service, state in (("turn_on", STATE_ON), ("turn_off", STATE_OFF)):
+        await hass.services.async_call("light", service, {"entity_id": SHOWN_AS_A_LIGHT}, blocking=True)
+        await hass.async_block_till_done()
+        assert state_of(hass, SHOWN_AS_A_LIGHT) == state
+    assert switched_log == [("turn_on", PLUG_A), ("turn_off", PLUG_A)]
 
 
 async def test_out_of_service_switch_is_unavailable_not_deleted(hass: HomeAssistant):

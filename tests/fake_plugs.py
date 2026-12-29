@@ -13,7 +13,7 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import setup_test_component_platform
+from pytest_homeassistant.common import setup_test_component_platform
 
 PLUG_A = "switch.plug_a"
 PLUG_B = "switch.plug_b"

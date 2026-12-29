@@ -4,10 +4,11 @@
  * WHAT THIS DOES
  *     make(): builds one element. Text always goes in as text, never as HTML,
  *         so a switch called "<b>Pump</b>" shows exactly that.
- *     iconOnly(), infoButton(): the round icon buttons.
+ *     iconOnly(), iconLink(), infoButton(): the round icon buttons.
  *     keepFocus(): redraws without losing a keyboard user's place.
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
  *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
+ *     listNames(): "Tree, Porch Lights and Garden".
  *     goTo(): moves to another Home Assistant page without reloading.
  *     STYLE: the look, from Home Assistant's own sizes and theme colours. The rules are in DESIGN.md.
  * READS / WRITES
@@ -25,6 +26,11 @@ export function make(tag, { className, text, attributes, on } = {}, children = [
   for (const [event, handler] of Object.entries(on || {})) element.addEventListener(event, handler);
   for (const child of children) if (child) element.append(child);
   return element;
+}
+
+// "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden"
+export function listNames(names) {
+  return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
 }
 
 export function goTo(path) {
@@ -48,6 +54,7 @@ export function inServiceFirst(switches, states) {
     isOutOfService(first, states) - isOutOfService(second, states) || byName(first.name, second.name));
 }
 
+const ONE_NAME = 1;
 const INFO_ICON = "mdi:information-outline";
 const PROBLEM_ICON = "mdi:alert-circle-outline";
 
@@ -64,6 +71,19 @@ export function iconOnly(iconName, label, onClick, { className = "", attributes 
     className: `icon-only ${className}`,
     attributes: { type: "button", "aria-label": label, ...attributes },
     on: { click: onClick },
+  }, [makeIcon(iconName)]);
+}
+
+// The same, to go to another page. A real link, so it can be opened in a new tab.
+export function iconLink(iconName, label, address) {
+  return make("a", {
+    className: "icon-only",
+    attributes: { href: address, "aria-label": label, title: label },
+    on: { click: (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      goTo(address);
+    } },
   }, [makeIcon(iconName)]);
 }
 
@@ -110,6 +130,7 @@ export const STYLE = `
   /* RolePlug's own sizes. Every other size is one of Home Assistant's (DESIGN.md). */
   :host { --roleplug-target: var(--ha-space-10);         /* smallest thing to press: 40px */
           --roleplug-row: var(--ha-space-14);            /* shortest row: 56px */
+          --roleplug-item: var(--ha-space-12);           /* a plug or switch in a card, one line: 48px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
           --roleplug-chip: 100px;                        /* narrowest status chip, so they line up */
           --roleplug-pill: var(--ha-space-8);            /* filters and warnings: 32px, pressable to 40px */
@@ -159,14 +180,14 @@ export const STYLE = `
   button.main { background: var(--primary-color); color: var(--text-primary-color); }
   button.plain { background: transparent; color: var(--primary-color); padding-inline: var(--ha-space-3); } /* Material's text button: 12px */
   button.plain:hover { background: var(--roleplug-hover-primary); }
-  button.icon-only { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0;
+  .icon-only { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0;
                      width: var(--roleplug-target); height: var(--roleplug-target); border: 0; background: transparent;
                      border-radius: var(--ha-border-radius-circle); color: var(--secondary-text-color); position: relative; }
-  button.icon-only ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; position: relative; } /* above the hover circle */
+  .icon-only ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; position: relative; } /* above the hover circle */
   /* The hover circle is drawn smaller than the button, so it doesn't crowd the label beside it. */
-  button.icon-only::before { content: ""; position: absolute; width: var(--roleplug-hover-circle); height: var(--roleplug-hover-circle);
+  .icon-only::before { content: ""; position: absolute; width: var(--roleplug-hover-circle); height: var(--roleplug-hover-circle);
                              border-radius: var(--ha-border-radius-circle); }
-  button.icon-only:hover::before { background: var(--roleplug-hover-plain); }
+  .icon-only:hover::before { background: var(--roleplug-hover-plain); }
   .card { background: var(--card-background-color); border-radius: var(--ha-border-radius-lg);
           border: var(--roleplug-line); overflow: hidden; }
   .hint { color: var(--secondary-text-color); }
@@ -220,6 +241,7 @@ export const STYLE = `
   .step { font-size: var(--ha-font-size-s); color: var(--secondary-text-color); margin: 0 0 var(--ha-space-1); }
   .question h2 { font-size: var(--ha-font-size-xl); font-weight: var(--ha-font-weight-normal); line-height: var(--ha-line-height-condensed);
                  margin: 0 0 var(--ha-space-2); overflow-wrap: anywhere; }
+  .question > .note { margin: var(--ha-space-4) 0 0; }
   .question > .hint { margin: 0 0 var(--ha-space-4); }
   .choices { display: flex; flex-direction: column; gap: var(--ha-space-2); }
   .choice { display: flex; gap: var(--ha-space-3); align-items: center; text-align: left; width: 100%; min-height: var(--roleplug-row);
@@ -252,6 +274,8 @@ export const STYLE = `
   .plug-list small.why { flex-basis: 100%; margin-left: 0; padding-left: var(--ha-space-8); font-family: inherit; }
   .line .what b a { display: inline-flex; align-items: center; min-height: var(--roleplug-target); }
   .line .what b a, .chain a { color: var(--primary-color); text-decoration: none; }
+  .line .what b a.icon-only { justify-content: center; margin-left: calc(-1 * var(--ha-space-1)); color: var(--secondary-text-color); }
+  .line .what b a.icon-only ha-icon { --mdc-icon-size: var(--ha-space-4); }
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
   .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
   .plug-list p.group { margin: 0; padding: var(--ha-space-2) var(--ha-space-3); font-size: var(--ha-font-size-s); font-weight: var(--ha-font-weight-medium);
@@ -274,6 +298,10 @@ export const STYLE = `
   .finished { text-align: center; padding: var(--ha-space-3) 0; }
   .explain { background: var(--secondary-background-color); border-radius: var(--ha-border-radius-md); padding: var(--ha-space-1) var(--ha-space-4);
              margin: var(--ha-space-4) 0; overflow-wrap: anywhere; }
+  .id-box { display: flex; align-items: center; gap: var(--ha-space-1); }
+  .id-box code { font-family: var(--ha-font-family-code); color: var(--secondary-text-color); }
+  .new-ids { padding-left: var(--ha-space-6); overflow-wrap: anywhere; }
+  .new-ids code { font-family: var(--ha-font-family-code); font-size: var(--ha-font-size-s); }
   .explain ul { padding-left: var(--ha-space-6); margin: var(--ha-space-1) 0; }
   .explain code { font-family: var(--ha-font-family-code); font-size: var(--ha-font-size-s); }
   .explain b { font-weight: var(--ha-font-weight-medium); }
@@ -373,6 +401,8 @@ export const STYLE = `
   .line { display: flex; align-items: center; gap: var(--ha-space-3); padding: var(--ha-space-2) 0; min-height: var(--roleplug-row); box-sizing: border-box; }
   .section > .line { border-top: var(--roleplug-line); }
   .section > h3 + .line { border-top: 0; }
+  .line.item { min-height: var(--roleplug-item); padding: var(--ha-space-1) 0; }
+  .line .what .rest { margin-left: calc(-1 * var(--ha-space-3)); }
   .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .line .what b { display: flex; align-items: center; font-weight: var(--ha-font-weight-medium); }
   .line .what small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }

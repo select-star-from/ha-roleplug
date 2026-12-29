@@ -59,19 +59,21 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
   ]);
   const rows = [
     row("Name", a.name.trim(), "name"),
+    created ? row("Entity ID", wrappableId(look.entityId || "None"), look.entityId ? "entityIds" : null) : null,
     row("Shows as", look.showAs === SHOW_AS_LIGHT ? "Light" : "Switch", created ? null : "kind", created ? null : look.entityId),
     row("Area", look.areaName || "No area", "name"),
     iconRow(a.icon, look.showAs, () => change("name")),
-  ];
+  ].filter(Boolean);
   if (!withoutPlugs) rows.push(row("Plugs", a.plugs.length ? a.plugs.map(look.friendlyName).join(", ") : "None yet", "plugs"));
   if (!withoutPlugs && (look.offerSwitches || a.virtualSwitches.length)) {
     rows.push(row("Virtual switches", a.virtualSwitches.length ? a.virtualSwitches.map(look.switchName).join(", ") : "None", "switches"));
   }
   if (severalPlugs(a, look.isGroup)) rows.push(row("Counts as on", a.showsOnWhen === SHOWS_ON_WHEN_ALL ? "When every plug is on" : "When any plug is on", "onWhen"));
-  if (a.powerSensors.length) {
-    if (a.kind !== LIGHTS || a.trackRunning) rows.push(row("Running", a.trackRunning ? `Shown: above ${a.aboveWatts} W for ${a.forSeconds} s` : "Not shown", "running"));
+  if (hasPower(a)) {
+    if (asksRunning(a)) rows.push(row("Running", a.trackRunning ? `Shown: above ${a.aboveWatts} W for ${a.forSeconds} s` : "Not shown", "running"));
     rows.push(row("Energy use", a.trackEnergy ? "Tracked" : "Not tracked", "energy"));
-    rows.push(row("Power readings", a.powerSensors.map(look.friendlyName).join(", "), "pickSensor"));
+    // Those of the switches in it aren't chosen here, so without plugs of its own there's nothing to change.
+    rows.push(row("Power readings", everySensor(a).map(look.friendlyName).join(", ") || "None now", a.plugs.length || a.powerSensors.length ? "pickSensor" : null));
   } else {
     rows.push(row(a.kind === LIGHTS ? "Energy use" : "Running and energy", "Not available", "pickSensor", noPowerReason(a, look.friendlyName)));
   }
@@ -80,6 +82,33 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
   const [starts, ends] = chosenDates(a);
   rows.push(row("In service by date", starts || ends ? `${showDates(starts, ends)}, every year` : "Off", "season"));
   return make("div", { className: "summary" }, rows);
+}
+
+// ── Power: its own sensors, and those of the virtual switches in it ───────
+export function everySensor(a) {
+  return [...new Set([...a.powerSensors, ...a.fromSwitches.sensors])];
+}
+
+export function hasPower(a) {
+  return everySensor(a).length > 0 || a.keepsTracking;
+}
+
+// Running is about one appliance, so it's asked only for sensors of its own. If it's on already, it stays on offer.
+export function asksRunning(a) {
+  return (a.powerSensors.length > 0 && a.kind !== LIGHTS) || (hasPower(a) && Boolean(a.wasRunning));
+}
+
+export function tracksRunning(a) {
+  return asksRunning(a) && Boolean(a.trackRunning);
+}
+
+export function tracksEnergy(a) {
+  return hasPower(a) && Boolean(a.trackEnergy);
+}
+
+// The sensors to save: null if nothing uses them, or all of them belong to the switches in it.
+export function chosenSensors(a) {
+  return a.powerSensors.length && (tracksRunning(a) || tracksEnergy(a)) ? a.powerSensors : null;
 }
 
 // Icon: the icon itself and its name, "(standard)" when it's Home Assistant's own.
@@ -106,7 +135,7 @@ function wrappableId(entityId) {
 
 // Why there's no Running or Energy, under "Not available": "Plug 04 doesn't report power".
 function noPowerReason({ plugs, virtualSwitches }, friendlyName) {
-  if (plugs.length === 0 && virtualSwitches.length) return "No plugs of its own";
+  if (virtualSwitches.length) return "Nothing assigned reports power";
   if (plugs.length === 0) return "No plug assigned yet";
   if (plugs.length === ONE_PLUG) return `${friendlyName(plugs[0])} doesn't report power`;
   return "These plugs don't report power";

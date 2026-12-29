@@ -17,7 +17,20 @@ promised; it's a list to choose from.
   pauses the switches in it too, if the saved answer is yes. This is the first part of the groups
   below: one energy total, and taking a group out of service, are still to come.
 
+- **0.6.0:** a virtual switch adds up the power and energy of the virtual switches in it, and says
+  when the same energy is counted twice. *Partly on* shows when only some plugs are on, and the
+  page can turn the rest on or off.
+
 ## Next
+
+### Energy this season
+A second number beside the energy total, for a switch with dates that tracks energy: "what did
+Christmas cost this year?"
+- It starts from zero when the dates put the switch in service. The total never does.
+- After the season it keeps showing that season's number until the next one starts.
+- Taking the switch out of service by hand, and back, doesn't start it again.
+- A switch without dates doesn't get it: Home Assistant's Energy dashboard shows any range of dates.
+- How it works goes in the README and in the page's own explanation.
 
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,
@@ -52,7 +65,7 @@ A group needn't be a new kind of thing. "Christmas" can be an ordinary virtual s
 other virtual switches assigned to it, beside or instead of plugs. One automation can then
 run them all, with the In service, dates and Automatic schedule every virtual switch has.
 
-Build order: choosing switches with on and off (built), then pausing (built), then the energy total, and In service
+Build order: choosing switches with on and off (built), then pausing (built), then the energy total (built), and In service
 last, as it has the most rules. Until then, taking "Christmas" out of service leaves its switches in
 service, and its page says so. Groups made before then keep working that way (saved as "no") until
 someone answers the question, so an update never puts anyone's switches away.
@@ -118,8 +131,10 @@ Groups can contain groups to any depth. A switch's page shows the whole chain ab
 "Christmas > Outdoor lights > Porch lights".
 
 **A group can have its own energy total**, so you can see what "Christmas" cost this year. It adds up
-the power of its own plugs and of the switches in it. Turning it on shows a note: "Already counted
-in Porch Lights and Tree. Add either Christmas or its switches to the Energy dashboard, not both."
+the power of its own plugs and of the switches in it, each sensor once, skipping those out of
+service. The switches in it needn't track energy themselves. Turning it on shows a note: "Already
+counted in Porch Lights and Tree. Add either Christmas or its switches to the Energy dashboard, not
+both." The total stays if the group is emptied for the winter.
 
 **A switch can be in several groups**, such as "Christmas" and "All downstairs", with both in service
 at once. The rule that only one can be in service stays for unrelated switches that share a plug.
@@ -151,3 +166,40 @@ one did, so "why is this off?" stays answerable.
 - **"Tell me when it's finished":** a blueprint built on the Running sensor, for washing
   machines and the like.
 - **More languages:** every text is already in `strings.json`, ready for translations.
+
+## To discuss: the README and who RolePlug is for
+
+Notes to come back to when the README gets its rewrite. Nothing here is decided.
+
+**The idea to keep: a smart plug has two identities.** One is the physical object, "Plug 7", which
+can be written on it. The other is its current job, "Christmas tree lights". Renaming a plug after its
+job forces both into one name: every move loses track of which plug it is, and a forgotten rename
+leaves a wrong name behind. RolePlug keeps them apart. The plug keeps its name, and the job is assigned.
+
+**Where it came from:** having a dozen or so plugs that come and go. Working out which is which,
+renaming entities and setting up groups is the nuisance. Someone whose plugs stay put for years has
+much less of a problem, as renaming the new plug once is enough.
+
+**Suggestions to weigh up for the README:**
+- Open with the two identities, or with a pile of plugs that move around, instead of "Swap hardware
+  freely". A possible line: "Number your plugs once, then just assign them to jobs."
+- Move "Every plug at a glance" up from last in the list.
+- Give more room to what renaming or a group can't easily do: one plug with several roles, putting a
+  role away for the season, and an energy total that follows the role.
+- Say briefly how it compares with renaming, Home Assistant's own groups and template switches, and
+  [Entity Proxy](https://github.com/3115a083/Home-Assistant-Entity-Proxy), the closest integration
+  found in a quick search.
+
+**Suggestions to weigh up for RolePlug itself:**
+- **Which plug is this?** Press the button on a plug and the Plugs tab highlights it. That helps when
+  holding a plug, but not when looking at a name and wondering where the plug is.
+- **What's free?** The Plugs tab can already filter to *Not assigned*. It could also count plugs whose
+  switches are all out of service.
+- **Move a plug** from one virtual switch to another in one step, from the Plugs tab.
+- **Order:** do these before more group features?
+
+**Open questions:**
+- Which is the usual problem: holding a plug and wondering what it's called, or seeing a name and
+  wondering where the plug is?
+- How do others handle plugs that move around or are seasonal? A post on the Home Assistant forum
+  could find out.

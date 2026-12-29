@@ -15,7 +15,9 @@ RolePlug gives each role its own **virtual switch** (or light) in Home Assistant
 dashboards and voice assistants talk to the virtual switch. When a plug dies, moves or gets
 swapped, you change the plugs behind it and nothing else needs to know.
 
+<!-- ha-marketplace:exclude-start -->
 [![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=select-star-from&repository=ha-roleplug&category=integration)
+<!-- ha-marketplace:exclude-end -->
 
 ## Why use it?
 
@@ -29,7 +31,8 @@ swapped, you change the plugs behind it and nothing else needs to know.
 - 📊 **Track energy use.** An optional energy total for the Energy dashboard that carries on
   when you swap the plug. A switch with several plugs adds all their power sensors together.
   It counts only while the switch is in service, so switches sharing a plug never count the
-  same energy twice.
+  same energy twice. One that controls other virtual switches adds up theirs too, so you can
+  see what "Christmas" cost this year.
 - 🧰 **No YAML.** A RolePlug page in the sidebar walks you through adding a switch, one
   question at a time.
 - 🔌 **Every plug at a glance.** The Plugs tab lists each plug with the virtual switches it's
@@ -112,28 +115,114 @@ checks it first, and only goes ahead while it's on:
   `switch.porch_lights_automatic_schedule` that only lets the message through when it's on.
 
 A virtual switch can control other virtual switches. Pausing one, such as Christmas, asks whether to
-pause the switches in it too, and remembers the answer. If it's never been asked, they're paused.
+pause its assigned switches too, and remembers the answer. If it's never been asked, they're paused.
 Each switch's Automatic schedule then shows off, so its automations stop. When Christmas is unpaused,
 each goes back to its own setting. You can turn one back on while Christmas is paused, and its page
 says so.
 
+**When only some are on.** A virtual switch with several plugs, or with other virtual switches in it,
+also has a *Partly on* sensor: on while some of its plugs are on and some are off. Its attributes
+`plugs_on` and `plugs_off` say which. On the switch's page you can then turn the rest on or off.
+A dashboard toggle only flips, but the *turn on* action always turns everything on and leaves
+what's on already alone. This button does that, and shows only when it's needed:
+
+```yaml
+type: button
+name: Turn the rest on
+icon: mdi:lightbulb-group
+tap_action:
+  action: perform-action
+  perform_action: light.turn_on   # switch.turn_on if it shows as a switch
+  target:
+    entity_id: light.christmas_lights
+visibility:
+  - condition: state
+    entity: binary_sensor.christmas_lights_partly_on
+    state: "on"
+```
+
 If you later remove the Automatic schedule switch, remove those conditions too: an automation that
 checks a switch that no longer exists will never go ahead.
 
+<!-- ha-marketplace:exclude-start -->
+## Install
+
+Click **Open in the Marketplace** above, or go to **Settings → Marketplace**, choose **Add from link** and
+enter `select-star-from/ha-roleplug`. Then install **RolePlug**. The first install doesn't need a restart;
+updates do.
+
+Requires Home Assistant 2026.12 or newer. The Marketplace was called HACS before Home Assistant 2026.11.
+
+<!-- ha-marketplace:exclude-end -->
+
 ## Get started
 
-1. Click **Open in the Marketplace** above (or in **Settings → Marketplace**, choose **Add from
-   link** and enter `select-star-from/ha-roleplug`), install **RolePlug**, and restart Home
-   Assistant. The Marketplace was called HACS before Home Assistant 2026.11.
-2. Go to **Settings → Devices & services → Add integration → RolePlug**. This installs RolePlug once;
+1. Go to **Settings → Devices & services → Add integration → RolePlug**. This sets up RolePlug once;
    it doesn't create a switch yet.
-3. Open **RolePlug** in the sidebar and choose **Add virtual switch**. It asks what the switch
+2. Open **RolePlug** in the sidebar and choose **Add virtual switch**. It asks what the switch
    controls, what to call it and which plugs power it (you can skip the plugs for now), then
-   only the questions that apply. To change a switch later, open it in the RolePlug list: each
-   setting has its own **Change**, plugs can be added or removed right there, and **Delete**
-   is at the bottom of Setup.
+   only the questions that apply.
 
-Requires Home Assistant 2026.12 or newer.
+To change a switch later, open it in the RolePlug list. Each setting has its own **Change**, plugs can be
+added or removed right there, and **Delete** is at the bottom of Setup.
+
+## Settings
+
+Only the name and what the switch controls are needed to create it. The rest can wait.
+
+| Setting | What it does |
+|---|---|
+| Name | What you see in dashboards and say to voice assistants. Renaming a switch keeps its entity ID. |
+| Shows as | Light suits lamps and decorations; Switch suits everything else. It can't be changed after the switch is created. |
+| Area | Where the switch appears in Home Assistant. |
+| Icon | Leave it empty for Home Assistant's standard switch or light icon. |
+| Plugs | The switches, lights, fans, toggles or groups of them that turn on and off together. With none, the virtual switch is unavailable. |
+| Virtual switches | Other virtual switches this one turns on and off too. |
+| Counts as on | With several plugs: when any plug is on (the default), or only when every plug is on. Offline plugs are left out. |
+| Running | Shows when an appliance is really working: when it draws more than a number of watts for a number of seconds. It starts at 20 W for 5 seconds. Pick a number of watts between what it draws idle and working. |
+| Energy use | Adds a running total in kWh, for the Energy dashboard. |
+| Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. |
+| Automatic schedule switch | Adds the switch your automations can check before they run. |
+| In service by date | A first day, a last day, or both, every year. |
+
+## The Put in service action
+
+`roleplug.put_in_service` puts a virtual switch in service from an automation or script. Any other virtual
+switch sharing one of its plugs is taken out of service first, in the same step. Turning on the *In service*
+switch instead is refused while another switch has the plug in service.
+
+| Field | Required | What it is |
+|---|---|---|
+| `entity_id` | Yes | One or more virtual switches, or any entity on their devices, such as the *In service* switch. |
+
+For example, to hand the shared LEDs over to Valentine's Lights:
+
+```yaml
+actions:
+  - action: roleplug.put_in_service
+    data:
+      entity_id: light.valentines_lights
+```
+
+If this only follows the calendar, *In service by date* does it without an automation.
+
+## Remove RolePlug
+
+Removing RolePlug deletes every virtual switch and its settings, and this can't be undone. Your plugs
+aren't affected, but automations, scripts and dashboards that use a virtual switch stop working, so point
+those at the plugs first. Each switch's page lists the automations and scripts that use it.
+
+1. Go to **Settings → Devices & services → RolePlug**, open the three-dot menu and choose **Delete**.
+2. Go to **Settings → Marketplace**, open **RolePlug** and remove it there.
+3. Restart Home Assistant.
+
+To remove just one virtual switch, open it in the RolePlug list and choose **Delete** at the bottom of Setup.
+
+## Using plugs safely
+
+Every smart plug has a maximum load, and RolePlug doesn't know what it is or check it. You're
+responsible for following the manufacturer's instructions and limits for your plugs and for
+whatever you plug into them.
 
 ## Contributing
 

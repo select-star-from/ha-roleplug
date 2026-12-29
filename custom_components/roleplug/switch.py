@@ -16,17 +16,20 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import RolePlugEntry
-from .device import TheSwitchItself, VirtualSwitchEntity, add_entities_for_each_switch
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
     IN_SERVICE,
     THE_SWITCH,
     entities_this_switch_needs,
 )
+from .entity import TheSwitchItself, VirtualSwitchEntity, add_entities_for_each_switch
 from .other_virtual_switches import running_switches
 from .saved_schedules import saved_schedules
 from .switch_state import SwitchState
 from .virtual_switch import VirtualSwitch
+
+PARALLEL_UPDATES = 0
+"""No limit: with one, a switch inside another could end up waiting for itself."""
 
 THIS_PLATFORM = "switch"
 PAUSED_BY = "paused_by"
@@ -85,6 +88,8 @@ class TheVirtualSwitch(TheSwitchItself, SwitchEntity):
 class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
     """A setting-like switch that comes back after a restart the way it was left. Starts on."""
 
+    _started = False
+
     def _tell_virtual_switch(self, on: bool) -> None:
         raise NotImplementedError
 
@@ -103,6 +108,11 @@ class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
+        # A new entity id adds it again while it's running. Home Assistant remembers nothing under
+        # the new id, so it would count as brand new; what it is now is right.
+        if self._started:
+            return
+        self._started = True
         last_state = await self.async_get_last_state()
         if last_state is not None and last_state.state in (STATE_ON, STATE_OFF):
             self._restore(last_state.state == STATE_ON)

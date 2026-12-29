@@ -12,10 +12,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import RolePlugEntry
-from .device import TheSwitchItself, add_entities_for_each_switch
 from .device_contents import THE_SWITCH, entities_this_switch_needs
+from .entity import TheSwitchItself, add_entities_for_each_switch
 from .switch_state import SwitchState
 from .virtual_switch import VirtualSwitch
+
+PARALLEL_UPDATES = 0
+"""No limit: with one, a light inside another could end up waiting for itself."""
 
 THIS_PLATFORM = "light"
 

@@ -26,7 +26,7 @@ through one shared file (saving: `save_switch.py`), so a fix reaches both.
 - **Logic files are written test-first.** Each behaviour in the table above starts as a
   failing test, then gets just enough code to pass. These tests run offline in under a second.
 - **Wiring and forms are tested alongside**, using Home Assistant's test harness
-  (`pytest-homeassistant-custom-component`) with the fake plugs. HA's own API dictates their shape,
+  (`pytest-homeassistant`) with the fake plugs. HA's own API dictates their shape,
   so the test is written with the code rather than before it.
 - **`test_whole_switch.py`** checks the layers together: create, switch, unplug, swap, out of service.
 
@@ -38,6 +38,12 @@ Every number and fixed string has a name:
 - Values used by one file only sit at the top of that file, in capitals, with a comment saying why
   that value.
 - Tests use named values too (`STANDBY_WATTS`, `RUNNING_WATTS`), so a test reads as a sentence.
+
+### Every function says what it takes and returns
+
+New and changed Python is labeled with types: `def name_of(saved: ConfigSubentry) -> str`. Python ignores the
+labels when it runs, but they tell the reader what to expect. Ruff refuses a function in
+`custom_components/` without them. Use the real type; `Any` is for what Home Assistant passes on as it is.
 
 ## How the code is organised
 
@@ -97,6 +103,7 @@ custom_components/roleplug/
     add-switch.js              the guided questions: adding a switch, or changing one setting
     setup-summary.js           the setup summary, shared by the Add and a switch's page
     switch-page.js             one switch: controls, plugs, power, where it's used, setup
+    entity-ids.js              the question that changes a switch's entity IDs
     texts.js                   the explanations from strings.json, and their bold / list formatting
     running-demo.js            the moving picture of "switched on" versus "running"
     page-parts.js              building blocks and the look
@@ -108,7 +115,9 @@ custom_components/roleplug/
   look_inside.py             the real plugs behind groups, each once, whatever loops there are  (pure)
   group_members.py           what's inside a Home Assistant or hardware group; the plugs that count as shared
   real_plugs.py              the real plugs a switch controls now; whether a plug leads back to it
+  group_power.py             the power of the switches in a switch, and who counts the same energy
   switch_tree.py             virtual switches in virtual switches: loops, repeated plugs, chains (pure)
+  matching_entity_ids.py     a switch's entity ids: ones that match its name, or that the user typed
   assign_choices.py          which virtual switches and plugs can be assigned, and why not
   group_pausing.py           pausing a group pauses its switches: whose schedule is on, and why   (pure)
   saved_schedules.py         each Automatic schedule's own setting and the groups' saved answers
@@ -121,12 +130,13 @@ custom_components/roleplug/
   season_watch.py            in service by date: makes those changes at midnight, and after a restart
   power_monitoring.py        the "running" rule, and energy that carries over a plug swap           (pure)
   device_contents.py         which entities the device holds, from the settings                     (pure)
-  device.py                  one HA device per switch; the base all its entities share; its area
+  device.py                  one HA device per switch, and its area
 
   ENTITIES
+  entity.py*                 the base every entity on a device shares; how each one is added
   switch.py*                 the switch, In service, Automatic schedule
   light.py*                  the switch when shown as a light
-  binary_sensor.py*          Running
+  binary_sensor.py*          Running, Partly on
   sensor.py*                 Power, Energy
   diagnostics.py*            "Download diagnostics": settings and plug states, for debugging
 
@@ -140,6 +150,7 @@ tests/
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
   test_translations.py       en.json is strings.json with the shared texts filled in
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
+  test_changed_entity_ids.py end to end: new entity ids for a virtual switch that's running
   test_season_dates.py                                       logic, no Home Assistant needed
   test_season_watch.py       end to end: a switch puts itself in and out of service by date
   test_code_rules.py         the rules on this page that a test can check, no Home Assistant needed
@@ -147,8 +158,10 @@ tests/
   test_look_inside.py  test_loop_guard.py                    logic, no Home Assistant needed
   test_switch_tree.py                                        logic, no Home Assistant needed
   test_switches_in_switches.py  end to end: virtual switches assigned to a virtual switch
+  test_partly_on.py          end to end: some plugs on and some off, and turning the rest on
   test_group_pausing.py                                      logic, no Home Assistant needed
   test_pausing_groups.py     end to end: pausing a virtual switch with switches in it
+  test_group_energy.py       end to end: power and energy of a virtual switch with switches in it
   test_groups_as_plugs.py    end to end: Home Assistant groups as plugs, loops, shared plugs in groups
   test_save_switch.py        saving a change: the same through the page and the Edit setup form
   test_shared_plugs.py       end to end: one in service at a time, by every route
@@ -158,6 +171,8 @@ tests/
     page-tests.js              adding and changing a switch, failures and refusals, phone width
     stand-in.js                stands in for Home Assistant, answering from replies.json
     theme.js                   Home Assistant's standard colors and sizes, light and dark
+  test_diagnostics.py        the diagnostics file to attach to a bug report
+  test_plugs_offline_log.py  what the log says when every plug is offline, and when one is back
   test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
   test_plug_details.py       a plug's maker, model, protocol and power monitoring
   test_plug_protocol.py                                      logic, no Home Assistant needed
@@ -165,7 +180,7 @@ tests/
   test_switch_usage.py       automations and scripts that use a switch; noticing Node-RED
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
-  conftest.py                lets the test harness load RolePlug
+  conftest.py                a stand-in for Home Assistant's web pages, which RolePlug needs
   plug_devices.py            helper: a plug's device with its own power sensors
   roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
 ```
@@ -175,7 +190,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in a few seconds:
 
 ```
-pytest -p no:homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_code_rules.py tests/test_fuzz_logic.py
+pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_code_rules.py tests/test_fuzz_logic.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):

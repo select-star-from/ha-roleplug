@@ -5,7 +5,7 @@ from datetime import datetime
 from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.roleplug.settings_keys import IN_SERVICE_FROM, IN_SERVICE_UNTIL
 

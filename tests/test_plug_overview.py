@@ -10,7 +10,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.roleplug.panel_api import ADD_CHOICES, LIST_PLUGS, SET_ASSIGNABLE
 from custom_components.roleplug.plug_choices import STORE_KEY

@@ -9,10 +9,13 @@ import json
 from http import HTTPStatus
 from pathlib import Path
 
+import pytest
 from homeassistant.components import frontend
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import async_capture_events
 
 from custom_components.roleplug.panel import (
     ICONS_FILE,
@@ -26,6 +29,7 @@ from custom_components.roleplug.panel_api import (
     ADD_CHOICES,
     ADD_SWITCH,
     DELETE_SWITCH,
+    ENTITY_ID_CHANGES,
     LIST_SWITCHES,
     PLUG_POWER_SENSORS,
     SWITCH_DETAILS,
@@ -54,7 +58,13 @@ from custom_components.roleplug.settings_keys import (
 from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
 from .fake_plugs import POWER_SENSOR as FAKE_POWER_SENSOR
 from .plug_devices import register_plug_with_sensors
-from .roleplug_setup import create_switch, install_roleplug, roleplug_entry, settings_of
+from .roleplug_setup import (
+    change_switch,
+    create_switch,
+    install_roleplug,
+    roleplug_entry,
+    settings_of,
+)
 
 PORCH = "Porch Lights"
 DEHUMIDIFIER = "Dehumidifier"
@@ -95,8 +105,31 @@ async def test_installing_roleplug_adds_its_page_to_the_sidebar(hass: HomeAssist
 async def test_removing_roleplug_removes_its_page(hass: HomeAssistant):
     await start_web_server(hass)
     entry = await install_roleplug(hass)
-    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.config_entries.async_remove(entry.entry_id)
     assert not frontend.async_panel_exists(hass, PANEL_URL_PATH)
+
+
+async def test_disabling_roleplug_removes_its_page_and_enabling_brings_it_back(hass: HomeAssistant):
+    await start_web_server(hass)
+    entry = await install_roleplug(hass)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
+    assert not frontend.async_panel_exists(hass, PANEL_URL_PATH)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, None)
+    assert frontend.async_panel_exists(hass, PANEL_URL_PATH)
+
+
+async def test_saving_a_switch_never_takes_the_page_away(hass: HomeAssistant):
+    """Even for a moment: Home Assistant would send whoever is looking at it to their dashboard."""
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    await install_roleplug(hass)
+    changes_to_the_sidebar = async_capture_events(hass, frontend.EVENT_PANELS_UPDATED)
+    switch_id = await create_switch(hass, PORCH, [PLUG_A])
+    await change_switch(hass, switch_id, **{PLUGS: []})
+    hass.config_entries.async_remove_subentry(roleplug_entry(hass), switch_id)
+    await hass.async_block_till_done()
+    assert changes_to_the_sidebar == []
+    assert frontend.async_panel_exists(hass, PANEL_URL_PATH)
 
 
 async def test_the_sidebar_shows_roleplugs_own_icon(hass: HomeAssistant):
@@ -105,12 +138,34 @@ async def test_the_sidebar_shows_roleplugs_own_icon(hass: HomeAssistant):
     assert hass.data[frontend.DATA_PANELS][PANEL_URL_PATH].sidebar_icon == SIDEBAR_ICON == "roleplug:logo"
 
 
+def scripts_on_every_page(hass: HomeAssistant) -> set[str]:
+    return set(hass.data[frontend.DATA_EXTRA_MODULE_URL].urls)
+
+
 async def test_every_page_loads_roleplugs_icon(hass: HomeAssistant):
     """The icon has to be known on every page, not just RolePlug's, for the sidebar to show it."""
     await start_web_server(hass)
-    hass.data[frontend.DATA_EXTRA_MODULE_URL] = set()  # what the frontend keeps; not set up in tests
     await install_roleplug(hass)
-    assert served_address(hass, ICONS_FILE) in hass.data[frontend.DATA_EXTRA_MODULE_URL]
+    assert served_address(hass, ICONS_FILE) in scripts_on_every_page(hass)
+
+
+async def test_the_icon_comes_and_goes_with_the_page(hass: HomeAssistant):
+    await start_web_server(hass)
+    entry = await install_roleplug(hass)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
+    assert not scripts_on_every_page(hass)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, None)
+    assert scripts_on_every_page(hass) == {served_address(hass, ICONS_FILE)}
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert not scripts_on_every_page(hass)
+
+
+async def test_a_disabled_roleplug_can_be_deleted(hass: HomeAssistant):
+    await start_web_server(hass)
+    entry = await install_roleplug(hass)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert roleplug_entry(hass) is None
 
 
 async def test_the_icon_file_is_served(hass: HomeAssistant, hass_client):
@@ -297,11 +352,12 @@ async def test_switch_page_gets_its_entities_settings_and_plugs(hass: HomeAssist
     assert details["entities"] == {
         "automatic_schedule": "switch.porch_lights_automatic_schedule",
         "running": None,
+        "partly_on": None,
         "power": "sensor.porch_lights_power",
         "energy": "sensor.porch_lights_energy",
     }
     assert details["settings"][POWER_SENSORS] == [FAKE_POWER_SENSOR]
-    assert details["plugs"] == [{"entity_id": PLUG_A, "is_group": False, "loops_back": False, "shared_with": []}]
+    assert details["plugs"] == [{"entity_id": PLUG_A, "device_id": None, "is_group": False, "loops_back": False, "shared_with": []}]
     assert details["used_by"] == []
     assert details["schedule_checked_by"] == []
     assert details["node_red"] is False
@@ -326,6 +382,20 @@ async def test_switch_page_for_a_switch_that_no_longer_exists(hass: HomeAssistan
     await install_roleplug(hass)
     reply = await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=UNKNOWN_SWITCH)
     assert not reply["success"]
+    assert reply["error"]["code"] == "not_found"
+
+
+@pytest.mark.parametrize(
+    ("command", "fields"),
+    [(UPDATE_SWITCH, {"settings": {NAME: FOUNTAIN}}), (DELETE_SWITCH, {}), (ENTITY_ID_CHANGES, {})],
+)
+async def test_page_cannot_change_a_switch_that_no_longer_exists(
+    hass: HomeAssistant, hass_ws_client, command: str, fields: dict
+):
+    """E.g. deleted in another tab."""
+    await start_web_server(hass)
+    await install_roleplug(hass)
+    reply = await ask(hass, hass_ws_client, command, switch_id=UNKNOWN_SWITCH, **fields)
     assert reply["error"]["code"] == "not_found"
 
 

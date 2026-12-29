@@ -1,12 +1,18 @@
-"""Shared test set-up: let Home Assistant's test harness load this custom integration."""
+"""Shared test set-up: a stand-in for Home Assistant's web pages.
+
+RolePlug needs the frontend integration, for its page and its icon. The real one brings the whole
+web interface, which these tests have no use for: this keeps only the list of scripts it loads.
+"""
 
 import pytest
+from homeassistant.components import frontend
+from pytest_homeassistant.common import mock_component
 
 
 @pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(request):
-    """Every test that starts a Home Assistant may load custom_components/roleplug.
-    The logic tests don't start one, so they skip this."""
+def stand_in_for_the_frontend(request):
+    """The logic tests don't start a Home Assistant, so they skip this."""
     if "hass" in request.fixturenames:
-        request.getfixturevalue("enable_custom_integrations")
-    yield
+        hass = request.getfixturevalue("hass")
+        mock_component(hass, "frontend")
+        hass.data[frontend.DATA_EXTRA_MODULE_URL] = frontend.UrlManager(lambda _change, _url: None, [])

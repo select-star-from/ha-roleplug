@@ -19,9 +19,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import RolePlugEntry
-from .device import VirtualSwitchEntity, add_entities_for_each_switch
 from .device_contents import ENERGY, POWER, entities_this_switch_needs
+from .entity import VirtualSwitchEntity, add_entities_for_each_switch
 from .virtual_switch import VirtualSwitch
+
+PARALLEL_UPDATES = 0
+"""No limit: these only read what the virtual switch already knows."""
 
 ENERGY_DECIMAL_PLACES = 3
 """Watt-hour precision: enough for the Energy dashboard, without noisy digits."""

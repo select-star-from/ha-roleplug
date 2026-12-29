@@ -11,11 +11,13 @@ WRITES
 """
 
 from .settings_keys import (
+    PLUGS,
     SCHEDULE_SWITCH,
     SHOW_AS,
     SHOW_AS_LIGHT,
     TRACK_ENERGY,
     TRACK_RUNNING,
+    VIRTUAL_SWITCHES,
 )
 
 # Each entity's key. Its unique id is "<switch id>_<key>".
@@ -25,6 +27,7 @@ AUTOMATIC_SCHEDULE = "automatic_schedule"
 RUNNING = "running"
 POWER = "power"
 ENERGY = "energy"
+PARTLY_ON = "partly_on"
 
 ENTITY_PLATFORM_OF = {
     IN_SERVICE: "switch",
@@ -32,6 +35,7 @@ ENTITY_PLATFORM_OF = {
     RUNNING: "binary_sensor",
     POWER: "sensor",
     ENERGY: "sensor",
+    PARTLY_ON: "binary_sensor",
 }
 """The Home Assistant platform (entity file) that creates each entity. The switch itself depends on "show as"."""
 
@@ -41,12 +45,18 @@ def platform_of_the_switch(settings: dict) -> str:
     return "light" if settings.get(SHOW_AS) == SHOW_AS_LIGHT else "switch"
 
 
-def entities_this_switch_needs(settings: dict) -> dict[str, str]:
-    """{entity key: platform} for every entity the device should hold right now."""
+ONE_PLUG = 1
+
+
+def entities_this_switch_needs(settings: dict, has_group: bool = False) -> dict[str, str]:
+    """{entity key: platform} for every entity the device should hold right now.
+    has_group: one of its plugs is a Home Assistant group, so there may be several plugs behind it."""
     needed = {
         THE_SWITCH: platform_of_the_switch(settings),
         IN_SERVICE: ENTITY_PLATFORM_OF[IN_SERVICE],
     }
+    if has_group or settings.get(VIRTUAL_SWITCHES) or len(settings.get(PLUGS) or []) > ONE_PLUG:
+        needed[PARTLY_ON] = ENTITY_PLATFORM_OF[PARTLY_ON]
     if settings.get(SCHEDULE_SWITCH):
         needed[AUTOMATIC_SCHEDULE] = ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE]
     if settings.get(TRACK_RUNNING):
