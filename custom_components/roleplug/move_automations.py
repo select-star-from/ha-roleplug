@@ -1,0 +1,171 @@
+"""Point an automation or script at a virtual switch instead of its plugs.  (pure: no Home Assistant imports)
+
+WHAT THIS DOES
+    Takes an automation as Home Assistant's editor saves it, and returns a copy in which every action
+    that turns one of the plugs on or off does that to the virtual switch. Works at any depth: in
+    choose, if, repeat and parallel, and for actions picked by device in the editor.
+    Only plain on, off and toggle. Triggers and conditions stay as they are: an automation that
+    starts when someone presses the plug's button should keep doing that. So do templates, actions
+    with settings such as a brightness, and blueprints. What stays is listed, to check by hand.
+READS
+    The automation or script passed in. It isn't changed.
+WRITES
+    Nothing. Returns the copy.
+"""
+
+import re
+from copy import deepcopy
+from dataclasses import dataclass, field
+from typing import Any
+
+VERBS = ("turn_on", "turn_off", "toggle")
+ANY_DOMAIN = "homeassistant"
+"""homeassistant.turn_on takes switches and lights together."""
+
+ACTION_KEYS = ("action", "service")
+"""New and old name for the same thing. Home Assistant accepts both."""
+STEPS_IN = ("actions", "action", "sequence", "then", "else", "default", "parallel", "choose", "repeat")
+"""Where steps are found inside an automation, a script or another step."""
+TARGET, DATA, ENTITY_ID = "target", "data", "entity_id"
+DEVICE_ID, DOMAIN, TYPE = "device_id", "domain", "type"
+DEVICE_STEP = {DEVICE_ID, DOMAIN, ENTITY_ID, TYPE}
+KEPT_FROM_A_DEVICE_STEP = ("alias", "enabled", "continue_on_error")
+
+IN_TRIGGER, IN_CONDITION, IN_ACTION, IN_BLUEPRINT = "trigger", "condition", "action", "blueprint"
+PLACES = {
+    **dict.fromkeys(("triggers", "trigger", "wait_for_trigger"), IN_TRIGGER),
+    **dict.fromkeys(("conditions", "condition", "if", "while", "until"), IN_CONDITION),
+    "use_blueprint": IN_BLUEPRINT,
+}
+ONLY_WORDS = ("id", "alias", "description")
+"""A plug named here changes nothing."""
+
+
+@dataclass(frozen=True)
+class Move:
+    """One action that will switch the virtual switch."""
+
+    verb: str
+    plugs: tuple[str, ...]
+    """The ones it switches now."""
+
+
+@dataclass
+class Moved:
+    config: dict[str, Any]
+    moves: list[Move] = field(default_factory=list)
+    still_used_in: list[str] = field(default_factory=list)
+    """IN_TRIGGER and so on: where a plug is still named."""
+
+
+def point_at_switch(config: dict[str, Any], plugs: dict[str, str | None], switch: str) -> Moved:
+    """plugs: {entity id: its id in the entity registry}, which actions picked by device use instead."""
+    moved = Moved(deepcopy(config))
+    names = {**{plug: plug for plug in plugs}, **{known_as: plug for plug, known_as in plugs.items() if known_as}}
+    change_steps(moved.config, names, switch, moved.moves)
+    moved.still_used_in = places_naming(moved.config, set(names))
+    return moved
+
+
+# ── Changing the actions ──────────────────────────────────────────────────
+def change_steps(holder: Any, names: dict[str, str], switch: str, moves: list[Move]) -> None:
+    """Every step in here, and the steps inside those."""
+    if isinstance(holder, list):
+        for each in holder:
+            change_steps(each, names, switch, moves)
+    if not isinstance(holder, dict):
+        return
+    move = change_device_step(holder, names, switch) or change_action(holder, names, switch)
+    if move:
+        moves.append(move)
+    for key, inside in holder.items():
+        if key in STEPS_IN:
+            change_steps(inside, names, switch, moves)
+
+
+def change_device_step(step: dict[str, Any], names: dict[str, str], switch: str) -> Move | None:
+    """Picked by device in the editor: {"device_id": …, "domain": "switch", "type": "turn_on", "entity_id": …}."""
+    plug = names.get(step[ENTITY_ID]) if isinstance(step.get(ENTITY_ID), str) else None
+    extra = set(step) - DEVICE_STEP - set(KEPT_FROM_A_DEVICE_STEP) - {"metadata"}
+    if plug is None or not set(step) >= DEVICE_STEP or step[TYPE] not in VERBS or extra:
+        return None
+    verb = step[TYPE]
+    kept = {key: step[key] for key in KEPT_FROM_A_DEVICE_STEP if key in step}
+    step.clear()
+    step.update({**kept, "action": f"{domain_of(switch)}.{verb}", TARGET: {ENTITY_ID: switch}})
+    return Move(verb, (plug,))
+
+
+def change_action(step: dict[str, Any], names: dict[str, str], switch: str) -> Move | None:
+    """{"action": "switch.turn_on", "target": {"entity_id": …}}, and the older ways to write it."""
+    key = next((key for key in ACTION_KEYS if isinstance(step.get(key), str)), None)
+    if key is None:
+        return None
+    verb = step[key].partition(".")[2]
+    holder = holder_of_entities(step)
+    if verb not in VERBS or holder is None or passes_on_settings(step):
+        return None
+    now = as_list(holder[ENTITY_ID])
+    plugs = tuple(names[each] for each in now if each in names)
+    if not plugs:
+        return None
+    wanted = list(dict.fromkeys(switch if each in names else each for each in now))
+    action = f"{domain_for(step[key], wanted)}.{verb}"
+    if action != step[key] and set(holder) & {DEVICE_ID, "area_id", "floor_id", "label_id"}:
+        return None  # another domain would switch other things in that area too
+    step[key] = action
+    holder[ENTITY_ID] = wanted if isinstance(holder[ENTITY_ID], list) or len(wanted) > 1 else wanted[0]
+    return Move(verb, plugs)
+
+
+def holder_of_entities(step: dict[str, Any]) -> dict[str, Any] | None:
+    """The part of the action that says which entities. None if it's in several places, or a template."""
+    parts = [part for part in (step, step.get(TARGET), step.get(DATA)) if isinstance(part, dict) and ENTITY_ID in part]
+    return parts[0] if len(parts) == 1 else None
+
+
+def passes_on_settings(step: dict[str, Any]) -> bool:
+    """E.g. a brightness: a virtual switch only knows on and off."""
+    data = step.get(DATA)
+    return bool(step.get("data_template")) or (bool(data) and (not isinstance(data, dict) or set(data) != {ENTITY_ID}))
+
+
+def as_list(entities: Any) -> list[str]:
+    """One, a list, or "switch.a, switch.b"."""
+    if isinstance(entities, str):
+        return [each.strip() for each in entities.split(",")]
+    return [each for each in entities if isinstance(each, str)] if isinstance(entities, list) else []
+
+
+def domain_of(entity_id: str) -> str:
+    return entity_id.partition(".")[0]
+
+
+def domain_for(action: str, entities: list[str]) -> str:
+    """The plug may be a switch and the virtual switch a light."""
+    domains = {domain_of(each) for each in entities}
+    if domain_of(action) == ANY_DOMAIN or len(domains) > 1:
+        return ANY_DOMAIN
+    return domains.pop()
+
+
+# ── What stays ────────────────────────────────────────────────────────────
+def places_naming(config: dict[str, Any], names: set[str]) -> list[str]:
+    named = re.compile(rf"(?<!\w)(?:{'|'.join(map(re.escape, sorted(names)))})(?!\w)")
+    found: dict[str, None] = {}
+
+    def look(value: Any, place: str) -> None:
+        if isinstance(value, dict):
+            if place == IN_ACTION and isinstance(value.get("condition"), str):
+                place = IN_CONDITION  # a condition between the actions
+            for key, inside in value.items():
+                if key not in ONLY_WORDS:
+                    look(inside, PLACES.get(key, place) if place == IN_ACTION else place)
+        elif isinstance(value, list):
+            for each in value:
+                look(each, place)
+        elif isinstance(value, str) and named.search(value):
+            found[place] = None
+
+    look(config, IN_ACTION)
+    return list(found)

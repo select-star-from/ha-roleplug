@@ -368,6 +368,11 @@ export const STYLE = `
   .direct-heading { display: flex; flex-direction: column; margin: 0 0 var(--ha-space-1); }
   .direct-heading .primary { font-weight: var(--ha-font-weight-medium); }
   .use-link { display: flex; align-items: center; gap: var(--ha-space-3); min-height: var(--roleplug-target); color: var(--primary-color); text-decoration: none; }
+  .direct-use { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--ha-space-4); }
+  .move-preview { margin: 0 0 var(--ha-space-3); padding: var(--ha-space-4); border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); }
+  .move-preview h3 { margin: 0 0 var(--ha-space-2); font-size: var(--ha-font-size-m); font-weight: var(--ha-font-weight-medium); }
+  .move-preview p, .move-preview ul { margin: 0 0 var(--ha-space-2); }
+  .move-preview ul { padding-left: var(--ha-space-6); }
   .plug-table.no-direct .plug-row { grid-template-columns: minmax(220px, 2fr) minmax(180px, 2fr) 110px; }
   .column-help { margin: 0 var(--ha-space-4) var(--ha-space-2); }
   .table-note { margin: 0; padding: var(--ha-space-3) var(--ha-space-4); border-top: var(--roleplug-line); }

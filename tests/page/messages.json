@@ -3,6 +3,14 @@
   "list": { "type": "roleplug/switches" },
   "energy counted twice": { "type": "roleplug/energy_counted_twice" },
   "plugs tab": { "type": "roleplug/plugs" },
+  "moving: Pump off at night uses plug A": {
+    "type": "roleplug/move_automation", "switch_id": "id_of_Pump",
+    "config": {
+      "id": "night", "alias": "Pump off at night",
+      "triggers": [{ "trigger": "state", "entity_id": "switch.plug_a", "to": "on" }],
+      "actions": [{ "action": "switch.turn_off", "target": { "entity_id": "switch.plug_a" } }]
+    }
+  },
   "Pump's page": { "type": "roleplug/switch", "switch_id": "id_of_Pump" },
 
   "adding: choices": { "type": "roleplug/add_choices" },

@@ -11,7 +11,8 @@
  *         whether it's assignable.
  *         Switched directly   an automation or script that names the plug itself
  *                             goes around its virtual switch: In service doesn't
- *                             stop it. Flagged ⚠; the row opens to list them.
+ *                             stop it. Flagged ⚠; the row opens to list them, and shows what
+ *                             changes if one uses the virtual switch instead (move-automation.js).
  *         Assignable          whether the plug is offered when choosing plugs for a
  *                             virtual switch. Turning it off never takes a plug away
  *                             from a switch it's already assigned to.
@@ -26,6 +27,7 @@
  */
 
 import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { MoveAutomation } from "./move-automation.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -65,6 +67,7 @@ export class PlugList {
     this.filter = FIRST_FILTER;
     this.words = "";
     this.open = new Set();
+    this.moving = null; // { key, preview } of the one open
     this.explaining = false;
     this.filters = make("div", { className: "filters", attributes: { role: "radiogroup", "aria-label": "Show" } });
     this.list = make("div", { className: "card plug-table" });
@@ -230,16 +233,36 @@ export class PlugList {
         make("span", { className: "primary", text: `Switched directly by` }),
         goesAround ? make("span", { className: "secondary", text: goesAround }) : null,
       ]),
-      ...plug.used_by.map((item) => {
+      ...plug.used_by.flatMap((item) => {
         const icon = make("ha-icon");
         icon.icon = item.kind === SCRIPT ? SCRIPT_ICON : AUTOMATION_ICON;
         const label = make("span", { text: item.name });
-        return item.edit_path
+        const link = item.edit_path
           ? make("a", { className: "use-link", attributes: { href: item.edit_path },
               on: { click: (event) => { event.preventDefault(); goTo(item.edit_path); } } }, [icon, label])
           : make("span", { className: "use-link" }, [icon, label]);
+        const open = this.moving && this.moving.key.startsWith(`${plug.entity_id} ${item.entity_id} `);
+        return [
+          make("div", { className: "direct-use" }, [link, ...(item.edit_path ? plug.switches.map((owner) => this.moveButton(plug, item, owner)) : [])]),
+          open ? this.moving.preview.element : null,
+        ];
       }),
     ]);
+  }
+
+  moveButton(plug, item, owner) {
+    const key = `${plug.entity_id} ${item.entity_id} ${owner.id}`;
+    const isOpen = this.moving?.key === key;
+    const close = () => { this.moving = null; this.draw(); };
+    return make("button", {
+      className: "plain", text: `Use ${owner.name} instead`,
+      attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": `Use ${owner.name} instead of ${plug.name} in ${item.name}` },
+      on: { click: () => {
+        if (isOpen) return close();
+        this.moving = { key, preview: new MoveAutomation(this.hass, { item, plug, owner, onClose: close }) };
+        this.draw();
+      } },
+    });
   }
 
   assignableToggle(plug) {

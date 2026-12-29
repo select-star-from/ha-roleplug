@@ -13,6 +13,7 @@ from unittest.mock import Mock
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -21,6 +22,7 @@ from custom_components.roleplug.settings_keys import SCHEDULE_SWITCH
 from custom_components.roleplug.switch_usage import automations_and_scripts_using
 
 from .fake_plugs import PLUG_A, add_fake_plugs
+from .plug_devices import register_plug_with_sensors
 from .roleplug_setup import create_switch
 
 PORCH = "Porch Lights"
@@ -114,3 +116,19 @@ async def test_without_the_add_on_packages_there_is_no_node_red(hass: HomeAssist
     monkeypatch.setitem(sys.modules, ADD_ON_MANAGER, None)  # what makes an import fail
     hass.config.components.add("hassio")
     assert not node_red_is_set_up(hass)
+
+
+async def test_a_plug_picked_as_a_device_counts_too(hass: HomeAssistant):
+    """In the editor. Its settings then hold the plug's registry id instead of its entity id."""
+    plug, power_sensor, _ = register_plug_with_sensors(hass, "plug_a")
+    registry = entity_registry.async_get(hass)
+    device_id = registry.async_get(plug).device_id
+
+    def by_device(alias: str, entity_id: str) -> dict:
+        action = {"device_id": device_id, "domain": "switch", "type": "turn_on", "entity_id": registry.async_get(entity_id).id}
+        return {"id": alias, "alias": alias, "triggers": [{"trigger": "event", "event_type": DUSK}], "actions": [action]}
+
+    automations = [by_device("Picks the plug", plug), by_device("Picks its sensor", power_sensor)]
+    assert await async_setup_component(hass, "automation", {"automation": automations})
+    await hass.async_block_till_done()
+    assert [each["name"] for each in automations_and_scripts_using(hass, plug)] == ["Picks the plug"]

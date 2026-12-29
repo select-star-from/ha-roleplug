@@ -68,6 +68,8 @@ WATERING = {
     "triggers": [{"trigger": "event", "event_type": "test_watering"}],
     "actions": [{"action": "switch.turn_on", "target": {"entity_id": "switch.pump"}}],
 }
+NIGHT = "moving: Pump off at night uses plug A"
+"""The message with that automation's settings, as the page gets them from Home Assistant's editor."""
 WHEN_RECORDED = {"start": 1_700_000_000, "end": 1_700_864_000}
 """Instead of the last ten days, which are others every time."""
 ATTRIBUTES_THE_PAGE_READS = ("friendly_name", "device_class", "unit_of_measurement", "plugs_on", "plugs_off", COUNTED_FROM)
@@ -90,7 +92,7 @@ async def set_up_the_house(hass: HomeAssistant) -> dict[str, str]:
     )
     pond = await create_switch(hass, POND, [plugs[1]])
     garden = await create_switch(hass, GARDEN, [], **{VIRTUAL_SWITCHES: [pump, pond], TRACK_ENERGY: True, SCHEDULE_SWITCH: True})
-    assert await async_setup_component(hass, "automation", {"automation": [WATERING]})
+    assert await async_setup_component(hass, "automation", {"automation": [WATERING, json.loads(MESSAGES.read_text(encoding="utf-8"))[NIGHT]["config"]]})
     await hass.async_block_till_done()
     devices = {device.id: f"device_of_{device.name}" for device in device_registry.async_get(hass).devices}
     return {pump: f"id_of_{PUMP}", pond: f"id_of_{POND}", garden: f"id_of_{GARDEN}", **devices}

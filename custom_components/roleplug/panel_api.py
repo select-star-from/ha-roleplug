@@ -76,6 +76,7 @@ from .matching_entity_ids import (
     suggested_id,
     wait_until_restarted,
 )
+from .move_automations import point_at_switch
 from .node_red import node_red_is_set_up
 from .other_virtual_switches import (
     entity_id_of,
@@ -87,7 +88,7 @@ from .other_virtual_switches import (
     saved_switches,
     summaries_of_other_switches,
 )
-from .plug_choices import plug_choices, plugs_on_offer
+from .plug_choices import name_of_plug, plug_choices, plugs_on_offer
 from .plug_overview import describe_every_plug
 from .plug_power_sensors import power_sensors_of_plugs
 from .plug_sharing import (
@@ -163,6 +164,7 @@ TEXTS = f"{DOMAIN}/texts"
 LIST_PLUGS = f"{DOMAIN}/plugs"
 ENERGY_COUNTED_TWICE = f"{DOMAIN}/energy_counted_twice"
 SET_ASSIGNABLE = f"{DOMAIN}/set_assignable"
+MOVE_AUTOMATION = f"{DOMAIN}/move_automation"
 
 NEW_SWITCH_SETTINGS = vol.Schema(
     {
@@ -213,7 +215,7 @@ def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
         list_switches, switch_details, add_choices, assign_choices_now, dates_change, counted_twice_now, plug_power_sensors, suggest_when_running, add_switch, update_switch, delete_switch, texts,
-        list_plugs, set_assignable, entity_id_changes, change_the_entity_ids,
+        list_plugs, set_assignable, move_automation, entity_id_changes, change_the_entity_ids,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -630,6 +632,37 @@ async def set_assignable(
 ) -> None:
     await plug_choices(hass).set_assignable(message["entity_id"], message["assignable"])
     connection.send_result(message["id"], {"saved": True})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): MOVE_AUTOMATION, vol.Required("switch_id"): str, vol.Required("config"): dict}
+)
+@websocket_api.require_admin
+@callback
+def move_automation(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    """What would change if this automation or script used the virtual switch instead of its plugs.
+    Changes nothing: the page got the settings from Home Assistant's own editor."""
+    switch = running_switch_of(hass, message["switch_id"])
+    [entity_id] = entity_ids_of_switches(hass, [message["switch_id"]]) or [None]
+    if switch is None or entity_id is None:
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
+    registry = entity_registry.async_get(hass)
+    plugs = {plug: registered.id if (registered := registry.async_get(plug)) else None for plug in switch.plugs}
+    moved = point_at_switch(message["config"], plugs, entity_id)
+    moves = [
+        {
+            "verb": move.verb,
+            "plugs": [name_of_plug(hass, plug) for plug in move.plugs],
+            "also": sorted(
+                name_of_plug(hass, plug) for plug in set(switch.plugs_for_sharing) - set(plugs_for_sharing(hass, list(move.plugs)))
+            ),
+        }
+        for move in moved.moves
+    ]
+    connection.send_result(message["id"], {"moves": moves, "still_used_in": moved.still_used_in})
 
 
 # ── The Energy dashboard ──────────────────────────────────────────────────

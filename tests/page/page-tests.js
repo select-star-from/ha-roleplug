@@ -60,6 +60,46 @@ test("adding a switch asks every question and saves the answers", async ({ page 
   expect((await messagesSent(page)).at(-1)).toEqual(MESSAGES["saved: Fountain added"]);
 });
 
+const NIGHT = "moving: Pump off at night uses plug A";
+const NIGHT_SETTINGS = "config/automation/config/night";
+const useItInstead = async (page) => {
+  await openPage(page, "/plugs");
+  await page.getByRole("button", { name: /switch Plug A directly/ }).click();
+  await press(page, "Use Pump instead of Plug A in Pump off at night");
+};
+
+test("the Plugs tab shows what changes if an automation uses the virtual switch", async ({ page }) => {
+  await useItInstead(page);
+  const preview = page.getByRole("region", { name: "Use Pump in Pump off at night" });
+  await expect(preview.getByText("Turn off Plug A becomes Turn off Pump")).toBeVisible();
+  await expect(preview.getByText("Plug A is also used in a trigger.")).toBeVisible();
+  expect((await messagesSent(page)).at(-1)).toEqual(MESSAGES[NIGHT]);
+  await changeState(page, "switch.plug_b", "off"); // redrawn, and still open
+  await expect(preview).toBeVisible();
+  await press(page, "Close");
+  await expect(preview).toHaveCount(0);
+});
+
+test("it says which other plugs would switch along", async ({ page }) => {
+  await openPage(page, "/plugs");
+  await answerNextWith(page, "roleplug/move_automation", NIGHT, ({ moves }) => ({ moves: [{ ...moves[0], also: ["Plug C"] }], still_used_in: [] }));
+  await page.getByRole("button", { name: /switch Plug A directly/ }).click();
+  await press(page, "Use Pump instead of Plug A in Pump off at night");
+  await expect(page.getByText("Pump also switches Plug C, so this automation would too.")).toBeVisible();
+});
+
+test("an automation written by hand, or one that can't be read, says so", async ({ page }) => {
+  await openPage(page, "/plugs");
+  await failNext(page, NIGHT_SETTINGS, { status_code: 404 });
+  await page.getByRole("button", { name: /switch Plug A directly/ }).click();
+  await press(page, "Use Pump instead of Plug A in Pump off at night");
+  await expect(page.getByText(/written by hand in YAML/)).toBeVisible();
+  await press(page, "Close");
+  await failNext(page, NIGHT_SETTINGS);
+  await press(page, "Use Pump instead of Plug A in Pump off at night");
+  await expect(page.getByRole("alert")).toContainText("Couldn't read Pump off at night");
+});
+
 test("how long a plug may be offline can be changed", async ({ page }) => {
   await openPage(page, PUMP_PAGE);
   await expect(page.getByText("Warning after 24 hours")).toBeVisible();

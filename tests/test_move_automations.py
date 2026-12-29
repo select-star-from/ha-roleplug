@@ -1,0 +1,102 @@
+"""Behaviour tests for move_automations.py: pointing an automation at a virtual switch instead of its plug."""
+
+from copy import deepcopy
+
+import pytest
+
+from custom_components.roleplug.move_automations import Move, point_at_switch
+
+PLUG_A, PLUG_B, LAMP = "switch.plug_a", "switch.plug_b", "light.lamp"
+KNOWN_AS = "0123abcd"
+PORCH = "switch.porch"
+PORCH_LIGHT = "light.porch"
+PLUGS = {PLUG_A: KNOWN_AS, PLUG_B: None}
+
+
+def turn(verb: str, entities, domain: str = "switch") -> dict:
+    return {"action": f"{domain}.{verb}", "target": {"entity_id": entities}}
+
+
+def moved_action(action: dict, switch: str = PORCH) -> dict:
+    [result] = point_at_switch({"actions": [action]}, PLUGS, switch).config["actions"]
+    return result
+
+
+def test_the_action_switches_the_virtual_switch_and_the_original_is_untouched():
+    config = {"id": "1", "alias": "Dusk", "triggers": [{"trigger": "sun"}], "actions": [turn("turn_on", PLUG_A)]}
+    before = deepcopy(config)
+    moved = point_at_switch(config, PLUGS, PORCH)
+    assert moved.config == {**before, "actions": [turn("turn_on", PORCH)]}
+    assert (moved.moves, moved.still_used_in) == ([Move("turn_on", (PLUG_A,))], [])
+    assert config == before
+
+
+@pytest.mark.parametrize(
+    ("now", "wanted"),
+    [
+        (turn("turn_off", [PLUG_A]), turn("turn_off", [PORCH])),
+        (turn("toggle", [PLUG_A, PLUG_B, "switch.fan"]), turn("toggle", [PORCH, "switch.fan"])),
+        (turn("turn_on", f"{PLUG_A}, switch.fan"), turn("turn_on", [PORCH, "switch.fan"])),
+        ({"service": "switch.turn_on", "entity_id": PLUG_A}, {"service": "switch.turn_on", "entity_id": PORCH}),
+        ({"service": "switch.turn_on", "data": {"entity_id": PLUG_A}}, {"service": "switch.turn_on", "data": {"entity_id": PORCH}}),
+        ({**turn("turn_on", PLUG_A), "data": {}, "enabled": False}, {**turn("turn_on", PORCH), "data": {}, "enabled": False}),
+    ],
+)
+def test_every_way_to_write_it(now, wanted):
+    assert moved_action(now) == wanted
+
+
+def test_a_virtual_switch_shown_as_a_light_gets_the_right_action():
+    assert moved_action(turn("turn_on", PLUG_A), PORCH_LIGHT) == turn("turn_on", PORCH_LIGHT, "light")
+    assert moved_action(turn("turn_on", [PLUG_A, "switch.fan"]), PORCH_LIGHT) == turn("turn_on", [PORCH_LIGHT, "switch.fan"], "homeassistant")
+    assert moved_action(turn("turn_on", [PLUG_A, LAMP], "homeassistant")) == turn("turn_on", [PORCH, LAMP], "homeassistant")
+
+
+def test_an_action_picked_by_device():
+    by_device = {"device_id": "d1", "domain": "switch", "type": "turn_on", "entity_id": KNOWN_AS, "alias": "Porch on"}
+    assert moved_action(by_device) == {"alias": "Porch on", **turn("turn_on", PORCH)}
+
+
+def test_steps_inside_steps():
+    config = {
+        "sequence": [
+            {"choose": [{"conditions": [], "sequence": [turn("turn_on", PLUG_A)]}], "default": [turn("turn_off", PLUG_A)]},
+            {"if": [], "then": turn("turn_on", PLUG_A), "else": [turn("turn_off", PLUG_A)]},
+            {"repeat": {"count": 2, "sequence": [turn("turn_on", PLUG_A)]}},
+            {"parallel": [{"sequence": [turn("turn_on", PLUG_A)]}, turn("turn_off", PLUG_A)]},
+        ]
+    }
+    moved = point_at_switch(config, PLUGS, PORCH)
+    assert [move.verb for move in moved.moves] == ["turn_on", "turn_off"] * 2 + ["turn_on"] * 2 + ["turn_off"]
+    assert PLUG_A not in str(moved.config)
+
+
+@pytest.mark.parametrize(
+    ("config", "place"),
+    [
+        ({"triggers": [{"trigger": "state", "entity_id": PLUG_A}]}, "trigger"),
+        ({"conditions": [{"condition": "state", "entity_id": PLUG_A, "state": "on"}]}, "condition"),
+        ({"actions": [{"condition": "state", "entity_id": PLUG_A, "state": "on"}]}, "condition"),
+        ({"actions": [{"if": "{{ is_state('switch.plug_a', 'on') }}", "then": []}]}, "condition"),
+        ({"actions": [{"wait_for_trigger": [{"trigger": "state", "entity_id": PLUG_A}]}]}, "trigger"),
+        ({"actions": [{**turn("turn_on", PLUG_A, "light"), "data": {"brightness_pct": 40}}]}, "action"),
+        ({"actions": [{"action": "notify.phone", "data": {"message": "{{ states.switch.plug_a.state }}"}}]}, "action"),
+        ({"actions": [turn("turn_on", "{{ 'switch.plug_a' }}")]}, "action"),
+        ({"use_blueprint": {"path": "motion.yaml", "input": {"lamp": PLUG_A}}}, "blueprint"),
+    ],
+)
+def test_everything_else_stays_and_is_pointed_out(config, place):
+    moved = point_at_switch(config, PLUGS, PORCH)
+    assert (moved.config, moved.moves, moved.still_used_in) == (config, [], [place])
+
+
+def test_another_action_that_would_reach_the_whole_area_stays():
+    """switch.turn_on for an area leaves its lights alone; homeassistant.turn_on wouldn't."""
+    action = {"action": "switch.turn_on", "target": {"entity_id": PLUG_A, "area_id": "porch"}}
+    assert moved_action(action, PORCH_LIGHT) == action
+    assert moved_action(action)["target"]["entity_id"] == PORCH
+
+
+def test_similar_names_and_descriptions_do_not_count():
+    config = {"alias": "switch.plug_a at dusk", "triggers": [{"entity_id": "switch.plug_a_led"}, {"entity_id": "sensor.plug_a"}]}
+    assert point_at_switch(config, PLUGS, PORCH).still_used_in == []
