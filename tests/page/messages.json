@@ -80,7 +80,7 @@
     "settings": {
       "name": "Garden", "area": null, "icon": null, "plugs": [],
       "shows_on_when": "all", "power_sensors": null, "track_running": false, "track_energy": true,
-      "running_above_watts": 20, "running_for_seconds": 5, "stopped_for_seconds": 0, "schedule_switch": false, "in_service_from": null,
+      "running_above_watts": 20, "running_for_seconds": 5, "stopped_for_seconds": 0, "schedule_switch": true, "in_service_from": null,
       "in_service_until": null, "virtual_switches": ["id_of_Pump", "id_of_Pond"]
     }
   },
@@ -89,7 +89,7 @@
     "settings": {
       "name": "Garden", "area": null, "icon": null, "plugs": [],
       "shows_on_when": "any", "power_sensors": null, "track_running": false, "track_energy": true,
-      "running_above_watts": 20, "running_for_seconds": 5, "stopped_for_seconds": 0, "schedule_switch": false, "in_service_from": null,
+      "running_above_watts": 20, "running_for_seconds": 5, "stopped_for_seconds": 0, "schedule_switch": true, "in_service_from": null,
       "in_service_until": null, "virtual_switches": []
     }
   },

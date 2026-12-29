@@ -11,12 +11,6 @@ from datetime import date
 from hypothesis import given, settings
 from hypothesis import strategies as made_up
 
-from custom_components.roleplug.group_pausing import (
-    Schedule,
-    turn_off,
-    turn_on,
-    work_out,
-)
 from custom_components.roleplug.look_inside import look_inside
 from custom_components.roleplug.power_monitoring import (
     EnergyTotal,
@@ -50,7 +44,6 @@ always = settings(max_examples=EXAMPLES, deadline=None)  # no time limit per exa
 switch = made_up.sampled_from(SWITCHES)
 # Which switches are in which, loops included.
 members = made_up.fixed_dictionaries({each: made_up.lists(switch, unique=True) for each in SWITCHES})
-schedules = made_up.fixed_dictionaries({each: made_up.builds(Schedule, on_itself=made_up.booleans()) for each in SWITCHES})
 power = made_up.floats(0, MOST_WATTS).map(str)
 # Letters only: a made-up "-5" would be a real reading, and giving power back does lower the total.
 words = made_up.text("abcdefinxyABCDEFINXY ")
@@ -60,11 +53,6 @@ any_day = made_up.dates(date(LEAP_YEAR, 1, 1), date(LEAP_YEAR, 12, 31)).map(lamb
 
 def tree_of(inside: dict[str, list[str]]):
     return {each: SavedSwitch(each, each, [f"switch.plug_{each}"], inside[each]) for each in inside}
-
-
-def on_now(inside, now) -> set[str]:
-    who = work_out(inside, now)
-    return {each for each in now if who.is_on(each)}
 
 
 # ── Power and energy ──────────────────────────────────────────────────────
@@ -98,25 +86,6 @@ def test_a_switch_is_offered_only_if_assigning_it_makes_no_loop(inside, group, a
     if group not in everything_inside(tree, group):
         after = tree_of({**inside, group: [*inside[group], added]})
         assert would_loop(tree, group, added) == (group in everything_inside(after, group))
-
-
-# ── Pausing groups ────────────────────────────────────────────────────────
-@always
-@given(members, schedules, made_up.lists(made_up.tuples(made_up.booleans(), switch)))
-def test_turning_a_schedule_on_or_off_always_does_that(inside, now, presses):
-    for wanted_on, pressed in presses:
-        (turn_on if wanted_on else turn_off)(inside, now, pressed)
-        assert (pressed in on_now(inside, now)) == wanted_on
-
-
-@always
-@given(members, schedules, switch)
-def test_unpausing_a_group_puts_everything_back(inside, now, group):
-    before = on_now(inside, now)
-    if group in before:
-        turn_off(inside, now, group)
-        turn_on(inside, now, group)
-        assert on_now(inside, now) == before
 
 
 # ── Dates and text ────────────────────────────────────────────────────────

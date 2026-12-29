@@ -16,6 +16,8 @@
  *     Two columns: Controls and Used by on the left; plugs, Power and Setup on the right.
  *     Putting it in service while another switch has a shared plug in service asks
  *     first, then swaps them in one step (the roleplug.put_in_service action).
+ *     In service and Automatic schedule take the virtual switches in this one along: it says who
+ *     first, and shows when only some of them are.
  * READS
  *     "roleplug/switch" (panel_api.py) when the page opens; live states from Home Assistant.
  * WRITES
@@ -37,6 +39,14 @@ function areOrIs(names) {
   return names.length > ONE_NAME ? "are" : "is";
 }
 
+function namesOf(switches) {
+  return switches.map((each) => each.name);
+}
+
+function ofSwitches(count) {
+  return `of ${count} virtual ${count === ONE_NAME ? "switch" : "switches"}`;
+}
+
 // A labelled figure: Power now 312 W, Goes out of service Jan 7.
 function tile(label, value) {
   return make("div", { className: "tile" }, [make("small", { text: label }), make("b", { text: value })]);
@@ -44,8 +54,6 @@ function tile(label, value) {
 
 const SWITCH_DETAILS = "roleplug/switch";
 const UPDATE_SWITCH = "roleplug/update_switch";
-const PAUSE_QUESTION = "roleplug/pause_question";
-const PAUSE = "roleplug/pause";
 const DELETE_SWITCH = "roleplug/delete_switch";
 const LIST_PAGE = "/roleplug";
 const SWITCH_PAGE = "/roleplug/switch/";
@@ -57,6 +65,8 @@ const ONE_NAME = 1;
 const BACK_ICON = "mdi:arrow-left";
 const OPEN_ICON = "mdi:open-in-new";
 const REMOVE_ICON = "mdi:close";
+const ABOUT_SERVICE = "in service";
+const ABOUT_SCHEDULE = "schedule";
 const IN_SERVICE_HELP = "inService";
 const SCHEDULE_HELP = "schedule";
 const TEXT = {
@@ -71,9 +81,8 @@ export class SwitchPage {
     this.details = null;
     this.texts = {};
     this.problem = "";
-    this.confirmingSwap = false;
+    this.asking = null; // { about: "in service" or "schedule", on }: the open question, when others go along
     this.confirmingDelete = false;
-    this.pausing = null; // the question before pausing a group, while it's open
     this.helpOpen = null;
     this.editor = null;
     this.watched = [];
@@ -121,7 +130,9 @@ export class SwitchPage {
     const d = this.details;
     this.watched = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities), ...d.plugs.map((plug) => plug.entity_id),
       ...d.virtual_switches.flatMap((inside) => [inside.entity_id, inside.in_service_entity_id]),
-      ...d.plugs.flatMap((plug) => plug.shared_with.map((other) => other.in_service_entity_id))].filter(Boolean);
+      ...d.switches_inside.flatMap((inside) => [inside.in_service_entity_id, inside.schedule_entity_id]),
+      ...[...d.plugs, ...d.switches_inside].flatMap((each) => each.shared_with.flatMap((other) =>
+        [other, ...other.inside].map((one) => one.in_service_entity_id)))].filter(Boolean);
     keepFocus(this.element, () => this.element.replaceChildren(...[
       this.backLink(),
       this.heading(),
@@ -248,85 +259,141 @@ export class SwitchPage {
     const lines = [
       this.line("On / off", why || this.partlyOn(), this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) }), { extra: this.partlyOn() ? this.theRest() : null }),
       this.line("In service", null,
-        this.slider(inService, "In service", () => (inService ? this.takeOutOfService() : this.askToPutInService())),
-        { help: IN_SERVICE_HELP }),
-      this.confirmingSwap ? this.swapQuestion() : null,
+        this.slider(inService, "In service", () => this.askAboutService(!inService)),
+        { help: IN_SERVICE_HELP, extra: this.partlyInService() }),
+      this.isAsking(ABOUT_SERVICE, inService) ? this.serviceQuestion() : null,
       this.serviceDates(),
     ].filter(Boolean);
     const schedule = d.entities.automatic_schedule;
     if (schedule) {
       const scheduleOn = this.state(schedule) === STATE_ON;
       lines.push(this.line("Automatic schedule", null,
-        this.slider(scheduleOn, "Automatic schedule", () => (scheduleOn ? this.askToPause() : this.turn(schedule, true, this.scheduleName()))),
-        { help: SCHEDULE_HELP, extra: make("div", {}, [...this.whyScheduleIsSo(schedule, scheduleOn), this.checkedBy()]) }));
-      if (this.pausing && scheduleOn) lines.push(this.pauseQuestion());
+        this.slider(scheduleOn, "Automatic schedule", () => this.askAboutSchedule(!scheduleOn)),
+        { help: SCHEDULE_HELP, extra: make("div", {}, [this.partlyScheduled(), this.checkedBy()]) }));
+      if (this.isAsking(ABOUT_SCHEDULE, scheduleOn)) lines.push(this.scheduleQuestion());
     }
     return this.section("Controls", lines);
   }
 
-  // Paused by a group, running although its group is paused, or a group whose switches carry on.
-  whyScheduleIsSo(schedule, isOn) {
-    const found = this.hass.states[schedule];
-    const { paused_by: pausedBy = [], running_although_paused: although = [], running_on_their_own: onTheirOwn = [],
-      pauses_its_switches: pausesThem = true } = (found && found.attributes) || {};
-    const lines = [];
-    if (pausedBy.length) lines.push(`Paused by ${listNames(pausedBy)}. Turn it on to run ${this.details.name} on its own.`);
-    if (although.length) lines.push(`On, although ${listNames(although)} ${areOrIs(although)} paused.`);
-    if (onTheirOwn.length) lines.push(`${listNames(onTheirOwn)} ${areOrIs(onTheirOwn)} running on ${onTheirOwn.length > ONE_NAME ? "their" : "its"} own.`);
-    if (!isOn && !pausesThem && this.details.virtual_switches.length) lines.push(`Only ${this.details.name} is paused, not its assigned switches.`);
-    return lines.map((text) => make("small", { text }));
+  // ── Switches that go along ─────────────────────────────────────────────
+  // A question is open until it's answered, or what it asks has happened some other way.
+  isAsking(about, isOnNow) {
+    return Boolean(this.asking) && this.asking.about === about && this.asking.on !== isOnNow;
   }
 
-  // Only a group with switches that would pause too needs a question.
-  async askToPause() {
-    const schedule = this.details.entities.automatic_schedule;
-    this.problem = "";
-    try {
-      this.pausing = await this.hass.callWS({ type: PAUSE_QUESTION, switch_id: this.switchId });
-    } catch (error) {
-      this.problem = whatFailed(`Couldn't turn off ${this.scheduleName()}`, error);
-      return this.draw();
-    }
-    if (this.pausing.would_pause.length + this.pausing.on_their_own.length === 0) {
-      this.pausing = null;
-      return this.turn(schedule, false, this.scheduleName());
-    }
-    this.draw();
-  }
-
-  scheduleName() {
-    return `${this.details.name}'s Automatic schedule`;
-  }
-
-  pauseQuestion() {
-    const q = this.pausing;
-    const { name } = this.details;
-    const tick = (label, key, disabled = false) => make("label", { className: "field" }, [
-      make("input", { attributes: { type: "checkbox", checked: q[key], disabled },
-        on: { change: (event) => { q[key] = event.target.checked; this.draw(); } } }),
-      document.createTextNode(` ${label}`),
-    ]);
-    const own = q.on_their_own;
+  // One question, in place: Cancel, or do what the button says.
+  question(sentences, action, onYes) {
     return make("div", { className: "explain" }, [
-      make("p", {}, [make("b", { text: `Pause ${name}?` })]),
-      tick(q.would_pause.length ? `Pause ${listNames(q.would_pause)} too` : "Pause its assigned switches too", "pause_switches"),
-      own.length ? tick(`Also ${listNames(own)}, which ${own.length > ONE_NAME ? "were running on their" : "was running on its"} own`, "pause_exceptions", !q.pause_switches) : null,
-      q.cannot_pause.length ? make("p", { text: `${listNames(q.cannot_pause)} ${q.cannot_pause.length > ONE_NAME ? "have" : "has"} no Automatic schedule, so ${q.cannot_pause.length > ONE_NAME ? "they" : "it"} can't be paused.` }) : null,
-      make("p", { text: `Your answer is saved. It's also used when an automation, a dashboard or your voice pauses ${name}.` }),
+      ...sentences.filter(Boolean).map((text) => make("p", { text })),
       make("div", { className: "buttons tight" }, [
-        make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.pausing = null; this.draw(); } } }),
+        make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.asking = null; this.draw(); } } }),
         make("span", { className: "space" }),
-        make("button", { className: "main", text: `Pause ${name}`, attributes: { type: "button" }, on: { click: () => this.pause() } }),
+        make("button", { className: "main", text: action, attributes: { type: "button" }, on: { click: () => { this.asking = null; onYes(); } } }),
       ]),
     ]);
   }
 
-  async pause() {
-    const q = this.pausing;
-    this.pausing = null;
-    // An answer that wasn't asked for isn't sent, so the one saved before stays.
-    const exceptions = q.on_their_own.length && q.pause_switches ? { pause_exceptions: q.pause_exceptions } : {};
-    await this.run(`Couldn't pause ${this.details.name}`, () => this.hass.callWS({ type: PAUSE, switch_id: this.switchId, pause_switches: q.pause_switches, ...exceptions }));
+  // How many of the switches in it aren't the way it is itself, and a button for just those.
+  partly(text, action, onClick) {
+    return make("div", {}, [
+      make("small", { text }),
+      action ? make("div", { className: "rest" }, [
+        make("button", { className: "plain", text: action, attributes: { type: "button" }, on: { click: onClick } }),
+      ]) : null,
+    ].filter(Boolean));
+  }
+
+  // The switches in it that go along when it goes in service, and those that can't: another switch
+  // has one of their plugs in service. Those stepping aside for this one aren't in the way any more.
+  whoGoesIn() {
+    const steppingAside = new Set(this.switchesInTheWay().flatMap((other) => [other, ...other.inside]).map((each) => each.id));
+    const out = this.details.switches_inside.filter((inside) => isOutOfService(inside, this.hass.states));
+    const inTheWayOf = (inside) => inside.shared_with.filter((other) => !steppingAside.has(other.id) && this.state(other.in_service_entity_id) === STATE_ON);
+    return {
+      going: out.filter((inside) => !inTheWayOf(inside).length),
+      staying: out.filter((inside) => inTheWayOf(inside).length).map((inside) => ({ name: inside.name, because: namesOf(inTheWayOf(inside)) })),
+    };
+  }
+
+  staysOut({ name, because }) {
+    return `${name} stays out of service: ${listNames(because)} ${areOrIs(because)} in service on one of its plugs.`;
+  }
+
+  partlyInService() {
+    const { name, switches_inside: inside, in_service_entity_id: entityId } = this.details;
+    const inService = inside.filter((each) => !isOutOfService(each, this.hass.states));
+    if (inService.length === (this.inService() ? inside.length : 0)) return null;
+    const text = `Partly in service: ${inService.length} ${ofSwitches(inside.length)}`;
+    if (!this.inService()) return this.partly(text, "Take the rest out of service", () => this.takeOutOfService(`the rest of ${name}`));
+    const { going, staying } = this.whoGoesIn();
+    return make("div", {}, [
+      this.partly(text, going.length ? "Put the rest in service" : null,
+        () => this.run(`Couldn't put the rest of ${name} in service`, () => this.hass.callService("switch", "turn_on", { entity_id: entityId }))),
+      ...staying.map((each) => make("small", { text: this.staysOut(each) })),
+    ]);
+  }
+
+  askAboutService(on) {
+    const others = on ? [...this.switchesInTheWay(), ...this.whoGoesIn().going]
+      : this.details.switches_inside.filter((inside) => !isOutOfService(inside, this.hass.states));
+    if (!others.length) return on ? this.putInService() : this.takeOutOfService();
+    this.asking = { about: ABOUT_SERVICE, on };
+    this.draw();
+  }
+
+  serviceQuestion() {
+    const { name, switches_inside: inside } = this.details;
+    const inServiceNow = (switches) => namesOf(switches.filter((each) => !isOutOfService(each, this.hass.states)));
+    if (!this.asking.on) {
+      const going = inServiceNow(inside);
+      return this.question([going.length ? `This also takes ${listNames(going)} out of service.` : null],
+        `Take ${name} out of service`, () => this.takeOutOfService());
+    }
+    const inTheWay = this.switchesInTheWay();
+    const steppingAside = namesOf(inTheWay);
+    const withThem = inServiceNow(inTheWay.flatMap((other) => other.inside)).filter((each) => each !== name && !steppingAside.includes(each));
+    const { going, staying } = this.whoGoesIn();
+    return this.question([
+      steppingAside.length ? `${listNames(steppingAside)} ${areOrIs(steppingAside)} in service on a plug ${name} shares. Only one can be in service at a time.` : null,
+      withThem.length ? `This also takes ${listNames(withThem)} out of service.` : null,
+      going.length ? `This also puts ${listNames(namesOf(going))} in service.` : null,
+      ...staying.map((each) => this.staysOut(each)),
+    ], steppingAside.length ? `Take ${listNames(steppingAside)} out and put ${name} in service` : `Put ${name} in service`, () => this.putInService());
+  }
+
+  // The switches in it with an Automatic schedule that isn't what's asked for yet.
+  schedulesToTurn(on) {
+    return this.details.switches_inside.filter((inside) => inside.schedule_entity_id && (this.state(inside.schedule_entity_id) === STATE_ON) !== on);
+  }
+
+  partlyScheduled() {
+    const { name, entities: { automatic_schedule: schedule }, switches_inside: inside } = this.details;
+    const isOn = this.state(schedule) === STATE_ON;
+    if (!this.schedulesToTurn(isOn).length) return null;
+    const all = inside.filter((each) => each.schedule_entity_id).length;
+    return this.partly(`Partly on: ${all - this.schedulesToTurn(true).length} ${ofSwitches(all)}`,
+      isOn ? "Turn the rest on" : "Turn the rest off", () => this.turn(schedule, isOn, `the rest of ${name}'s Automatic schedules`));
+  }
+
+  askAboutSchedule(on) {
+    if (!this.schedulesToTurn(on).length) return this.turnSchedule(on);
+    this.asking = { about: ABOUT_SCHEDULE, on };
+    this.draw();
+  }
+
+  scheduleQuestion() {
+    const { on } = this.asking;
+    const { name, switches_inside: inside } = this.details;
+    const going = namesOf(this.schedulesToTurn(on));
+    const without = namesOf(inside.filter((each) => !each.schedule_entity_id));
+    return this.question([
+      going.length ? `This also turns ${on ? "on" : "off"} the Automatic schedule of ${listNames(going)}.` : null,
+      !on && without.length ? `${listNames(without)} ${without.length > ONE_NAME ? "have" : "has"} no Automatic schedule, so ${without.length > ONE_NAME ? "they" : "it"} can't be paused.` : null,
+    ], `${on ? "Unpause" : "Pause"} ${name}`, () => this.turnSchedule(on));
+  }
+
+  turnSchedule(on) {
+    return this.turn(this.details.entities.automatic_schedule, on, `${this.details.name}'s Automatic schedule`);
   }
 
   // In service by date, when set: the heading on one line, then First day and Last day side by
@@ -368,31 +435,12 @@ export class SwitchPage {
     return [...seen.values()];
   }
 
-  askToPutInService() {
-    if (this.switchesInTheWay().length === 0) return this.putInService();
-    this.confirmingSwap = true;
-    this.draw();
-  }
-
-  swapQuestion() {
-    const names = this.switchesInTheWay().map((other) => other.name).join(" and ");
-    return make("div", { className: "explain swap" }, [
-      make("p", { text: `${names} is in service on a plug ${this.details.name} shares. Only one can be in service at a time.` }),
-      make("div", { className: "buttons tight" }, [
-        make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingSwap = false; this.draw(); } } }),
-        make("span", { className: "space" }),
-        make("button", { className: "main", text: `Take ${names} out and put ${this.details.name} in service`, attributes: { type: "button" }, on: { click: () => this.putInService() } }),
-      ]),
-    ]);
-  }
-
   async putInService() {
-    this.confirmingSwap = false;
     await this.run(`Couldn't put ${this.details.name} in service`, () => this.hass.callService("roleplug", "put_in_service", { entity_id: this.details.in_service_entity_id }));
   }
 
-  async takeOutOfService() {
-    await this.run(`Couldn't take ${this.details.name} out of service`,
+  async takeOutOfService(name = this.details.name) {
+    await this.run(`Couldn't take ${name} out of service`,
       () => this.hass.callService("switch", "turn_off", { entity_id: this.details.in_service_entity_id }));
   }
 
@@ -457,7 +505,7 @@ export class SwitchPage {
       ]);
     });
     const hint = rows.length
-      ? `Turned on and off with ${d.name}. Taking ${d.name} out of service leaves them in service.`
+      ? `These follow ${d.name}. Each can still be changed on its own.`
       : `None. Choose any that should turn on and off with ${d.name}.`;
     return this.section("Assigned virtual switches", [
       make("p", { className: "hint", text: hint }),
