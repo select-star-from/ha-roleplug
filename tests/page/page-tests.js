@@ -259,6 +259,14 @@ test("a plug that can't be removed says why in words, not in code", async ({ pag
   await expect(page.getByRole("alert")).toContainText("Couldn't remove Plug A from Pump: Pond is in service on one of these plugs");
 });
 
+test("virtual switches are in name order, with those out of service last", async ({ page }) => {
+  const names = page.locator(".row-item .name b");
+  await openPage(page, "");
+  await expect(names).toHaveText(["Garden", "Pond", "Pump"]);
+  await openPage(page, "", { changed: { "switch.pond_in_service": "off" } });
+  await expect(names).toHaveText(["Garden", "Pump", "Pond"]);
+});
+
 for (const [view, open] of Object.entries(EVERY_VIEW)) {
   test(`nothing is cut off or scrolls sideways on a phone: ${view}`, async ({ page }) => {
     await page.setViewportSize(PHONE);
@@ -285,6 +293,6 @@ for (const theme of THEMES) {
     expect.soft(await contrastOf(page.getByRole("button", { name: "Delete Pump" })), "Delete").toBeGreaterThanOrEqual(READABLE);
 
     await openPage(page, "/plugs", { theme, changed: { "switch.plug_a": "unavailable" } });
-    expect.soft(await contrastOf(page.getByText("· Unavailable")), "Unavailable").toBeGreaterThanOrEqual(READABLE);
+    expect.soft(await contrastOf(page.getByText("Unavailable", { exact: true })), "Unavailable").toBeGreaterThanOrEqual(READABLE);
   });
 }

@@ -26,7 +26,10 @@
 
 import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
-import { NODE_RED_NOTE, goTo, iconLink, iconOnly, infoButton, keepFocus, listNames, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import {
+  NODE_RED_NOTE, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, make, makeIcon,
+  problemBox, whatFailed,
+} from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
@@ -142,7 +145,7 @@ export class SwitchPage {
     const icon = make("ha-icon");
     icon.icon = iconOf(d.icon, d.show_as);
     const now = this.state(d.entity_id);
-    const [chipClass, chipText] = !this.inService() ? ["packed", "Out of service"]
+    const [chipClass, chipText] = !this.inService() ? ["off", "Out of service"]
       : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Unavailable"];
     return make("div", { className: "switch-heading" }, [
       icon,
@@ -417,8 +420,8 @@ export class SwitchPage {
     const rows = d.plugs.map((plug) => {
       const now = this.state(plug.entity_id);
       const [chipClass, chipText] = now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Offline"];
-      const shared = plug.shared_with.map((other) =>
-        `${other.name} (${this.state(other.in_service_entity_id) === STATE_ON ? "in service" : "out of service"})`);
+      const shared = inServiceFirst(plug.shared_with, this.hass.states).map((other) =>
+        `${other.name} (${isOutOfService(other, this.hass.states) ? "out of service" : "in service"})`);
       const plugName = this.name(plug.entity_id);
       const sameName = names.filter((name) => name === plugName).length > ONE_NAME;
       return make("div", { className: "line item" }, [
@@ -443,9 +446,9 @@ export class SwitchPage {
   // ── Assigned virtual switches, and the ones it's assigned to ───────────
   assignedSwitches() {
     const d = this.details;
-    const rows = d.virtual_switches.map((inside) => {
+    const rows = inServiceFirst(d.virtual_switches, this.hass.states).map((inside) => {
       const now = this.state(inside.entity_id);
-      const [chipClass, chipText] = this.state(inside.in_service_entity_id) === STATE_OFF ? ["packed", "Out of service"]
+      const [chipClass, chipText] = isOutOfService(inside, this.hass.states) ? ["off", "Out of service"]
         : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Unavailable"];
       return make("div", { className: "line item" }, [
         make("div", { className: "what" }, [make("b", {}, [document.createTextNode(inside.name), iconLink(OPEN_ICON, `Open ${inside.name}`, SWITCH_PAGE + inside.id)])]),

@@ -23,9 +23,9 @@ Inside a group use 8px, inside a card 16px, between cards 16px, and between page
 Use theme variables only, so light, dark and custom themes all work.
 
 - **Primary:** the main action, links, the current tab, and On.
-- **Warning:** out of service, or needs attention.
+- **Warning:** needs attention.
 - **Error:** unavailable, failed, or Delete.
-- **Gray:** Off and secondary text.
+- **Gray:** Off, out of service (put away on purpose, so not a warning), and secondary text.
 
 Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1). Home Assistant's red is too faint for text: use `--roleplug-error-text` instead, and `--roleplug-error-filled` behind white text.
 
@@ -35,6 +35,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 
 - **Home Assistant elements:** use only `ha-icon`, `ha-state-icon` and `ha-menu-button` freely. Others may not be loaded on a custom page, so check first and provide a fallback, as the icon picker does.
 - **Buttons:** one filled button per view or open question. All others are plain text buttons.
+- **Out of service:** in any list that shows which virtual switches are out of service, they go last. Each part is in name order.
 - **Rows:** 56px minimum; 48px for the plugs and switches listed in a card. If a row opens something, the whole row is the target.
 - **Links in a list with other controls:** plain name, then `iconLink()`, so the card isn't all blue. Entity IDs only where two names are the same.
 - **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.

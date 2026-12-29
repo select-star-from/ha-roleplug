@@ -6,6 +6,8 @@
  *         so a switch called "<b>Pump</b>" shows exactly that.
  *     iconOnly(), iconLink(), infoButton(): the round icon buttons.
  *     keepFocus(): redraws without losing a keyboard user's place.
+ *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
+ *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
  *     listNames(): "Tree, Porch Lights and Garden".
  *     goTo(): moves to another Home Assistant page without reloading.
  *     STYLE: the look, from Home Assistant's own sizes and theme colours. The rules are in DESIGN.md.
@@ -34,6 +36,22 @@ export function listNames(names) {
 export function goTo(path) {
   history.pushState(null, "", path);
   window.dispatchEvent(new CustomEvent("location-changed"));
+}
+
+const NAME_ORDER = new Intl.Collator(undefined, { numeric: true, sensitivity: "accent" });
+
+export function byName(first, second) {
+  return NAME_ORDER.compare(first, second);
+}
+
+export function isOutOfService(virtualSwitch, states) {
+  return states[virtualSwitch.in_service_entity_id]?.state === "off";
+}
+
+// Each part by name.
+export function inServiceFirst(switches, states) {
+  return [...switches].sort((first, second) =>
+    isOutOfService(first, states) - isOutOfService(second, states) || byName(first.name, second.name));
 }
 
 const ONE_NAME = 1;
@@ -114,12 +132,14 @@ export const STYLE = `
           --roleplug-row: var(--ha-space-14);            /* shortest row: 56px */
           --roleplug-item: var(--ha-space-12);           /* a plug or switch in a card, one line: 48px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
+          --roleplug-chip: 100px;                        /* narrowest status chip, so they line up */
           --roleplug-pill: var(--ha-space-8);            /* filters and warnings: 32px, pressable to 40px */
           --roleplug-pill-reach: calc((var(--roleplug-pill) - var(--roleplug-target)) / 2);
           --roleplug-toggle-width: var(--ha-space-12); --roleplug-toggle-height: var(--ha-space-7);
           --roleplug-toggle-edge: 3px;                   /* between the knob and the toggle's edge */
           --roleplug-toggle-knob: calc(var(--roleplug-toggle-height) - 2 * var(--roleplug-toggle-edge));
           --roleplug-toggle-reach: calc((var(--roleplug-toggle-height) - var(--roleplug-target)) / 2);
+          --roleplug-protocol: 84px;                     /* room for a protocol, so what follows lines up */
           --roleplug-line: var(--ha-border-width-sm) solid var(--divider-color);
           --roleplug-primary-tint: rgba(var(--rgb-primary-color), 0.15);
           /* Hover, as Material's state layer: the button's own color, faint. */
@@ -195,18 +215,23 @@ export const STYLE = `
             overflow-wrap: anywhere; }
   .detail { flex: 0 1 280px; color: var(--secondary-text-color); }
   .chip { padding: var(--ha-space-1) var(--ha-space-3); border-radius: var(--ha-border-radius-pill); font-size: var(--ha-font-size-s);
-          font-weight: var(--ha-font-weight-medium); white-space: nowrap; min-width: 100px; box-sizing: border-box; text-align: center;
+          font-weight: var(--ha-font-weight-medium); white-space: nowrap; min-width: var(--roleplug-chip); box-sizing: border-box; text-align: center;
           color: var(--primary-text-color); }
   .chip.on { background: var(--roleplug-primary-tint); }
   .chip.off { background: var(--secondary-background-color); color: var(--secondary-text-color); }
   .chip.trouble { background: var(--roleplug-error-tint); }
-  .chip.packed { background: var(--roleplug-warning-tint); }
+  .list-heading { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: var(--ha-space-6) 0 var(--ha-space-2); }
+  .list-heading:first-child { margin-top: 0; }
+  .out-of-service > .row ha-icon, .out-of-service > .row .name b { color: var(--secondary-text-color); }
+  .out-of-service > .row .name b { font-weight: var(--ha-font-weight-normal); }
+  .out-of-service > .row .detail { margin-right: calc(var(--roleplug-chip) + var(--ha-space-4)); } /* where the status would be */
   @container (max-width: 600px) {
+    .out-of-service > .row .detail { margin-right: 0; }
     /* Status stays at the end of the first line; the details go under the name. */
     button.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
     button.row .detail { grid-area: 2 / 2 / auto / -1; }
   }
-  .empty, .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }
+  .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }
 
   /* The guided Add */
   .question { max-width: var(--ha-content-width-narrow); margin: 0 auto; padding: var(--ha-space-6); box-sizing: border-box; }
@@ -310,21 +335,24 @@ export const STYLE = `
   .cell-with-icon { display: flex; align-items: center; gap: var(--ha-space-4); min-width: 0; }
   .cell-with-icon ha-state-icon { color: var(--state-icon-color); flex: 0 0 auto; }
   .two-lines { display: flex; flex-direction: column; min-width: 0; }
-  .primary { display: flex; align-items: center; gap: var(--ha-space-2); color: var(--primary-text-color); }
+  .primary { display: flex; align-items: baseline; gap: var(--ha-space-2); color: var(--primary-text-color); }
   .secondary { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); overflow-wrap: anywhere; }
-  .secondary .needed { color: var(--roleplug-error-text); }
+  .secondary.needed { color: var(--roleplug-error-text); }
+  .features { display: grid; grid-template-columns: minmax(var(--roleplug-protocol), auto) auto; justify-content: start; }
+  .feature { display: inline-flex; align-items: center; gap: var(--ha-space-1); min-height: var(--ha-space-5); margin-right: var(--ha-space-3); }
+  .feature ha-icon { --mdc-icon-size: var(--ha-space-4); color: inherit; }
   .stack { display: flex; flex-direction: column; }
   .switch-link { display: flex; align-items: center; gap: var(--ha-space-2); color: var(--primary-text-color); text-decoration: none;
                  min-height: var(--roleplug-target); }
   .switch-link ha-icon, .use-link ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
   .switch-link:hover b { text-decoration: underline; }
-  .switch-link b { display: block; font-weight: inherit; }
-  .switch-link.out-of-service ha-icon { color: var(--secondary-text-color); }
+  .switch-link b { font-weight: inherit; }
+  .switch-link > span { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ha-space-2); }
+  .switch-link.out-of-service b, .switch-link.out-of-service ha-icon { color: var(--secondary-text-color); }
   button.warn-pill { display: inline-flex; align-items: center; gap: var(--ha-space-2); border: 0; text-align: left;
                      background: var(--roleplug-warning-tint); }
   button.warn-pill ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
   .c-toggle { display: flex; align-items: center; gap: var(--ha-space-2); }
-  .narrow-label { display: none; }
   .plug-block { background: var(--secondary-background-color); border-top: var(--roleplug-line); }
   .plug-block .plug-row { border-top: 0; }
   .direct-uses { padding: 0 var(--ha-space-4) var(--ha-space-3) var(--ha-space-14); }
@@ -343,7 +371,10 @@ export const STYLE = `
     .plug-row .c-assigned { grid-area: assigned; padding-left: var(--ha-space-10); }
     .plug-row .c-direct { grid-area: direct; padding-left: var(--ha-space-10); }
     .plug-row .empty-cell { display: none; }
-    .narrow-label { display: inline; }
+    /* Icons only; the names stay for screen readers. */
+    .features { grid-template-columns: minmax(var(--ha-space-8), auto) auto; }
+    .feature ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
+    .feature ha-icon + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* Only the help for Assignable stays of the headings. */
     .plug-row.headings > [aria-hidden] { display: none; }
     .plug-row.headings { grid-template-areas: "plug toggle"; }

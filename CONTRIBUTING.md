@@ -90,7 +90,9 @@ custom_components/roleplug/
   panel_api.py               what the page asks for: the list, one switch, the Add choices, the texts,
                              the Plugs tab; adds or changes a switch; sets whether a plug is assignable
   plug_choices.py            which entities count as plugs, and which are assignable (saved in .storage)
-  plug_overview.py           the Plugs tab: each plug's switches, device, and who switches it directly
+  plug_overview.py           the Plugs tab: each plug's switches, what kind of plug it is, and who switches it directly
+  plug_details.py            a plug's maker, model, protocol, and whether it measures power
+  plug_protocol.py           Z-Wave, Zigbee, Wi-Fi...: worked out from its integration and IDs      (pure)
   plug_power_sensors.py      finds the power sensor on a plug's own device
   switch_usage.py            the automations and scripts that use an entity
   node_red.py                whether Node-RED is set up (its flows can't be seen)
@@ -172,6 +174,8 @@ tests/
   test_diagnostics.py        the diagnostics file to attach to a bug report
   test_plugs_offline_log.py  what the log says when every plug is offline, and when one is back
   test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
+  test_plug_details.py       a plug's maker, model, protocol and power monitoring
+  test_plug_protocol.py                                      logic, no Home Assistant needed
   test_plug_power_sensors.py finding a plug's own power sensor
   test_switch_usage.py       automations and scripts that use a switch; noticing Node-RED
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
@@ -186,7 +190,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in a few seconds:
 
 ```
-pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_code_rules.py tests/test_fuzz_logic.py
+pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_group_pausing.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_code_rules.py tests/test_fuzz_logic.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):

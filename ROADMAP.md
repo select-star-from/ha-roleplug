@@ -157,6 +157,10 @@ one did, so "why is this off?" stays answerable.
     virtual switch, such as by an old Node-RED flow, which In service can't stop. It needs no power
     monitoring, but has to tell a flow from someone pressing the plug's own button.
   - **Revisit** after using RolePlug for a season: In service and dates may already be enough.
+- **Out of service as a heading on the Plugs tab** (to discuss). Each role that's out of service has
+  the words beside its name. When a plug has two or more, one small heading above them could say it
+  once, sitting close to the roles below it. With only one, the words stay beside the name.
+  Decide after using the Plugs tab for a while.
 - **Dashboard card:** one card per virtual switch, with its state, In service and Automatic
   schedule.
 - **"Tell me when it's finished":** a blueprint built on the Running sensor, for washing

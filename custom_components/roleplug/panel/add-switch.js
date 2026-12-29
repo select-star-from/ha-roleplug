@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { byName, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
 import {
   DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, asksRunning, chosenDates, chosenSensors,
@@ -179,6 +179,7 @@ export class GuidedAdd {
       this.element.replaceChildren(problemBox(whatFailed("Couldn't load your plugs", error)));
       return;
     }
+    this.choices.plugs.sort((first, second) => byName(first.name, second.name));
     if (this.editing) {
       // Its own name isn't taken.
       const own = this.editing.details.name.trim().toLowerCase();
@@ -456,7 +457,7 @@ export class GuidedAdd {
       const repeat = other.repeats_plug;
       return repeat ? `${repeat.plug} is already in ${repeat.already_in || this.name}` : "";
     };
-    const rows = this.fit.virtual_switches.map((other) => make("label", { className: whyNot(other) ? "blocked" : "" }, [
+    const rows = [...this.fit.virtual_switches].sort((first, second) => byName(first.name, second.name)).map((other) => make("label", { className: whyNot(other) ? "blocked" : "" }, [
       make("input", {
         attributes: { type: "checkbox", checked: a.virtualSwitches.includes(other.id), disabled: Boolean(whyNot(other)) },
         on: { change: (event) => {
@@ -495,12 +496,12 @@ export class GuidedAdd {
   ask_pickSensor() {
     const a = this.answers;
     // Two groups, so it's plain which sensors belong to this switch's plugs and which measure something else.
-    const byName = (first, second) => this.friendlyName(first).localeCompare(this.friendlyName(second));
-    const plugsOwn = [...this.foundSensors].sort(byName);
+    const byFriendlyName = (first, second) => byName(this.friendlyName(first), this.friendlyName(second));
+    const plugsOwn = [...this.foundSensors].sort(byFriendlyName);
     const elsewhere = Object.keys(this.hass.states)
       .filter((entityId) => (this.hass.states[entityId].attributes.device_class === POWER_DEVICE_CLASS || a.powerSensors.includes(entityId))
         && !this.foundSensors.includes(entityId))
-      .sort(byName);
+      .sort(byFriendlyName);
     const list = make("div", { className: "plug-list" });
     const drawSensors = (filter) => {
       const words = filter.trim().toLowerCase();
