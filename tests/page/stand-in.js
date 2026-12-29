@@ -81,7 +81,8 @@ function startHomeAssistant({ answers, states, failing, connectionLost, narrowBe
 
 /* address  after /roleplug: "", "/plugs", "/add" or "/switch/<id>"
  * failing  every message of this type fails, as when the connection drops
- * changed  states other than the recorded ones: {"switch.plug_a": "unavailable"} */
+ * changed  states other than the recorded ones: {"switch.plug_a": "unavailable"}, or with attributes:
+ *          {"switch.plug_a": { state: "on", attributes: {...} }} */
 export async function openPage(page, address, { theme = "light", failing = null, changed = {} } = {}) {
   page.wentWrong = [];
   page.on("pageerror", (error) => page.wentWrong.push(error.message));
@@ -96,7 +97,7 @@ export async function openPage(page, address, { theme = "light", failing = null,
     }
     return route.fulfill({ status: 404 });
   });
-  const now = Object.fromEntries(Object.entries(changed).map(([entityId, state]) => [entityId, { ...states[entityId], state }]));
+  const now = Object.fromEntries(Object.entries(changed).map(([entityId, state]) => [entityId, { ...states[entityId], ...(typeof state === "string" ? { state } : state) }]));
   await page.goto(HOME_ASSISTANT + PAGE_ADDRESS + address);
   await page.addScriptTag({ type: "module", url: `${PAGE_FILES}roleplug-panel.js` });
   await page.evaluate(startHomeAssistant, { answers, states: { ...states, ...now }, failing, connectionLost: CONNECTION_LOST, narrowBelow: NARROW_BELOW, pageAddress: PAGE_ADDRESS });
