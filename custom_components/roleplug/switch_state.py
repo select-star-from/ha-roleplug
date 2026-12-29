@@ -39,6 +39,11 @@ def plugs_that_can_be_switched(plug_states: dict[str, str | None]) -> list[str]:
     return [plug for plug, state in plug_states.items() if plug_is_online(state)]
 
 
+def every_plug_is_offline(plug_states: dict[str, str | None]) -> bool:
+    """False with no plugs at all: then there's nothing to be offline."""
+    return bool(plug_states) and not plugs_that_can_be_switched(plug_states)
+
+
 def work_out_switch_state(
     plug_states: dict[str, str | None],
     shows_on_when: str,

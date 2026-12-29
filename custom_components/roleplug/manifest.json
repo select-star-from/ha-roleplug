@@ -3,7 +3,6 @@
   "name": "RolePlug",
   "after_dependencies": [
     "automation",
-    "frontend",
     "hassio",
     "panel_custom",
     "script"
@@ -17,6 +16,7 @@
   ],
   "config_flow": true,
   "dependencies": [
+    "frontend",
     "http",
     "websocket_api"
   ],

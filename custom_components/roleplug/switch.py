@@ -16,17 +16,20 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import RolePlugEntry
-from .device import TheSwitchItself, VirtualSwitchEntity, add_entities_for_each_switch
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
     IN_SERVICE,
     THE_SWITCH,
     entities_this_switch_needs,
 )
+from .entity import TheSwitchItself, VirtualSwitchEntity, add_entities_for_each_switch
 from .other_virtual_switches import running_switches
 from .saved_schedules import saved_schedules
 from .switch_state import SwitchState
 from .virtual_switch import VirtualSwitch
+
+PARALLEL_UPDATES = 0
+"""No limit: with one, a switch inside another could end up waiting for itself."""
 
 THIS_PLATFORM = "switch"
 PAUSED_BY = "paused_by"
