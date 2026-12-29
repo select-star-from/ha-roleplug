@@ -18,7 +18,9 @@ from .plug_choices import hidden_from_plug_picker
 from .plug_power_sensors import suggested_power_sensors
 from .save_switch import ADDING_A_NEW_SWITCH, NO_PROBLEMS, problems_with
 from .settings_keys import (
+    AREA,
     DEFAULT_SETTINGS,
+    ICON,
     NAME,
     PLUGS,
     SHOW_AS,
@@ -48,6 +50,8 @@ class AddSwitchSteps:
         if user_input is not None:
             user_input[NAME] = user_input[NAME].strip()
             problems = problems_with(self.hass, user_input, ADDING_A_NEW_SWITCH)
+            for can_be_cleared in (AREA, ICON):  # a cleared field isn't sent at all
+                self.answers.pop(can_be_cleared, None)
             self.answers.update(user_input)
             if not problems:
                 return await self.async_step_add_plugs()
