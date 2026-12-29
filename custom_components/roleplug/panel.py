@@ -59,21 +59,20 @@ def served_address(hass: HomeAssistant, file_name: str) -> str:
 
 
 async def serve_panel_files(hass: HomeAssistant) -> None:
-    """Once, when the integration loads: make panel/ reachable under its fingerprint,
-    and load the icon set on every page."""
+    """Once, when the integration loads: make panel/ reachable under its fingerprint."""
     files = await hass.async_add_executor_job(read_page_files, PANEL_FOLDER)
     hass.data[FINGERPRINT] = fingerprint_of(files)
     await hass.http.async_register_static_paths(
         [StaticPathConfig(f"{PANEL_FILES_URL}/{hass.data[FINGERPRINT]}", str(PANEL_FOLDER), CACHE_THE_FILES)]
     )
-    if frontend.DATA_EXTRA_MODULE_URL in hass.data:  # missing only when Home Assistant runs without its web pages
-        frontend.add_extra_js_url(hass, served_address(hass, ICONS_FILE))
 
 
 async def add_panel(hass: HomeAssistant) -> None:
-    """After a restart for a saved change, the page is still there."""
+    """The page, and the icon set on every page, as the sidebar is on every page.
+    After a restart for a saved change, both are still there."""
     if frontend.async_panel_exists(hass, PANEL_URL_PATH):
         return
+    frontend.add_extra_js_url(hass, served_address(hass, ICONS_FILE))
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=PANEL_URL_PATH,
@@ -87,4 +86,8 @@ async def add_panel(hass: HomeAssistant) -> None:
 
 
 def remove_panel(hass: HomeAssistant) -> None:
-    frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
+    """Nothing to do if it's gone already: a disabled RolePlug can still be deleted."""
+    if not frontend.async_panel_exists(hass, PANEL_URL_PATH):
+        return
+    frontend.remove_extra_js_url(hass, served_address(hass, ICONS_FILE))
+    frontend.async_remove_panel(hass, PANEL_URL_PATH)

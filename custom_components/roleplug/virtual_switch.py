@@ -14,14 +14,16 @@ WRITES
     Plug service calls. Tells the device's entities to refresh.
 """
 
+import logging
 import time
 from collections.abc import Callable
 from datetime import datetime
 
 from homeassistant.config_entries import ConfigSubentry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.start import async_at_started
 
 from .device_contents import entities_this_switch_needs
 from .group_members import is_group, plugs_for_sharing
@@ -66,10 +68,13 @@ from .settings_keys import (
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
 from .switch_state import (
     SwitchState,
+    every_plug_is_offline,
     plugs_on_and_off,
     plugs_that_can_be_switched,
     work_out_switch_state,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def read_clock() -> float:
@@ -93,6 +98,7 @@ class VirtualSwitch:
 
         self.plug_states: dict[str, str | None] = {}
         """Each real plug behind those, once (real_plugs.py), and its state."""
+        self._said_plugs_are_offline = False
         self._followed: set[str] = set()
         self._stop_following_plugs: Callable[[], None] | None = None
         # Every switch starts out of service; its In service switch then decides (switch.py):
@@ -157,8 +163,10 @@ class VirtualSwitch:
         """Read every plug and power sensor now, then follow them. Returns a stop function."""
         self._find_and_read_plugs()
         self.find_power_sensors()
+        stop_waiting_for_start = async_at_started(self.hass, self._log_plugs_offline_or_back)
 
         def stop() -> None:
+            stop_waiting_for_start()
             if self._stop_following_plugs:
                 self._stop_following_plugs()
             if self._stop_following_power:
@@ -171,8 +179,22 @@ class VirtualSwitch:
     @callback
     def _plug_changed(self, _entity_id: str, _new_state: str | None) -> None:
         self._find_and_read_plugs()
+        self._log_plugs_offline_or_back()
         self.find_power_sensors()  # a group may have been edited
         self.refresh_entities()
+
+    @callback
+    def _log_plugs_offline_or_back(self, _hass: HomeAssistant | None = None) -> None:
+        """Once when the last plug drops out, and once when one is back. Not while Home Assistant
+        starts, when plugs load one by one, nor out of service, when nobody expects them online."""
+        if self.hass.state is not CoreState.running:
+            return
+        offline = self.in_service and every_plug_is_offline(self.plug_states)
+        if offline and not self._said_plugs_are_offline:
+            _LOGGER.info("%s is unavailable: all its plugs are offline (%s)", self.name, ", ".join(self.plug_states))
+        elif self._said_plugs_are_offline and self.state is not SwitchState.UNAVAILABLE:
+            _LOGGER.info("%s is available again: a plug is back online", self.name)
+        self._said_plugs_are_offline = offline
 
     def _find_and_read_plugs(self) -> None:
         """Looked up again every time, as a group can be edited, load later than RolePlug, or hold a
@@ -283,6 +305,7 @@ class VirtualSwitch:
 
     def _change_in_service(self, in_service: bool) -> None:
         self.in_service = in_service
+        self._log_plugs_offline_or_back()
         self._update_running_and_energy()
         # A group it's in counts its power only while it's in service.
         for other in running_switches(self.hass).values():

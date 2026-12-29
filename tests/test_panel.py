@@ -136,12 +136,34 @@ async def test_the_sidebar_shows_roleplugs_own_icon(hass: HomeAssistant):
     assert hass.data[frontend.DATA_PANELS][PANEL_URL_PATH].sidebar_icon == SIDEBAR_ICON == "roleplug:logo"
 
 
+def scripts_on_every_page(hass: HomeAssistant) -> set[str]:
+    return set(hass.data[frontend.DATA_EXTRA_MODULE_URL].urls)
+
+
 async def test_every_page_loads_roleplugs_icon(hass: HomeAssistant):
     """The icon has to be known on every page, not just RolePlug's, for the sidebar to show it."""
     await start_web_server(hass)
-    hass.data[frontend.DATA_EXTRA_MODULE_URL] = set()  # what the frontend keeps; not set up in tests
     await install_roleplug(hass)
-    assert served_address(hass, ICONS_FILE) in hass.data[frontend.DATA_EXTRA_MODULE_URL]
+    assert served_address(hass, ICONS_FILE) in scripts_on_every_page(hass)
+
+
+async def test_the_icon_comes_and_goes_with_the_page(hass: HomeAssistant):
+    await start_web_server(hass)
+    entry = await install_roleplug(hass)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
+    assert not scripts_on_every_page(hass)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, None)
+    assert scripts_on_every_page(hass) == {served_address(hass, ICONS_FILE)}
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert not scripts_on_every_page(hass)
+
+
+async def test_a_disabled_roleplug_can_be_deleted(hass: HomeAssistant):
+    await start_web_server(hass)
+    entry = await install_roleplug(hass)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert roleplug_entry(hass) is None
 
 
 async def test_the_icon_file_is_served(hass: HomeAssistant, hass_client):

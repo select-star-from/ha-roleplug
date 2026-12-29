@@ -128,9 +128,10 @@ custom_components/roleplug/
   season_watch.py            in service by date: makes those changes at midnight, and after a restart
   power_monitoring.py        the "running" rule, and energy that carries over a plug swap           (pure)
   device_contents.py         which entities the device holds, from the settings                     (pure)
-  device.py                  one HA device per switch; the base all its entities share; its area
+  device.py                  one HA device per switch, and its area
 
   ENTITIES
+  entity.py*                 the base every entity on a device shares; how each one is added
   switch.py*                 the switch, In service, Automatic schedule
   light.py*                  the switch when shown as a light
   binary_sensor.py*          Running, Partly on
@@ -168,11 +169,13 @@ tests/
     page-tests.js              adding and changing a switch, failures and refusals, phone width
     stand-in.js                stands in for Home Assistant, answering from replies.json
     theme.js                   Home Assistant's standard colors and sizes, light and dark
+  test_plugs_offline_log.py  what the log says when every plug is offline, and when one is back
   test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
   test_plug_power_sensors.py finding a plug's own power sensor
   test_switch_usage.py       automations and scripts that use a switch; noticing Node-RED
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
+  conftest.py                a stand-in for Home Assistant's web pages, which RolePlug needs
   plug_devices.py            helper: a plug's device with its own power sensors
   roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
 ```
