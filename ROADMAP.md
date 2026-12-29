@@ -39,6 +39,12 @@ sensor's history, so RolePlug can often suggest it straight away.
 - **A plug that moved:** let people choose the period, as older history may be another appliance's.
 - Suggests how long before it counts as stopped too, from the pauses in it.
 
+The calculation is built and answers the page's `roleplug/suggest_running`. The page doesn't ask yet:
+the graph and its question come next. It was tried on made-up appliances and on real recordings of
+43 kinds, from the [tracebase data set](https://github.com/areinhardt/tracebase) (none of it is in
+RolePlug). Known limit: some dishwashers dry for half an hour drawing nothing, and then pump once
+more. The suggestion takes that for two runs.
+
 ### Notice what the Energy dashboard counts twice
 Compare what's really in the Energy dashboard with what each switch counts, and warn only about real
 duplicates that have no upstream device. Beyond a switch and the group it's in, this covers:

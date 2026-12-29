@@ -5,6 +5,7 @@
     "automation",
     "hassio",
     "panel_custom",
+    "recorder",
     "script"
   ],
   "categories": [

@@ -12,6 +12,8 @@ WHAT THIS DOES
         answers so far, and why not (assign_choices.py).
     "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs, and
         those of the chosen virtual switches.
+    "roleplug/suggest_running": when it counts as running, going by the past readings of the
+        chosen power sensors (power_history.py), or why there's no suggestion.
     "roleplug/add_switch": save a new virtual switch, after the same checks the forms use.
     "roleplug/delete_switch": delete a virtual switch and everything it made.
     "roleplug/texts": the explanations, word for word as Home Assistant's own forms show
@@ -27,12 +29,14 @@ WHAT THIS DOES
     "roleplug/set_assignable": whether a plug is offered when choosing plugs (plug_choices.py).
     Admins only, like the page itself.
 READS
-    The saved switches, the entity, device and area registries, the plugs' states.
+    The saved switches, the entity, device and area registries, the plugs' states, the power
+    sensors' history.
 WRITES
     A new, changed or deleted virtual switch (a sub-entry of RolePlug); __init__.py
     then starts, restarts or removes it. A switch's entity ids. Which plugs are assignable.
 """
 
+from dataclasses import asdict
 from types import MappingProxyType
 from typing import Any
 
@@ -84,7 +88,14 @@ from .plug_sharing import (
     switches_sharing_plugs,
     switches_to_take_out_of_service,
 )
+from .power_history import (
+    LONGEST_PERIOD_DAYS,
+    SHORTEST_PERIOD_DAYS,
+    USUAL_PERIOD_DAYS,
+    suggestion_from_history,
+)
 from .real_plugs import every_plug, leads_back_to
+from .running_suggestion import Suggestion
 from .save_switch import (
     ADDING_A_NEW_SWITCH,
     CLEARABLE,
@@ -132,6 +143,7 @@ SWITCH_DETAILS = f"{DOMAIN}/switch"
 ADD_CHOICES = f"{DOMAIN}/add_choices"
 ASSIGN_CHOICES = f"{DOMAIN}/assign_choices"
 PLUG_POWER_SENSORS = f"{DOMAIN}/plug_power_sensors"
+SUGGEST_RUNNING = f"{DOMAIN}/suggest_running"
 ADD_SWITCH = f"{DOMAIN}/add_switch"
 UPDATE_SWITCH = f"{DOMAIN}/update_switch"
 ENTITY_ID_CHANGES = f"{DOMAIN}/entity_id_changes"
@@ -188,7 +200,7 @@ CHANGED_SETTINGS = vol.Schema(
 def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
-        list_switches, switch_details, add_choices, assign_choices_now, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
+        list_switches, switch_details, add_choices, assign_choices_now, plug_power_sensors, suggest_when_running, add_switch, update_switch, delete_switch, texts,
         list_plugs, set_assignable, entity_id_changes, change_the_entity_ids,
     ):
         websocket_api.async_register_command(hass, command)
@@ -429,6 +441,25 @@ def plug_power_sensors(
             "from_switches": power_from_switches(hass, message.get("switch_id"), message[PLUGS], message[VIRTUAL_SWITCHES]),
         },
     )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): SUGGEST_RUNNING,
+        vol.Required(POWER_SENSORS): vol.All([cv.entity_id], vol.Length(min=1)),
+        vol.Optional("days", default=USUAL_PERIOD_DAYS): vol.All(int, vol.Range(min=SHORTEST_PERIOD_DAYS, max=LONGEST_PERIOD_DAYS)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def suggest_when_running(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    found = await suggestion_from_history(hass, message[POWER_SENSORS], message["days"])
+    if isinstance(found, Suggestion):
+        connection.send_result(message["id"], {"suggestion": asdict(found), "why_not": None})
+    else:
+        connection.send_result(message["id"], {"suggestion": None, "why_not": found})
 
 
 @websocket_api.websocket_command(
