@@ -57,7 +57,7 @@ from .device_contents import (
     THE_SWITCH,
     platform_of_the_switch,
 )
-from .group_members import is_group, plugs_for_sharing
+from .group_members import is_group, plugs_for_sharing, virtual_switch_behind
 from .group_power import power_from_switches
 from .matching_entity_ids import (
     change_entity_ids,
@@ -68,6 +68,7 @@ from .matching_entity_ids import (
 from .node_red import node_red_is_set_up
 from .other_virtual_switches import (
     entity_id_of,
+    entity_ids_of_switches,
     name_of,
     names_of_other_switches,
     roleplug_entries,
@@ -83,7 +84,7 @@ from .plug_sharing import (
     switches_sharing_plugs,
     switches_to_take_out_of_service,
 )
-from .real_plugs import leads_back_to
+from .real_plugs import every_plug, leads_back_to
 from .save_switch import (
     ADDING_A_NEW_SWITCH,
     CLEARABLE,
@@ -314,6 +315,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dic
         }
         for plug in described["plugs"]
     ]
+    assigned = [*described["plugs"], *entity_ids_of_switches(hass, settings.get(VIRTUAL_SWITCHES, []))]
     described_switches = {each["id"]: each for each in describe_every_switch(hass)}
     schedule = entities[AUTOMATIC_SCHEDULE]
     return {
@@ -336,6 +338,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dic
             for inside in only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
         ],
         "switches_inside": [describe_with_sharers(each) for each in describe_switches_in(hass, switch_id)],
+        "every_plug": describe_plugs_inside(hass, assigned),
         "power_from_switches": power_from_switches(
             hass, switch_id, settings.get(PLUGS, []), settings.get(VIRTUAL_SWITCHES, [])
         ),
@@ -344,6 +347,27 @@ def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dic
         "schedule_checked_by": automations_and_scripts_using(hass, schedule) if schedule else [],
         "node_red": node_red_is_set_up(hass),
     }
+
+
+def describe_plugs_inside(hass: HomeAssistant, assigned: list[str]) -> list[dict[str, Any]]:
+    """Every real plug at any depth, once, and by name what it's reached through."""
+    registry = entity_registry.async_get(hass)
+    names = {saved.subentry_id: name_of(saved) for saved in saved_switches(hass)}
+
+    def shown_name(entity_id: str) -> str:
+        switch_id = virtual_switch_behind(hass, entity_id)
+        state = hass.states.get(entity_id)
+        return names.get(switch_id) or (state.name if state else entity_id)
+
+    return [
+        {
+            "entity_id": plug.entity_id,
+            "device_id": registered.device_id if (registered := registry.async_get(plug.entity_id)) else None,
+            "through": [shown_name(each) for each in plug.through],
+            "in_service": plug.in_service,
+        }
+        for plug in every_plug(hass, assigned)
+    ]
 
 
 # ── The guided Add ────────────────────────────────────────────────────────

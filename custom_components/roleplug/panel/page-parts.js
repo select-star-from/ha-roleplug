@@ -401,6 +401,7 @@ export const STYLE = `
   .line { display: flex; align-items: center; gap: var(--ha-space-3); padding: var(--ha-space-2) 0; min-height: var(--roleplug-row); box-sizing: border-box; }
   .section > .line { border-top: var(--roleplug-line); }
   .section > h3 + .line { border-top: 0; }
+  .line.item.out-of-service b { color: var(--secondary-text-color); font-weight: var(--ha-font-weight-normal); }
   .line.item { min-height: var(--roleplug-item); padding: var(--ha-space-1) 0; }
   .line .what .rest { margin-left: calc(-1 * var(--ha-space-3)); }
   .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }

@@ -315,6 +315,14 @@
       },
       "virtual_switches": [],
       "switches_inside": [],
+      "every_plug": [
+        {
+          "entity_id": "switch.plug_a",
+          "device_id": "device_of_plug_a",
+          "through": [],
+          "in_service": true
+        }
+      ],
       "power_from_switches": {
         "sensors": [],
         "in_service_sensors": [],
@@ -666,6 +674,24 @@
           "in_service_entity_id": "switch.pond_in_service",
           "schedule_entity_id": null,
           "shared_with": []
+        }
+      ],
+      "every_plug": [
+        {
+          "entity_id": "switch.plug_a",
+          "device_id": "device_of_plug_a",
+          "through": [
+            "Pump"
+          ],
+          "in_service": true
+        },
+        {
+          "entity_id": "switch.plug_b",
+          "device_id": "device_of_plug_b",
+          "through": [
+            "Pond"
+          ],
+          "in_service": true
         }
       ],
       "power_from_switches": {

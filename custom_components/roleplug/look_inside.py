@@ -5,6 +5,7 @@ WHAT THIS DOES
     group of groups, a virtual switch in a group. This replaces each of those with what's
     inside it until only real plugs are left, each one once. Nothing is looked inside
     twice, so a loop (a group that contains itself, however far down) simply ends.
+    ways_to_plugs says how each of those plugs is reached, for showing to people.
 READS
     The assigned entity ids, and a function that says what's inside one of them.
 WRITES
@@ -43,3 +44,24 @@ def look_inside(assigned: list[str], inside_of: InsideOf) -> Found:
             looked_inside.append(entity_id)
             still_to_look_at.extend(reversed(inside))
     return Found(real_plugs, looked_inside)
+
+
+def ways_to_plugs(assigned: list[str], inside_of: InsideOf) -> dict[str, list[str]]:
+    """{real plug: what it's reached through, outermost first}, by the shortest way.
+    Empty if it's assigned directly."""
+    ways: dict[str, list[str]] = {}
+    seen: set[str] = set()
+    to_look_at: list[tuple[str, list[str]]] = [(entity_id, []) for entity_id in assigned]
+    while to_look_at:
+        next_level: list[tuple[str, list[str]]] = []
+        for entity_id, way in to_look_at:
+            if entity_id in seen:
+                continue
+            seen.add(entity_id)
+            inside = inside_of(entity_id)
+            if inside is None:
+                ways[entity_id] = way
+            else:
+                next_level += [(each, [*way, entity_id]) for each in inside]
+        to_look_at = next_level
+    return ways
