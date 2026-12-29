@@ -238,6 +238,16 @@
       "message": "{entity_id} doesn't belong to a virtual switch."
     }
   },
+  "issues": {
+    "plug_offline": {
+      "title": "{name} has been offline for a day",
+      "description": "This plug is assigned to {switches}.\n\n- **Should it be working?** Check that it's plugged in and in range.\n- **Put away on purpose?** Take {switches} out of service, and this goes away.\n\nIt also goes away when the plug is back online. If you ignore it, RolePlug says nothing more about this plug until its virtual switch has been out of service and is back in."
+    },
+    "integration_offline": {
+      "title": "All {count} plugs from {name} have been offline for a day",
+      "description": "These are the plugs assigned to {switches}. As all of them are offline, the cause is probably {name} itself, such as its hub, and not the plugs.\n\nThis goes away when a plug is back online. If you ignore it, RolePlug says nothing more about these plugs until their virtual switches have been out of service and are back in."
+    }
+  },
   "services": {
     "put_in_service": {
       "name": "Put in service",

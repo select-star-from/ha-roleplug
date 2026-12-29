@@ -7,6 +7,7 @@ WHAT THIS DOES
     and put each new device in its area. Add the RolePlug page to the sidebar.
     Load which plugs are assignable; forget them if RolePlug is removed.
     When a switch is added, edited or deleted: restart them all with the new settings.
+    Watch for plugs that stay offline (offline_watch.py).
     In service and the other remembered switches come back the way they were.
 READS
     The saved switches.
@@ -27,6 +28,7 @@ from homeassistant.helpers.typing import ConfigType
 from .config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
 from .device import put_new_device_in_area
 from .device_contents import unique_id_for
+from .offline_watch import load_offline_watch, offline_watch
 from .panel import add_panel, remove_panel, serve_panel_files
 from .panel_api import register_panel_api
 from .plug_choices import load_plug_choices, plug_choices
@@ -65,6 +67,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     register_panel_api(hass)
     await load_plug_choices(hass)
     await load_changes_made(hass)
+    await load_offline_watch(hass)
     await Store(hass, OLD_SCHEDULES_VERSION, OLD_SCHEDULES_FILE).async_remove()
     await serve_panel_files(hass)
     return True
@@ -106,6 +109,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
         put_new_device_in_area(hass, virtual_switch)
     # After the platforms: each In service switch has restored itself by now.
     entry.async_on_unload(await follow_season_dates(hass, list(entry.runtime_data.values())))
+    entry.async_on_unload(offline_watch(hass).start())
     await add_panel(hass)
 
     entry.async_on_unload(entry.add_update_listener(restart_after_change))
@@ -118,6 +122,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
     to their dashboard."""
     if entry.disabled_by:
         remove_panel(hass)
+        offline_watch(hass).clear()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
@@ -126,6 +131,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: RolePlugEntry) -> None:
     remove_panel(hass)
     await plug_choices(hass).forget()
     await changes_made(hass).forget()
+    await offline_watch(hass).forget()
 
 
 async def restart_after_change(hass: HomeAssistant, entry: RolePlugEntry) -> None:

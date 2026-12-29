@@ -29,6 +29,7 @@ promised; it's a list to choose from.
   The page says when the Energy dashboard counts the same energy twice, and how to fix it.
   The page of a switch with virtual switches in it lists every plug behind it, and the way to each.
   RolePlug suggests when something counts as running, from a graph of its past power.
+  A plug that's been offline for a day shows up in Home Assistant's Repairs, if its switch is in service.
 
 ## Next
 
@@ -54,11 +55,6 @@ On a switch's page: "These automations switch Christmas Lights but don't check i
 schedule", so pausing wouldn't stop them. Perhaps one click adds the check to an automation.
 Open concern: changing someone's automation is risky, so it would need a clear preview of the
 change and an easy way to undo it.
-
-### Warn about offline plugs
-A Home Assistant repair issue when a plug has been offline for a while (say 2 hours):
-"<virtual switch>'s <plug> is offline". It shows under Settings and clears itself when the
-plug comes back.
 
 ### Groups: one rule
 Built, and meant to stay this simple. A group is an ordinary virtual switch with other virtual
