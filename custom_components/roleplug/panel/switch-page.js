@@ -9,6 +9,8 @@
  *                 with which automations check it. The (i) button opens the full explanation,
  *                 the same words as everywhere else (texts.js).
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
+ *     Every plug  only with virtual switches assigned: each real plug at any depth, once, and
+ *                 what it's reached through
  *     Power       watts now, Running, energy total (whichever it tracks)
  *     Used by     Home Assistant automations and scripts that use the switch
  *     Setup       the same summary as the guided Add; Change opens that question.
@@ -27,7 +29,7 @@
 import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
 import {
-  NODE_RED_NOTE, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, make, makeIcon,
+  NODE_RED_NOTE, byName, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, make, makeIcon,
   problemBox, whatFailed,
 } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
@@ -91,6 +93,7 @@ export class SwitchPage {
       this.element.replaceChildren(this.backLink(), problemBox(whatFailed("Couldn't load this page", error)));
       return;
     }
+    this.rememberInServiceInside();
     this.draw();
   }
 
@@ -99,7 +102,25 @@ export class SwitchPage {
     const before = this.watched.map((entityId) => this.hass.states[entityId]);
     this.hass = hass;
     if (this.editor) return this.editor.update(hass);
-    if (this.details && this.watched.some((entityId, index) => hass.states[entityId] !== before[index])) this.draw();
+    if (!this.details) return;
+    if (this.watched.some((entityId, index) => hass.states[entityId] !== before[index])) this.draw();
+    if (this.details.in_service_inside.some((entityId, index) => this.state(entityId) !== this.inServiceInside[index])) this.lookInsideAgain();
+  }
+
+  // A switch somewhere inside went in or out of service, so other plugs are switched now.
+  async lookInsideAgain() {
+    this.rememberInServiceInside();
+    try {
+      this.details = await this.hass.callWS({ type: SWITCH_DETAILS, switch_id: this.switchId });
+    } catch {
+      return; // what's shown stays; the next change tries again
+    }
+    this.rememberInServiceInside();
+    if (!this.editor) this.draw();
+  }
+
+  rememberInServiceInside() {
+    this.inServiceInside = this.details.in_service_inside.map((entityId) => this.state(entityId));
   }
 
   state(entityId) {
@@ -120,6 +141,7 @@ export class SwitchPage {
   draw() {
     const d = this.details;
     this.watched = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities), ...d.plugs.map((plug) => plug.entity_id),
+      ...d.every_plug.map((plug) => plug.entity_id),
       ...d.virtual_switches.flatMap((inside) => [inside.entity_id, inside.in_service_entity_id]),
       ...d.plugs.flatMap((plug) => plug.shared_with.map((other) => other.in_service_entity_id))].filter(Boolean);
     keepFocus(this.element, () => this.element.replaceChildren(...[
@@ -130,7 +152,7 @@ export class SwitchPage {
       this.problem ? problemBox(this.problem) : null,
       make("div", { className: "page-columns" }, [
         make("div", { className: "column" }, [this.controls(), this.partOf(), this.usedBy()].filter(Boolean)),
-        make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.entities.power ? this.power() : null, this.setup()]),
+        make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.virtual_switches.length ? this.everyPlug() : null, d.entities.power ? this.power() : null, this.setup()]),
       ]),
     ].filter(Boolean)));
   }
@@ -466,6 +488,30 @@ export class SwitchPage {
         make("button", { className: "plain", text: "Choose virtual switches", attributes: { type: "button" }, on: { click: () => this.edit("switches") } }),
       ]),
     ]);
+  }
+
+  // Those out of service last, each part by name.
+  everyPlug() {
+    const d = this.details;
+    const plugs = d.every_plug.map((plug) => ({ ...plug, name: this.name(plug.entity_id) }))
+      .sort((first, second) => second.in_service - first.in_service || byName(first.name, second.name));
+    const rows = plugs.map((plug) => {
+      const now = this.state(plug.entity_id);
+      const [chipClass, chipText] = !plug.in_service ? ["off", "Out of service"]
+        : now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Offline"];
+      const sameName = plugs.filter((other) => other.name === plug.name).length > ONE_NAME;
+      return make("div", { className: `line item ${plug.in_service ? "" : "out-of-service"}` }, [
+        make("div", { className: "what" }, [
+          make("b", {}, [document.createTextNode(plug.name), plug.device_id ? iconLink(OPEN_ICON, `Open ${plug.name}'s device page`, DEVICE_PAGE + plug.device_id) : null]),
+          sameName ? make("small", { text: plug.entity_id }) : null,
+          make("small", { text: plug.through.length ? `Through ${plug.through.join(" > ")}` : "Assigned directly" }),
+        ]),
+        make("span", { className: `chip ${chipClass}`, text: chipText }),
+      ]);
+    });
+    return this.section("Every plug", rows.length
+      ? [make("p", { className: "hint", text: `All the plugs behind ${d.name}, each listed once.` }), ...rows]
+      : [make("p", { className: "hint", text: "None of the assigned virtual switches has a plug yet." })]);
   }
 
   // Every way down to this switch from the top: "Christmas > Outdoor lights > Porch Lights".

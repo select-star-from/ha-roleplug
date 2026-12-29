@@ -8,6 +8,7 @@
  *     error, so the page can't start sending something RolePlug was never asked.
  *     failNext: the next message or action of one kind fails instead, as when the connection drops.
  *     answerNext: the next message of one kind gets another message's recorded reply.
+ *     changeState: an entity changes while the page is open.
  *     messagesSent: what the page has sent.
  * READS
  *     messages.json, replies.json, the page's own files and the texts in translations/en.json.
@@ -75,6 +76,10 @@ function startHomeAssistant({ answers, states, failing, connectionLost, narrowBe
   window.addEventListener("location-changed", showAddress);
   page.narrow = innerWidth < narrowBelow;
   page.hass = hass;
+  window.changeState = (entityId, state) => {
+    hass.states = { ...hass.states, [entityId]: { ...hass.states[entityId], state } };
+    page.hass = { ...hass };
+  };
   showAddress();
   document.body.append(page);
 }
@@ -110,6 +115,13 @@ export const failNext = (page, kind, error = CONNECTION_LOST) =>
 /* title  of the message in messages.json whose recorded reply to give */
 export const answerNext = (page, type, title) =>
   page.evaluate(([kind, reply]) => { window.answering[kind] = reply; }, [type, replies[title]]);
+
+/* The same, with parts of the reply different. */
+export const answerNextWith = (page, type, title, different) =>
+  page.evaluate(([kind, reply]) => { window.answering[kind] = reply; }, [type, { ...replies[title], ...different(replies[title]) }]);
+
+export const changeState = (page, entityId, state) =>
+  page.evaluate(([changed, to]) => window.changeState(changed, to), [entityId, state]);
 
 /* How far apart the text and what's behind it are in brightness, from 1 to 21, by the usual formula
  * (WCAG). Paints the colors one over the other, so see-through ones count as they look. */

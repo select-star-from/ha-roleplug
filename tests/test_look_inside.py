@@ -1,6 +1,6 @@
 """Behaviour tests for look_inside.py: the real plugs behind what's assigned, each one once."""
 
-from custom_components.roleplug.look_inside import look_inside
+from custom_components.roleplug.look_inside import look_inside, ways_to_plugs
 
 PORCH = "switch.porch_plug"
 TREE = "light.tree"
@@ -46,3 +46,19 @@ def test_a_loop_ends_with_every_plug_found_once():
 
 def test_an_empty_group_has_no_plugs():
     assert look_inside([OUTDOOR], inside_of({OUTDOOR: []})).real_plugs == []
+
+
+def test_the_way_to_a_plug_names_every_group_on_it():
+    groups = {EVERYTHING: [OUTDOOR, TREE], OUTDOOR: [PORCH]}
+    assert ways_to_plugs([GARDEN, EVERYTHING], groups.get) == {GARDEN: [], TREE: [EVERYTHING], PORCH: [EVERYTHING, OUTDOOR]}
+
+
+def test_the_shortest_way_is_shown():
+    groups = {EVERYTHING: [OUTDOOR], OUTDOOR: [PORCH]}
+    assert ways_to_plugs([EVERYTHING, OUTDOOR, PORCH], groups.get) == {PORCH: []}
+    assert ways_to_plugs([EVERYTHING, OUTDOOR], groups.get) == {PORCH: [OUTDOOR]}
+
+
+def test_ways_end_in_a_loop_too():
+    groups = {OUTDOOR: [CHRISTMAS], CHRISTMAS: [OUTDOOR, PORCH]}
+    assert ways_to_plugs([OUTDOOR], groups.get) == {PORCH: [OUTDOOR, CHRISTMAS]}

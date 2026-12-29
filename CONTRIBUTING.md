@@ -115,7 +115,7 @@ custom_components/roleplug/
   plug_tracking.py           follows each plug's (and the power sensor's) state, including offline
   look_inside.py             the real plugs behind groups, each once, whatever loops there are  (pure)
   group_members.py           what's inside a Home Assistant or hardware group; the plugs that count as shared
-  real_plugs.py              the real plugs a switch controls now; whether a plug leads back to it
+  real_plugs.py              the real plugs a switch controls now, and the way to each; whether a plug leads back to it
   group_power.py             the power of the switches in a switch, and who counts the same energy
   switch_tree.py             virtual switches in virtual switches: loops, repeated plugs, chains (pure)
   matching_entity_ids.py     a switch's entity ids: ones that match its name, or that the user typed
@@ -160,6 +160,7 @@ tests/
   test_outlet_power.py                                       logic, no Home Assistant needed
   test_area_commands.py      end to end: turning off a whole area leaves In service and Automatic schedule alone
   test_switch_tree.py                                        logic, no Home Assistant needed
+  test_every_plug.py         end to end: every plug behind a virtual switch, and the way to it
   test_switches_in_switches.py  end to end: virtual switches assigned to a virtual switch
   test_partly_on.py          end to end: some plugs on and some off, and turning the rest on
   test_group_pausing.py                                      logic, no Home Assistant needed

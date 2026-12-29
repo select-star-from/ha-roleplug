@@ -291,6 +291,15 @@
         "area": "backyard"
       },
       "virtual_switches": [],
+      "every_plug": [
+        {
+          "entity_id": "switch.plug_a",
+          "device_id": "device_of_plug_a",
+          "through": [],
+          "in_service": true
+        }
+      ],
+      "in_service_inside": [],
       "power_from_switches": {
         "sensors": [],
         "in_service_sensors": [],
@@ -620,6 +629,28 @@
           "track_running": false,
           "track_energy": false
         }
+      ],
+      "every_plug": [
+        {
+          "entity_id": "switch.plug_a",
+          "device_id": "device_of_plug_a",
+          "through": [
+            "Pump"
+          ],
+          "in_service": true
+        },
+        {
+          "entity_id": "switch.plug_b",
+          "device_id": "device_of_plug_b",
+          "through": [
+            "Pond"
+          ],
+          "in_service": true
+        }
+      ],
+      "in_service_inside": [
+        "switch.pump_in_service",
+        "switch.pond_in_service"
       ],
       "power_from_switches": {
         "sensors": [
