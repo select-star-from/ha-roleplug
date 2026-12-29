@@ -73,6 +73,14 @@ HIGHEST_STOPPED_FOR_SECONDS = 3600
 # ── Schedule switch ───────────────────────────────────────────────────────
 SCHEDULE_SWITCH = "schedule_switch"
 
+# ── Offline plugs ─────────────────────────────────────────────────────────
+WARN_OFFLINE_AFTER = "warn_offline_after"
+NEVER = "never"
+WARN_OFFLINE_CHOICES = ["1", "2", "8", "24", NEVER]
+"""Hours, as text: that's what Home Assistant's forms can offer."""
+DEFAULT_WARN_OFFLINE_AFTER = "24"
+"""Long enough for a router update, a power cut, or borrowing the plug for an afternoon."""
+
 # ── In service by date ────────────────────────────────────────────────────
 IN_SERVICE_FROM = "in_service_from"
 IN_SERVICE_UNTIL = "in_service_until"
@@ -90,4 +98,5 @@ DEFAULT_SETTINGS = {
     RUNNING_FOR_SECONDS: DEFAULT_RUNNING_FOR_SECONDS,
     STOPPED_FOR_SECONDS: DEFAULT_STOPPED_FOR_SECONDS,
     SCHEDULE_SWITCH: False,
+    WARN_OFFLINE_AFTER: DEFAULT_WARN_OFFLINE_AFTER,
 }

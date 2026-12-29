@@ -44,7 +44,7 @@ async def test_edit_opens_on_a_menu_of_sections_with_summaries(hass: HomeAssista
     porch = await create_switch(hass, PORCH, [PLUG_A, PLUG_B])
     result = await open_edit_setup(hass, porch)
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["basics", "plugs", "virtual_switches", "power", "schedule_switch", "season"]
+    assert result["menu_options"] == ["basics", "plugs", "virtual_switches", "power", "schedule_switch", "season", "offline"]
     assert PLUG_A in result["description_placeholders"]["plugs"]
 
 

@@ -11,8 +11,8 @@
  *     Change on the summary picks other sensors.
  *     Ends on a summary where any answer can be changed, then creates the switch.
  *     Back and Cancel work on every question. Nothing is saved until Create.
- *     In service by date is asked only from Change on the summary: most switches
- *     don't need it.
+ *     In service by date and offline plugs are asked only from Change on the summary:
+ *     most switches don't need them.
  *     Changing (Change on a switch's page): asks just that one question, plus any
  *     new question the answer brings up, then saves.
  *     The explanations are the forms' own (texts.js), word for word.
@@ -31,7 +31,7 @@ import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
 import {
   DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, asksRunning, chosenDates, chosenSensors,
-  everySensor, hasPower, severalPlugs, showDates, summaryRows, tracksEnergy, tracksRunning,
+  everySensor, hasPower, severalPlugs, showDates, summaryRows, tracksEnergy, tracksRunning, WARN_OFFLINE,
 } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
@@ -46,6 +46,7 @@ const UPDATE_SWITCH = "roleplug/update_switch";
 const DEFAULT_RUNNING_ABOVE_WATTS = 20;
 const DEFAULT_RUNNING_FOR_SECONDS = 5;
 const DEFAULT_STOPPED_FOR_SECONDS = 0;
+const DEFAULT_WARN_OFFLINE_AFTER = "24";
 const ONE_SENSOR = 1;
 const APPLIANCE = "appliance";
 const OTHER = "other";
@@ -109,6 +110,7 @@ const TEXT = {
   schedule: "step.schedule_switch.description",
   inService: "step.shared_plugs.data_description.in_service",
   season: "step.season.description",
+  offline: "step.offline.description",
 };
 
 // A saved switch ("roleplug/switch", panel_api.py) as answers to the questions.
@@ -126,7 +128,7 @@ export function answersFrom(details) {
     keepsTracking: (details.track_running || details.track_energy) && !(s.power_sensors || []).length,
     aboveWatts: s.running_above_watts ?? DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: s.running_for_seconds ?? DEFAULT_RUNNING_FOR_SECONDS,
     stoppedForSeconds: s.stopped_for_seconds ?? DEFAULT_STOPPED_FOR_SECONDS,
-    schedule: Boolean(s.schedule_switch),
+    schedule: Boolean(s.schedule_switch), warnOfflineAfter: s.warn_offline_after ?? DEFAULT_WARN_OFFLINE_AFTER, wantsOffline: false,
     ...seasonAnswers(s.in_service_from, s.in_service_until),
   };
 }
@@ -159,7 +161,7 @@ export class GuidedAdd {
       powerSensors: [], sensorChosenByHand: false, wantsAnotherSensor: false,
       trackRunning: null, trackEnergy: null, wasRunning: false, fromSwitches: NOTHING_FROM_SWITCHES, keepsTracking: false,
       aboveWatts: DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: DEFAULT_RUNNING_FOR_SECONDS, stoppedForSeconds: DEFAULT_STOPPED_FOR_SECONDS,
-      schedule: null,
+      schedule: null, warnOfflineAfter: DEFAULT_WARN_OFFLINE_AFTER, wantsOffline: false,
       ...seasonAnswers(null, null),
     };
     this.at = "kind";
@@ -172,6 +174,7 @@ export class GuidedAdd {
       Object.assign(this.answers, editing.extra || {});
       if (editing.step === "pickSensor") this.answers.wantsAnotherSensor = true;
       if (editing.step === "season") this.answers.wantsSeason = true;
+      if (editing.step === "offline") this.answers.wantsOffline = true;
       this.seen = new Set([...this.steps(), "switches"]);
       this.at = editing.step;
       this.backToSummary = true;
@@ -241,6 +244,7 @@ export class GuidedAdd {
     if (hasPower(a)) steps.push("energy");
     steps.push("schedule");
     if (a.wantsSeason) steps.push("season");
+    if (a.wantsOffline) steps.push("offline");
     steps.push("summary");
     return steps;
   }
@@ -294,6 +298,7 @@ export class GuidedAdd {
     Object.assign(this.answers, extra);
     if (step === "pickSensor") this.answers.wantsAnotherSensor = true;
     if (step === "season") this.answers.wantsSeason = true;
+    if (step === "offline") this.answers.wantsOffline = true;
     this.backToSummary = true;
     this.problem = "";
     this.open(step);
@@ -637,6 +642,18 @@ export class GuidedAdd {
     };
   }
 
+  ask_offline() {
+    const a = this.answers;
+    return {
+      title: `When should you hear that one of ${this.name}'s plugs is offline?`,
+      parts: [
+        make("div", { className: "explain" }, this.explain("offline", { name: this.name })),
+        this.choiceButtons(Object.entries(WARN_OFFLINE).map(([value, title]) => ({ value, title, tag: value === DEFAULT_WARN_OFFLINE_AFTER ? "standard" : "" })),
+          a.warnOfflineAfter, (value) => { a.warnOfflineAfter = value; }),
+      ],
+    };
+  }
+
   ask_season() {
     const a = this.answers;
     // One date as a month and a day, US style (no year: it's every year), and whether it's used.
@@ -746,6 +763,7 @@ export class GuidedAdd {
       running_for_seconds: a.forSeconds,
       stopped_for_seconds: a.stoppedForSeconds,
       schedule_switch: Boolean(a.schedule),
+      warn_offline_after: a.warnOfflineAfter,
     };
     if (a.area) settings.area = a.area;
     if (a.icon) settings.icon = a.icon;
@@ -785,6 +803,7 @@ export class GuidedAdd {
       running_for_seconds: a.forSeconds,
       stopped_for_seconds: a.stoppedForSeconds,
       schedule_switch: Boolean(a.schedule),
+      warn_offline_after: a.warnOfflineAfter,
       in_service_from: chosenDates(a)[0],
       in_service_until: chosenDates(a)[1],
     };

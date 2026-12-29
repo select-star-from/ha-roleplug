@@ -50,7 +50,7 @@ The link works both ways, so the two always agree:
 |---|---|
 | Turn the virtual switch on or off (from an automation, a dashboard or a voice assistant) | Every plug assigned to it turns on or off |
 | Press the button on one of the plugs | The virtual switch updates to match |
-| A plug goes offline | The virtual switch carries on with the plugs that are still online |
+| A plug goes offline | The virtual switch carries on with the plugs that are still online. If the plug stays offline, [you get a warning](#when-a-plug-stays-offline) |
 | You swap a plug for a new one | Change the plug in the switch's settings; nothing else needs to change |
 
 A plug can even belong to several switches, such as permanent LEDs used by *Christmas Lights*
@@ -242,6 +242,55 @@ Only the name and what the switch controls are needed to create it. The rest can
 | Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. On a power strip, check that it chose the right outlet's. |
 | Automatic schedule switch | Adds the switch your automations can check before they run. |
 | In service by date | A first day, a last day, or both, every year. |
+| Offline plugs | How long a plug can be offline before there's a warning: 1, 2, 8 or 24 hours (the default), or never. |
+
+## When a plug stays offline
+
+A plug that has been offline for 24 hours shows up in Home Assistant under **Settings > Repairs**. You can
+change the time for each virtual switch, or turn it off: 1 hour for the sump pump, never for the plug you keep
+borrowing.
+
+- **Only what's in use:** plugs of a virtual switch that's out of service are left out, so a box of Christmas
+  plugs in July is fine.
+- **It goes away by itself** when the plug is back, or its virtual switch goes out of service.
+- **One warning for a hub:** if every plug from one integration is offline, you get one warning, not one each.
+- **Ignore** a warning there, and RolePlug says nothing more about that plug until its virtual switch has been
+  out of service and is back in.
+- **After Home Assistant restarts,** the time starts again.
+
+It isn't sent to your phone. For something that can't wait, make an automation as well.
+
+**Example: tell me when the sump pump goes offline.** A virtual switch in service becomes `unavailable` when
+all its plugs are offline. This automation sends a notification when *Sump Pump* has been unavailable for 5
+minutes:
+
+```yaml
+alias: Sump pump is offline
+triggers:
+  - trigger: state
+    entity_id: switch.sump_pump
+    to: unavailable
+    for:
+      minutes: 5
+conditions:
+  - condition: state
+    entity_id: switch.sump_pump_in_service
+    state: "on"
+actions:
+  - action: notify.mobile_app_your_phone   # your own phone's notify action
+    data:
+      title: Sump pump is offline
+      message: Its plug hasn't answered for 5 minutes. Check that it has power.
+```
+
+- **It watches the virtual switch, not the plug,** so it keeps working when you swap the plug.
+- **The condition matters:** a virtual switch is also unavailable when you take it out of service, and that's
+  no emergency.
+- **Give the pump a virtual switch of its own.** With several plugs, it's only unavailable when all of them are
+  offline.
+- **An online plug isn't a working pump.** This can't tell you that the pump is broken or its float is stuck,
+  and it can't reach you if the power cut also took out your internet or Home Assistant. Keep a separate water
+  alarm.
 
 ## In the Energy dashboard
 

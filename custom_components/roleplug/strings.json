@@ -72,7 +72,7 @@
         },
         "reconfigure": {
           "title": "Edit setup: {name}",
-          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service by date:** {season}",
+          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service by date:** {season}\n**Offline plugs:** {offline}",
           "menu_options": {
             "basics": "Basics: name and area",
             "plugs": "Plugs",
@@ -80,7 +80,8 @@
             "power": "Running and energy use",
             "schedule_switch": "Schedule switch",
             "shared_plugs": "Shared plugs: which one is in service",
-            "season": "In service by date"
+            "season": "In service by date",
+            "offline": "Offline plugs: when to warn"
           }
         },
         "basics": {
@@ -161,6 +162,13 @@
             "in_service": "When In service is off, this virtual switch:\n- shows as Unavailable\n- ignores all commands, so automations and voice commands that use it do nothing\n\nIts setup is kept: turning In service back on restores everything.\n\nVirtual switches assigned to it go out of service with it, and back in with it. Each can still be changed on its own.\n\n**Useful for:**\n- seasonal decorations\n- plugs shared between virtual switches: only one of them can be in service at a time"
           }
         },
+        "offline": {
+          "title": "Offline plugs",
+          "description": "Shows a warning in Home Assistant under Settings > Repairs when a plug assigned to {name} has been offline for this long. It goes away when the plug is back, or when {name} goes out of service.\n\n- **24 hours** suits most things: short dropouts pass unnoticed.\n- **1 or 2 hours** suits something that must keep working, such as a sump pump.\n- **Never** suits a plug you unplug often.\n\nIt isn't sent to your phone. Virtual switches assigned to {name} have their own setting.",
+          "data": {
+            "warn_offline_after": "Warn after"
+          }
+        },
         "season": {
           "title": "In service by date",
           "description": "A first day, a last day, or both, every year. On the first day {name} goes in service, and switches sharing its plugs go out. The day after the last day, {name} goes out of service. Virtual switches assigned to it go in and out with it. In between, In service can still be changed by hand.\n\nIf {name} tracks energy, a first day also adds Energy this season, which starts from zero each year. Changing the dates during a season keeps its count. Removing the first day removes it.",
@@ -188,6 +196,15 @@
     }
   },
   "selector": {
+    "warn_offline_after": {
+      "options": {
+        "1": "1 hour",
+        "2": "2 hours",
+        "8": "8 hours",
+        "24": "24 hours",
+        "never": "Never"
+      }
+    },
     "show_as": {
       "options": {
         "switch": "Switch",
@@ -240,11 +257,11 @@
   },
   "issues": {
     "plug_offline": {
-      "title": "{name} has been offline for a day",
+      "title": "{name} has been offline for {time} or more",
       "description": "This plug is assigned to {switches}.\n\n- **Should it be working?** Check that it's plugged in and in range.\n- **Put away on purpose?** Take {switches} out of service, and this goes away.\n\nIt also goes away when the plug is back online. If you ignore it, RolePlug says nothing more about this plug until its virtual switch has been out of service and is back in."
     },
     "integration_offline": {
-      "title": "All {count} plugs from {name} have been offline for a day",
+      "title": "All {count} plugs from {name} are offline",
       "description": "These are the plugs assigned to {switches}. As all of them are offline, the cause is probably {name} itself, such as its hub, and not the plugs.\n\nThis goes away when a plug is back online. If you ignore it, RolePlug says nothing more about these plugs until their virtual switches have been out of service and are back in."
     }
   },

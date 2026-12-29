@@ -140,6 +140,8 @@ from .settings_keys import (
     TRACK_RUNNING,
     VIRTUAL_SWITCH,
     VIRTUAL_SWITCHES,
+    WARN_OFFLINE_AFTER,
+    WARN_OFFLINE_CHOICES,
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
 from .shared_texts import shared_texts
@@ -184,6 +186,7 @@ NEW_SWITCH_SETTINGS = vol.Schema(
             vol.Coerce(float), vol.Range(LOWEST_STOPPED_FOR_SECONDS, HIGHEST_STOPPED_FOR_SECONDS)
         ),
         vol.Required(SCHEDULE_SWITCH): cv.boolean,
+        vol.Optional(WARN_OFFLINE_AFTER): vol.In(WARN_OFFLINE_CHOICES),
         vol.Optional(IN_SERVICE_FROM): cv.string,
         vol.Optional(IN_SERVICE_UNTIL): cv.string,
     }
@@ -347,7 +350,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dic
                 key: settings.get(key)
                 for key in (
                     SHOWS_ON_WHEN, POWER_SENSORS, RUNNING_ABOVE_WATTS, RUNNING_FOR_SECONDS, STOPPED_FOR_SECONDS,
-                    SCHEDULE_SWITCH, IN_SERVICE_FROM, IN_SERVICE_UNTIL,
+                    SCHEDULE_SWITCH, IN_SERVICE_FROM, IN_SERVICE_UNTIL, WARN_OFFLINE_AFTER,
                 )
             },
             # The page sends this back with every change, so it has to be where the device is now.

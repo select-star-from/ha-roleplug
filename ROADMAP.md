@@ -29,7 +29,8 @@ promised; it's a list to choose from.
   The page says when the Energy dashboard counts the same energy twice, and how to fix it.
   The page of a switch with virtual switches in it lists every plug behind it, and the way to each.
   RolePlug suggests when something counts as running, from a graph of its past power.
-  A plug that's been offline for a day shows up in Home Assistant's Repairs, if its switch is in service.
+  A plug that stays offline shows up in Home Assistant's Repairs, if its switch is in service. Each switch
+  says how long that is: 1, 2, 8 or 24 hours, or never.
 
 ## Next
 

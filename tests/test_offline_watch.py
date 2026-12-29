@@ -9,7 +9,12 @@ from homeassistant.helpers import issue_registry
 from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.roleplug.offline_watch import offline_watch
-from custom_components.roleplug.settings_keys import DOMAIN, VIRTUAL_SWITCHES
+from custom_components.roleplug.settings_keys import (
+    DOMAIN,
+    NEVER,
+    VIRTUAL_SWITCHES,
+    WARN_OFFLINE_AFTER,
+)
 
 from .fake_plugs import (
     PLUG_A,
@@ -168,4 +173,17 @@ async def test_disabling_or_removing_roleplug_leaves_no_warnings(hass: HomeAssis
     await pass_hours(24)
     assert warnings(hass) == {PLUG_WARNING: False}
     await hass.config_entries.async_remove(entry_id)
+    assert warnings(hass) == {}
+
+
+async def test_each_switch_says_how_long(hass: HomeAssistant, porch, pass_hours):
+    await change_switch(hass, porch, **{WARN_OFFLINE_AFTER: "1"})
+    await unplug(hass, PLUG_A)
+    await pass_hours(1)
+    assert warnings(hass) == {PLUG_WARNING: False}
+    issue = issue_registry.async_get(hass).async_get_issue(DOMAIN, PLUG_WARNING)
+    assert issue.translation_placeholders["time"] == "1 hour"
+    await change_switch(hass, porch, **{WARN_OFFLINE_AFTER: NEVER})
+    assert warnings(hass) == {}
+    await pass_hours(48)
     assert warnings(hass) == {}

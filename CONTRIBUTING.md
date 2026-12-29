@@ -175,6 +175,7 @@ tests/
   test_season_energy.py      Energy this season: the rule, and end to end
   test_energy_dashboard.py   what the Energy dashboard counts twice: the rule, and end to end
   test_offline_plugs.py      which offline plugs get a warning, no Home Assistant needed
+  test_readme_automation.py  the README's sump pump automation, run as written there
   test_offline_watch.py      end to end: the warnings in Repairs, Ignore, and going out of service
   test_group_energy.py       end to end: power and energy of a virtual switch with switches in it
   test_groups_as_plugs.py    end to end: Home Assistant groups as plugs, loops, shared plugs in groups

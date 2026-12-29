@@ -60,6 +60,23 @@ test("adding a switch asks every question and saves the answers", async ({ page 
   expect((await messagesSent(page)).at(-1)).toEqual(MESSAGES["saved: Fountain added"]);
 });
 
+test("how long a plug may be offline can be changed", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await expect(page.getByText("Warning after 24 hours")).toBeVisible();
+  await press(page, "Change Offline plugs");
+  await expect(question(page)).toHaveText("When should you hear that one of Pump's plugs is offline?");
+  await page.getByRole("radio", { name: "After 1 hour", exact: true }).click();
+  await press(page, "Save");
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Pump warns after an hour"]);
+});
+
+test("only a switch with plugs of its own has a warning to set", async ({ page }) => {
+  await openPage(page, GARDEN_PAGE);
+  await expect(page.getByRole("button", { name: "Change In service by date" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change Offline plugs" })).toHaveCount(0);
+});
+
 // Ten days in which it worked twice, for an hour and for two.
 const WORKED_TWICE = ({ start }) => ({
   suggestion: {

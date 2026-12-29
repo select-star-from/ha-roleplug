@@ -314,6 +314,7 @@
         "schedule_switch": true,
         "in_service_from": "01-01",
         "in_service_until": "12-31",
+        "warn_offline_after": "24",
         "area": "backyard"
       },
       "virtual_switches": [],
@@ -631,6 +632,7 @@
         "schedule_switch": true,
         "in_service_from": null,
         "in_service_until": null,
+        "warn_offline_after": "24",
         "area": null
       },
       "virtual_switches": [
@@ -838,6 +840,9 @@
           "in_service_entity_id": "switch.pond_in_service"
         }
       ]
+    },
+    "saved: Pump warns after an hour": {
+      "saved": true
     },
     "saved: Pump renamed": {
       "saved": true

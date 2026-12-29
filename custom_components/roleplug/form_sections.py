@@ -56,6 +56,8 @@ from .settings_keys import (
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCHES,
+    WARN_OFFLINE_AFTER,
+    WARN_OFFLINE_CHOICES,
 )
 
 WHOLE_NUMBERS = 1
@@ -163,6 +165,11 @@ def season_section() -> vol.Schema:
             vol.Optional(IN_SERVICE_UNTIL): DateSelector(),
         }
     )
+
+
+def offline_section() -> vol.Schema:
+    """How long a plug may be offline before there's a warning (offline_watch.py)."""
+    return vol.Schema({vol.Required(WARN_OFFLINE_AFTER): choice_buttons(WARN_OFFLINE_CHOICES, WARN_OFFLINE_AFTER)})
 
 
 def extras_section() -> vol.Schema:
