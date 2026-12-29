@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.roleplug.panel_api import SWITCH_DETAILS
 from custom_components.roleplug.settings_keys import VIRTUAL_SWITCHES
 
-from .fake_plugs import TURN_OFF, add_fake_plugs
+from .fake_plugs import TURN_OFF, TURN_ON, add_fake_plugs
 from .roleplug_setup import change_switch, create_switch
 from .test_groups_as_plugs import GROUP, add_group, press
 from .test_panel import ask, start_web_server
@@ -25,12 +25,8 @@ async def christmas(hass: HomeAssistant, plugs: list[str]) -> dict[str, str]:
     return {"Tree": tree, "Porch": porch, "Outdoor": outdoor, "Christmas": top}
 
 
-async def details_of(hass: HomeAssistant, hass_ws_client, switch_id: str) -> dict:
-    return (await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=switch_id))["result"]
-
-
 async def plugs_of(hass: HomeAssistant, hass_ws_client, switch_id: str) -> dict[str, tuple[list[str], bool]]:
-    details = await details_of(hass, hass_ws_client, switch_id)
+    details = (await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=switch_id))["result"]
     return {plug["entity_id"]: (plug["through"], plug["in_service"]) for plug in details["every_plug"]}
 
 
@@ -39,8 +35,6 @@ async def test_every_plug_is_listed_with_the_way_to_it(hass: HomeAssistant, hass
     assert await plugs_of(hass, hass_ws_client, ids["Christmas"]) == {
         PLUG_C: ([], True), PLUG_A: (["Outdoor", "Tree"], True), PLUG_B: (["Outdoor", "Porch"], True),
     }
-    details = await details_of(hass, hass_ws_client, ids["Christmas"])
-    assert details["in_service_inside"] == [f"switch.{name}_in_service" for name in ("outdoor", "tree", "porch")]
 
 
 async def test_a_plug_behind_a_switch_out_of_service_is_still_listed(hass: HomeAssistant, hass_ws_client):
@@ -52,11 +46,12 @@ async def test_a_plug_behind_a_switch_out_of_service_is_still_listed(hass: HomeA
 
 
 async def test_the_way_that_is_in_service_is_the_one_shown(hass: HomeAssistant, hass_ws_client):
-    """Tree is also in Downstairs; with Outdoor put away, that's the way it's switched."""
+    """Tree is also in Downstairs; with Outdoor put away but not Tree, that's the way it's switched."""
     ids = await christmas(hass, [])
     downstairs = await create_switch(hass, "Downstairs", [], **{VIRTUAL_SWITCHES: [ids["Tree"]]})
     await change_switch(hass, ids["Christmas"], **{VIRTUAL_SWITCHES: [ids["Outdoor"], downstairs]})
-    await press(hass, TURN_OFF, "switch.outdoor_in_service")
+    await press(hass, TURN_OFF, "switch.outdoor_in_service")  # takes Tree and Porch along
+    await press(hass, TURN_ON, "switch.tree_in_service")
     assert await plugs_of(hass, hass_ws_client, ids["Christmas"]) == {
         PLUG_A: (["Downstairs", "Tree"], True), PLUG_B: (["Outdoor", "Porch"], False),
     }

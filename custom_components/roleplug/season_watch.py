@@ -89,7 +89,8 @@ def dates_key(starts: str | None, ends: str | None) -> str:
 
 
 async def make_due_changes(hass: HomeAssistant, virtual_switches: Iterable[VirtualSwitch]) -> None:
-    """Going out of service first, so a switch handing a plug over has let go before the next one goes in."""
+    """In the order of their days, so catching up after a while ends the same way as being on all along.
+    On the same day, going out comes first: a switch handing a plug over lets go before the next goes in."""
     today = dt_util.now().date()
     due = []
     for virtual_switch in virtual_switches:
@@ -103,7 +104,7 @@ async def make_due_changes(hass: HomeAssistant, virtual_switches: Iterable[Virtu
         elif changes_made(hass).made_on(virtual_switch.switch_id, dates) is None:
             # Just set, and nothing to do yet: start counting from today.
             await changes_made(hass).remember(virtual_switch.switch_id, dates, today)
-    for virtual_switch, dates, change in sorted(due, key=lambda each: each[2].in_service):
+    for virtual_switch, dates, change in sorted(due, key=lambda each: (each[2].day, each[2].in_service)):
         if change.in_service:
             virtual_switch.put_in_service()
         else:

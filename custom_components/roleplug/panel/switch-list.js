@@ -119,7 +119,7 @@ export class SwitchList {
           make("b", { text: virtualSwitch.name }),
           make("span", { className: "entity", text: virtualSwitch.entity_id || "" }),
         ]),
-        make("span", { className: "detail", text: describe(virtualSwitch) }),
+        make("span", { className: "detail", text: describe(virtualSwitch, this.hass.states) }),
         status ? make("span", { className: `chip ${status.look}`, text: status.label }) : null,
       ]
     );
@@ -141,13 +141,18 @@ function message(text) {
   return make("div", { className: "card" }, [make("p", { className: "message", text })]);
 }
 
-// "Basement · 1 plug · running · energy"
-function describe(virtualSwitch) {
+// "Basement · 1 plug · running · energy", or "2 of 3 virtual switches in service" when some aren't
+// the way the switch itself is.
+function describe(virtualSwitch, states) {
   const plugCount = virtualSwitch.plugs.length;
   const switchCount = virtualSwitch.switch_count;
+  const inside = virtualSwitch.in_service_entity_ids_inside;
+  const inService = inside.filter((entityId) => !isOutOfService({ in_service_entity_id: entityId }, states)).length;
+  const partly = inService !== (isOutOfService(virtualSwitch, states) ? 0 : inside.length);
   const parts = [];
   if (plugCount || !switchCount) parts.push(plugCount === 0 ? "No plugs" : plugCount === ONE_PLUG ? "1 plug" : `${plugCount} plugs`);
-  if (switchCount) parts.push(switchCount === ONE_SWITCH ? "1 virtual switch" : `${switchCount} virtual switches`);
+  if (partly) parts.push(`${inService} of ${inside.length} virtual ${inside.length === ONE_SWITCH ? "switch" : "switches"} in service`);
+  else if (switchCount) parts.push(switchCount === ONE_SWITCH ? "1 virtual switch" : `${switchCount} virtual switches`);
   if (virtualSwitch.area) parts.unshift(virtualSwitch.area);
   if (virtualSwitch.track_running) parts.push("running");
   if (virtualSwitch.track_energy) parts.push("energy");

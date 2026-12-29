@@ -21,6 +21,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
@@ -30,7 +31,6 @@ from .panel import add_panel, remove_panel, serve_panel_files
 from .panel_api import register_panel_api
 from .plug_choices import load_plug_choices, plug_choices
 from .put_in_service_action import register_put_in_service_action
-from .saved_schedules import load_saved_schedules, saved_schedules
 from .season_watch import changes_made, follow_season_dates, load_changes_made
 from .settings_keys import DOMAIN, VIRTUAL_SWITCH
 from .settings_upgrades import upgrade_settings
@@ -51,6 +51,10 @@ OLD_ONE_ENTRY_PER_SWITCH_MESSAGE = (
     "switch. Delete it, add RolePlug again, then add your switches with Add virtual switch."
 )
 
+OLD_SCHEDULES_FILE = f"{DOMAIN}.schedules"
+OLD_SCHEDULES_VERSION = 1
+"""0.5.0 kept answers about pausing here. Nothing uses them any more, so the file is cleaned up."""
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -61,7 +65,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     register_panel_api(hass)
     await load_plug_choices(hass)
     await load_changes_made(hass)
-    await load_saved_schedules(hass)
+    await Store(hass, OLD_SCHEDULES_VERSION, OLD_SCHEDULES_FILE).async_remove()
     await serve_panel_files(hass)
     return True
 
@@ -96,7 +100,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: RolePlugEntry) -> bool:
         entry.runtime_data[saved.subentry_id] = virtual_switch
         entry.async_on_unload(virtual_switch.start())
 
-    await saved_schedules(hass).start()
     remove_entities_no_longer_needed(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     for virtual_switch in entry.runtime_data.values():
@@ -123,7 +126,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: RolePlugEntry) -> None:
     remove_panel(hass)
     await plug_choices(hass).forget()
     await changes_made(hass).forget()
-    await saved_schedules(hass).forget()
 
 
 async def restart_after_change(hass: HomeAssistant, entry: RolePlugEntry) -> None:
