@@ -113,6 +113,13 @@ async def test_switches_deeper_down_count_and_each_sensor_counts_once(hass: Home
     assert watts_of(hass) == ALL_WATTS
 
 
+async def test_a_plug_assigned_directly_and_through_a_switch_in_it_counts_once(hass: HomeAssistant):
+    """The page doesn't offer this, but an edited Home Assistant group can lead to it."""
+    house = await christmas_house(hass)
+    await change_switch(hass, house.christmas, **{PLUGS: [house.tree_plug], POWER_SENSORS: [house.tree_sensor]})
+    assert watts_of(hass) == ALL_WATTS
+
+
 async def test_a_loop_does_no_harm(hass: HomeAssistant):
     house = await christmas_house(hass)
     await change_switch(hass, house.tree, **{VIRTUAL_SWITCHES: [house.christmas]})
