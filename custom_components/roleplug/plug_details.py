@@ -17,7 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 
-from .plug_power_sensors import power_sensors_of_plugs
+from .plug_power_sensors import device_measures_power
 from .plug_protocol import protocol_of
 
 
@@ -36,7 +36,7 @@ def describe_plug(hass: HomeAssistant, plug: str) -> dict[str, Any]:
         "model": device.model if device else None,
         "model_id": device.model_id if device else None,
         "protocol": protocol,
-        "measures_power": bool(power_sensors_of_plugs(hass, [plug])),
+        "measures_power": device_measures_power(hass, plug),
     }
 
 
