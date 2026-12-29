@@ -44,6 +44,7 @@ from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry, device_registry
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.device_registry import DeviceEntry
 
 from .assign_choices import assign_choices, describe_chains_above, only_existing
 from .device_contents import (
@@ -197,7 +198,7 @@ def describe_every_switch(hass: HomeAssistant) -> list[dict[str, Any]]:
     return [describe_switch(hass, saved) for saved in saved_switches(hass)]
 
 
-def device_of(hass: HomeAssistant, switch_id: str):
+def device_of(hass: HomeAssistant, switch_id: str) -> DeviceEntry | None:
     devices = device_registry.async_get(hass)
     for entry in roleplug_entries(hass):
         device = devices.async_get_device_by_identifier((DOMAIN, switch_id), entry.entry_id)
@@ -206,13 +207,13 @@ def device_of(hass: HomeAssistant, switch_id: str):
     return None
 
 
-def area_id_of(hass: HomeAssistant, saved) -> str | None:
+def area_id_of(hass: HomeAssistant, saved: ConfigSubentry) -> str | None:
     """Where the device is now: it may have been moved on the device page since the area was chosen."""
     device = device_of(hass, saved.subentry_id)
     return device.area_id if device else saved.data.get(AREA)
 
 
-def describe_switch(hass: HomeAssistant, saved) -> dict[str, Any]:
+def describe_switch(hass: HomeAssistant, saved: ConfigSubentry) -> dict[str, Any]:
     """What the list shows about one switch."""
     settings = {**DEFAULT_SETTINGS, **saved.data}
     device = device_of(hass, saved.subentry_id)
@@ -248,7 +249,7 @@ def switch_details(
     connection.send_result(message["id"], describe_one_switch_fully(hass, saved))
 
 
-def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
+def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dict[str, Any]:
     switch_id = saved.subentry_id
     settings = {**DEFAULT_SETTINGS, **saved.data}
     described = describe_switch(hass, saved)

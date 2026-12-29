@@ -20,10 +20,12 @@ select = [
   "C90",     # functions with too many paths through them
   "PLE", "PLW",  # more likely mistakes
   "RUF",     # Ruff's own
+  "ANN",     # a function that doesn't say what it takes and returns
   "ASYNC",   # anything that would hold up Home Assistant
   "BLE", "S110",  # catching every error, or hiding one
 ]
 ignore = [
+  "ANN401",  # "Any" is right where Home Assistant passes on whatever it was given
   "E501",    # line length: left to judgement
   "RUF012",  # Home Assistant's own entities set shared values on the class the way this forbids
 ]
@@ -32,4 +34,5 @@ ignore = [
 max-complexity = 10
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["ASYNC110"]  # waiting a moment at a time is fine in a test
+"tests/*" = ["ANN", "ASYNC110"]  # no labels needed, and waiting a moment at a time is fine in a test
+"scripts/*" = ["ANN"]

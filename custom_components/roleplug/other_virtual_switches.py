@@ -11,6 +11,8 @@ WRITES
     Nothing.
 """
 
+from typing import TYPE_CHECKING
+
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
@@ -19,6 +21,9 @@ from .device_contents import THE_SWITCH, platform_of_the_switch, unique_id_for
 from .group_members import plugs_for_sharing
 from .plug_sharing import OtherSwitch
 from .settings_keys import DOMAIN, NAME, PLUGS, VIRTUAL_SWITCH
+
+if TYPE_CHECKING:
+    from .virtual_switch import VirtualSwitch
 
 
 def roleplug_entries(hass: HomeAssistant) -> list[ConfigEntry]:
@@ -49,7 +54,7 @@ def names_of_other_switches(hass: HomeAssistant, except_switch_id: str | None) -
     return [name_of(saved) for saved in other_switches(hass, except_switch_id)]
 
 
-def running_switch_of(hass: HomeAssistant, switch_id: str):
+def running_switch_of(hass: HomeAssistant, switch_id: str) -> VirtualSwitch | None:
     """The running VirtualSwitch with this id, or None if it isn't running
     (RolePlug disabled or failed to start, or the switch is starting right now)."""
     for entry in roleplug_entries(hass):
@@ -59,7 +64,7 @@ def running_switch_of(hass: HomeAssistant, switch_id: str):
     return None
 
 
-def running_switches(hass: HomeAssistant) -> dict:
+def running_switches(hass: HomeAssistant) -> dict[str, VirtualSwitch]:
     """{switch id: VirtualSwitch}, for every running one."""
     return {
         switch_id: running

@@ -12,7 +12,7 @@ WRITES
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry, device_registry
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntry, DeviceInfo
 
 from .settings_keys import AREA, DOMAIN, SHOW_AS, SHOW_AS_LIGHT
 from .virtual_switch import VirtualSwitch
@@ -33,7 +33,7 @@ def describe_device(virtual_switch: VirtualSwitch) -> DeviceInfo:
     )
 
 
-def find_device(hass: HomeAssistant, roleplug_entry_id: str, switch_id: str):
+def find_device(hass: HomeAssistant, roleplug_entry_id: str, switch_id: str) -> DeviceEntry | None:
     """This virtual switch's device in the device registry, once it exists."""
     return device_registry.async_get(hass).async_get_device_by_identifier(
         (DOMAIN, switch_id), roleplug_entry_id

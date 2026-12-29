@@ -8,7 +8,7 @@ WHAT THIS DOES
     "Show as" isn't offered: changing it would change the entity id.
 """
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigSubentry, SubentryFlowResult
 from homeassistant.helpers import entity_registry
@@ -70,6 +70,9 @@ from .settings_keys import (
     VIRTUAL_SWITCHES,
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE, check_season_answer
+
+if TYPE_CHECKING:
+    from .virtual_switch import VirtualSwitch
 
 ONE_PLUG = 1
 """With a single plug that isn't a group, "any" and "all" mean the same thing, so the summary leaves it out."""
@@ -316,7 +319,7 @@ class EditSetupSteps:
             description_placeholders={"name": name, "plug": "", "other": "", **problems.words},
         )
 
-    def apply_fix(self, chosen_fix: str, me, standing_in_the_way: list[OtherSwitch]) -> None:
+    def apply_fix(self, chosen_fix: str, me: VirtualSwitch, standing_in_the_way: list[OtherSwitch]) -> None:
         """Take this switch out of service, or the in-service switches it clashes with."""
         if chosen_fix == TAKE_THIS_SWITCH_OUT:
             me.set_in_service(False)
