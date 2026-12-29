@@ -27,7 +27,9 @@ swapped, you change the plugs behind it and nothing else needs to know.
   in Home Assistant, and automations that use it simply do nothing until it's back.
 - ⚡ **See when it's actually working.** A dehumidifier can be switched on all day but only
   run now and then. If its plug measures power, an optional *Running* sensor shows when it's
-  really working: handy for "tell me when the washing machine has finished".
+  really working: handy for "tell me when the washing machine has finished". RolePlug looks at its
+  past power and suggests the numbers for you. Want the time remaining too? See
+  [Appliances that run a program](#appliances-that-run-a-program).
 - 📊 **Track energy use.** An optional energy total for the Energy dashboard that carries on
   when you swap the plug. A switch with several plugs adds all their power sensors together.
   It counts only while the switch is in service, so switches sharing a plug never count the
@@ -221,8 +223,8 @@ Only the name and what the switch controls are needed to create it. The rest can
 | Plugs | The switches, lights, fans, toggles or groups of them that turn on and off together. With none, the virtual switch is unavailable. |
 | Virtual switches | Other virtual switches this one turns on and off too. |
 | Counts as on | With several plugs: when any plug is on (the default), or only when every plug is on. Offline plugs are left out. |
-| Running | Shows when an appliance is really working: when it draws more than a number of watts for a number of seconds. It starts at 20 W for 5 seconds. Pick a number of watts between what it draws idle and working. For an appliance that pauses partway, such as a washing machine, also set how long the power has to stay low before it counts as stopped. |
-| Energy use | Adds a running total in kWh, for the Energy dashboard. With a first day set under In service by date, also *Energy this season*. |
+| Running | Shows when an appliance is really working: when it draws more than a number of watts for a number of seconds. It starts at 20 W for 5 seconds. Pick a number of watts between what it draws idle and working: the RolePlug page shows its past power as a graph and suggests one, if Home Assistant has enough of it. For an appliance that pauses partway, such as a washing machine, also set how long the power has to stay low before it counts as stopped. |
+| Energy use | Adds a running total in kWh, for the Energy dashboard, and the power now in watts. With a first day set under In service by date, also *Energy this season*. |
 | Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. On a power strip, check that it chose the right outlet's. |
 | Automatic schedule switch | Adds the switch your automations can check before they run. |
 | In service by date | A first day, a last day, or both, every year. |
@@ -245,6 +247,29 @@ sensor of a whole power strip, or for helpers you made from a plug's sensor.
 
 While Christmas is out of service and Tree isn't, only Tree counts, so for that time Tree can show more
 than the Christmas it's part of.
+
+## Appliances that run a program
+
+*Running* answers two questions about anything on a plug: is it working, and is it done? RolePlug stops
+there on purpose. For washing machines, dryers, dishwashers and other appliances that run a program,
+[WashData](https://github.com/3dg1luk43/ha_washdata) goes much further: it learns your programs,
+recognizes which one is running, and says how long is left.
+
+They can work together. RolePlug looks after which plug the machine is on, and WashData after what the
+machine is doing:
+
+1. In RolePlug, create a virtual switch for the machine, such as *Washing Machine*. Answer **Yes** to
+   energy use, which also adds its *Power* sensor. Answer **No** to showing when it's running, so there
+   aren't two sensors saying the same thing.
+2. In WashData, add a device and choose that sensor, such as `sensor.washing_machine_power`, as its
+   **Power Sensor**, instead of the plug's own.
+
+If you replace the plug later, change it in RolePlug only. WashData keeps its sensor, and what it has
+learned. While the virtual switch is out of service, *Power* is unavailable and WashData has nothing to
+go by.
+
+WashData is a separate project, and only an example: anything that reads a power sensor can use
+RolePlug's in the same way.
 
 ## The Put in service action
 

@@ -107,6 +107,7 @@ custom_components/roleplug/
     entity-ids.js              the question that changes a switch's entity IDs
     texts.js                   the explanations from strings.json, and their bold / list formatting
     running-demo.js            the moving picture of "switched on" versus "running"
+    running-history.js         an appliance's real power, and the numbers it suggests for Running
     page-parts.js              building blocks and the look
     roleplug-icons.js          the one-colour RolePlug icon for the sidebar, loaded on every page
 
@@ -131,6 +132,8 @@ custom_components/roleplug/
   season_watch.py            in service by date: makes those changes at midnight, and after a restart
   season_energy.py           Energy this season: when it starts from zero, and when it counts      (pure)
   power_monitoring.py        the "running" rule, and energy that carries over a plug swap           (pure)
+  running_suggestion.py      suggests when something counts as running, from its past power       (pure)
+  power_history.py           gets that past power from Home Assistant's recorder
   device_contents.py         which entities the device holds, from the settings                     (pure)
   device.py                  one HA device per switch, and its area
 
@@ -165,6 +168,8 @@ tests/
   test_switches_in_switches.py  end to end: virtual switches assigned to a virtual switch
   test_partly_on.py          end to end: some plugs on and some off, and turning the rest on
   test_switches_go_along.py  In service and Automatic schedule: a switch takes those in it along
+  test_running_suggestion.py  made-up appliances, no Home Assistant needed
+  test_power_history.py      the suggestion, from readings Home Assistant's recorder has kept
   test_season_energy.py      Energy this season: the rule, and end to end
   test_energy_dashboard.py   what the Energy dashboard counts twice: the rule, and end to end
   test_group_energy.py       end to end: power and energy of a virtual switch with switches in it
@@ -196,7 +201,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in a few seconds:
 
 ```
-pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
+pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_running_suggestion.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):

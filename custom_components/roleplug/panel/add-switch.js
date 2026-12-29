@@ -20,7 +20,7 @@
  *     "roleplug/add_choices"        the assignable plugs, areas and names already taken
  *     "roleplug/assign_choices"     which plugs and virtual switches fit, and why not
  *     "roleplug/plug_power_sensors" the power sensors of the chosen plugs and virtual switches
- *     Live power readings straight from Home Assistant.
+ *     Live power readings straight from Home Assistant, and past ones (running-history.js).
  * WRITES
  *     "roleplug/add_switch" or "roleplug/update_switch", checked again by Home
  *     Assistant with the same rules as the forms (setup_checks.py).
@@ -28,6 +28,7 @@
 
 import { byName, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
+import { RunningHistory } from "./running-history.js";
 import {
   DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, asksRunning, chosenDates, chosenSensors,
   everySensor, hasPower, severalPlugs, showDates, summaryRows, tracksEnergy, tracksRunning,
@@ -561,18 +562,21 @@ export class GuidedAdd {
         { title: "No, switched on is enough", detail: "Right for things that simply work whenever they have power" }),
     ];
     if (a.trackRunning) {
+      const history = this.powerSoFar();
+      const typed = (key) => (value) => { a[key] = value; history.numbersChanged(); };
       parts.push(
+        history.element,
         make("div", { className: "threshold" }, [
           make("label", { text: "Counts as running above", attributes: { for: "watts" } }),
-          this.numberField("watts", a.aboveWatts, (value) => { a.aboveWatts = value; }),
+          this.numberField("watts", a.aboveWatts, typed("aboveWatts")),
           make("span", { text: "W for at least" }),
-          this.numberField("seconds", a.forSeconds, (value) => { a.forSeconds = value; }),
+          this.numberField("seconds", a.forSeconds, typed("forSeconds")),
           make("label", { text: "seconds", attributes: { for: "seconds" } }),
         ]),
         make("div", { className: "hint" }, [...this.explain("runningAbove"), ...this.explain("runningFor")]),
         make("div", { className: "threshold" }, [
           make("label", { text: "Counts as stopped after", attributes: { for: "stopped" } }),
-          this.numberField("stopped", a.stoppedForSeconds, (value) => { a.stoppedForSeconds = value; }),
+          this.numberField("stopped", a.stoppedForSeconds, typed("stoppedForSeconds")),
           make("span", { text: "seconds below that" }),
         ]),
         make("div", { className: "hint" }, this.explain("stoppedFor"))
@@ -584,6 +588,17 @@ export class GuidedAdd {
     };
   }
 
+  // Looked up once for the same sensors, however often the question is drawn.
+  powerSoFar() {
+    const a = this.answers;
+    const sensors = everySensor(a);
+    if (this.history?.sensors.join() !== sensors.join()) {
+      this.history = new RunningHistory(this.hass, sensors, { numbers: () => a, use: (numbers) => { Object.assign(a, numbers); this.draw(); } });
+    }
+    this.history.numbersChanged();
+    return this.history;
+  }
+
   ask_energy() {
     const a = this.answers;
     return {
@@ -592,7 +607,7 @@ export class GuidedAdd {
         make("div", { className: "hint" }, this.explain("energy")),
         this.powerSource(),
         this.yesOrNo(a.trackEnergy, (value) => { a.trackEnergy = value; },
-          { title: "Yes, track energy use", detail: "Adds Energy, in kWh" },
+          { title: "Yes, track energy use", detail: "Adds Energy, in kWh, and Power, in watts" },
           { title: "No, not needed", detail: "You can turn it on later in Setup" }),
         ...(a.trackEnergy ? this.alsoCounted() : []),
       ],
