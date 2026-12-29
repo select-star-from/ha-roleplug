@@ -59,10 +59,11 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
   ]);
   const rows = [
     row("Name", a.name.trim(), "name"),
+    created ? row("Entity ID", wrappableId(look.entityId || "None"), look.entityId ? "entityIds" : null) : null,
     row("Shows as", look.showAs === SHOW_AS_LIGHT ? "Light" : "Switch", created ? null : "kind", created ? null : look.entityId),
     row("Area", look.areaName || "No area", "name"),
     iconRow(a.icon, look.showAs, () => change("name")),
-  ];
+  ].filter(Boolean);
   if (!withoutPlugs) rows.push(row("Plugs", a.plugs.length ? a.plugs.map(look.friendlyName).join(", ") : "None yet", "plugs"));
   if (!withoutPlugs && (look.offerSwitches || a.virtualSwitches.length)) {
     rows.push(row("Virtual switches", a.virtualSwitches.length ? a.virtualSwitches.map(look.switchName).join(", ") : "None", "switches"));

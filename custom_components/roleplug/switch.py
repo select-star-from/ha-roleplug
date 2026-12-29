@@ -85,6 +85,8 @@ class TheVirtualSwitch(TheSwitchItself, SwitchEntity):
 class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
     """A setting-like switch that comes back after a restart the way it was left. Starts on."""
 
+    _started = False
+
     def _tell_virtual_switch(self, on: bool) -> None:
         raise NotImplementedError
 
@@ -103,6 +105,11 @@ class RememberedSwitch(VirtualSwitchEntity, SwitchEntity, RestoreEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
+        # A new entity id adds it again while it's running. Home Assistant remembers nothing under
+        # the new id, so it would count as brand new; what it is now is right.
+        if self._started:
+            return
+        self._started = True
         last_state = await self.async_get_last_state()
         if last_state is not None and last_state.state in (STATE_ON, STATE_OFF):
             self._restore(last_state.state == STATE_ON)
