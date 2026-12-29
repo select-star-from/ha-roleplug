@@ -88,7 +88,8 @@ export function makeRunningDemo(name) {
   const started = performance.now();
   const play = (time) => {
     if (!element.isConnected && performance.now() - started > MILLISECONDS_PER_SECOND) return; // page moved on
-    const fraction = ((time - started) / (SECONDS_FOR_ONE_PLAY * MILLISECONDS_PER_SECOND)) % 1;
+    // The first frame's time can be from just before we started.
+    const fraction = (Math.max(0, time - started) / (SECONDS_FOR_ONE_PLAY * MILLISECONDS_PER_SECOND)) % 1;
     show(fraction * TOTAL_LENGTH);
     requestAnimationFrame(play);
   };

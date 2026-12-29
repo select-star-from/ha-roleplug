@@ -97,11 +97,13 @@ from .settings_keys import (
     DOMAIN,
     HIGHEST_RUNNING_ABOVE_WATTS,
     HIGHEST_RUNNING_FOR_SECONDS,
+    HIGHEST_STOPPED_FOR_SECONDS,
     ICON,
     IN_SERVICE_FROM,
     IN_SERVICE_UNTIL,
     LOWEST_RUNNING_ABOVE_WATTS,
     LOWEST_RUNNING_FOR_SECONDS,
+    LOWEST_STOPPED_FOR_SECONDS,
     NAME,
     PLUGS,
     POWER_SENSORS,
@@ -113,6 +115,7 @@ from .settings_keys import (
     SHOW_AS_SWITCH,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_CHOICES,
+    STOPPED_FOR_SECONDS,
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCH,
@@ -153,6 +156,9 @@ NEW_SWITCH_SETTINGS = vol.Schema(
         ),
         vol.Optional(RUNNING_FOR_SECONDS): vol.All(
             vol.Coerce(float), vol.Range(LOWEST_RUNNING_FOR_SECONDS, HIGHEST_RUNNING_FOR_SECONDS)
+        ),
+        vol.Optional(STOPPED_FOR_SECONDS): vol.All(
+            vol.Coerce(float), vol.Range(LOWEST_STOPPED_FOR_SECONDS, HIGHEST_STOPPED_FOR_SECONDS)
         ),
         vol.Required(SCHEDULE_SWITCH): cv.boolean,
         vol.Optional(IN_SERVICE_FROM): cv.string,
@@ -316,8 +322,8 @@ def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dic
             **{
                 key: settings.get(key)
                 for key in (
-                    SHOWS_ON_WHEN, POWER_SENSORS, RUNNING_ABOVE_WATTS, RUNNING_FOR_SECONDS, SCHEDULE_SWITCH,
-                    IN_SERVICE_FROM, IN_SERVICE_UNTIL,
+                    SHOWS_ON_WHEN, POWER_SENSORS, RUNNING_ABOVE_WATTS, RUNNING_FOR_SECONDS, STOPPED_FOR_SECONDS,
+                    SCHEDULE_SWITCH, IN_SERVICE_FROM, IN_SERVICE_UNTIL,
                 )
             },
             # The page sends this back with every change, so it has to be where the device is now.

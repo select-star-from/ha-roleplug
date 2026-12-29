@@ -51,11 +51,14 @@ OLD_POWER_MONITORING = "power_monitoring"
 """Before the split, one choice turned both on. settings_upgrades.py converts it."""
 RUNNING_ABOVE_WATTS = "running_above_watts"
 RUNNING_FOR_SECONDS = "running_for_seconds"
+STOPPED_FOR_SECONDS = "stopped_for_seconds"
 
 DEFAULT_RUNNING_ABOVE_WATTS = 20
 """Above the standby draw of a typical appliance (a few watts) and well below its running draw."""
 DEFAULT_RUNNING_FOR_SECONDS = 5
 """Long enough that a start-up spike doesn't count as running."""
+DEFAULT_STOPPED_FOR_SECONDS = 0
+"""Off at the first low reading, as it was before this setting existed: an update changes nobody's automations."""
 
 LOWEST_RUNNING_ABOVE_WATTS = 0
 HIGHEST_RUNNING_ABOVE_WATTS = 5000
@@ -63,6 +66,9 @@ HIGHEST_RUNNING_ABOVE_WATTS = 5000
 LOWEST_RUNNING_FOR_SECONDS = 0
 HIGHEST_RUNNING_FOR_SECONDS = 3600
 """An hour. Longer than that is not "ignore brief spikes" any more."""
+LOWEST_STOPPED_FOR_SECONDS = 0
+HIGHEST_STOPPED_FOR_SECONDS = 3600
+"""An hour. "Tell me when it's finished" would come too late to be of use."""
 
 # ── Schedule switch ───────────────────────────────────────────────────────
 SCHEDULE_SWITCH = "schedule_switch"
@@ -82,5 +88,6 @@ DEFAULT_SETTINGS = {
     TRACK_ENERGY: False,
     RUNNING_ABOVE_WATTS: DEFAULT_RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS: DEFAULT_RUNNING_FOR_SECONDS,
+    STOPPED_FOR_SECONDS: DEFAULT_STOPPED_FOR_SECONDS,
     SCHEDULE_SWITCH: False,
 }

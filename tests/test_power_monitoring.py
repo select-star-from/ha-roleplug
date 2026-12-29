@@ -22,8 +22,8 @@ ONE_KILOWATT = 1000
 TWO_HOURS = 2 * SECONDS_PER_HOUR
 
 
-def make_rule():
-    return RunningRule(running_above_watts=RUNNING_ABOVE_WATTS, running_for_seconds=RUNNING_FOR_SECONDS)
+def make_rule(stopped_for_seconds=0):
+    return RunningRule(running_above_watts=RUNNING_ABOVE_WATTS, running_for_seconds=RUNNING_FOR_SECONDS, stopped_for_seconds=stopped_for_seconds)
 
 
 def test_standby_draw_is_not_running():
@@ -50,8 +50,8 @@ def test_rule_says_when_to_check_again():
     """The wiring uses this to re-check once the delay has passed, even if no new reading arrives."""
     rule = make_rule()
     rule.new_reading(RUNNING_WATTS, START)
-    assert rule.seconds_until_running(START) == RUNNING_FOR_SECONDS
-    assert rule.seconds_until_running(LONG_ENOUGH) is None
+    assert rule.seconds_until_change(START) == RUNNING_FOR_SECONDS
+    assert rule.seconds_until_change(LONG_ENOUGH) is None
 
 
 def test_dropping_below_threshold_stops_running_at_once():
@@ -59,6 +59,65 @@ def test_dropping_below_threshold_stops_running_at_once():
     rule.new_reading(RUNNING_WATTS, START)
     rule.new_reading(STANDBY_WATTS, LONG_ENOUGH + 1)
     assert rule.is_running(LONG_ENOUGH + 1) is False
+
+
+STOPPED_FOR_SECONDS = 180
+PAUSE = LONG_ENOUGH + 1
+STILL_PAUSED = PAUSE + STOPPED_FOR_SECONDS - 1
+PAUSED_TOO_LONG = PAUSE + STOPPED_FOR_SECONDS
+
+
+def paused_rule():
+    """Running, then low since PAUSE."""
+    rule = make_rule(STOPPED_FOR_SECONDS)
+    rule.new_reading(RUNNING_WATTS, START)
+    rule.new_reading(STANDBY_WATTS, PAUSE)
+    return rule
+
+
+def test_a_pause_does_not_stop_running_until_it_lasts_long_enough():
+    rule = paused_rule()
+    assert rule.is_running(STILL_PAUSED) is True
+    assert rule.seconds_until_change(PAUSE) == STOPPED_FOR_SECONDS
+    assert rule.is_running(PAUSED_TOO_LONG) is False
+    assert rule.seconds_until_change(PAUSED_TOO_LONG) is None
+
+
+def test_more_low_readings_do_not_make_the_pause_start_again():
+    rule = paused_rule()
+    rule.new_reading(STANDBY_WATTS + 1, STILL_PAUSED)
+    assert rule.is_running(PAUSED_TOO_LONG) is False
+
+
+def test_power_back_within_the_pause_keeps_it_running():
+    rule = paused_rule()
+    rule.new_reading(RUNNING_WATTS, STILL_PAUSED)
+    assert rule.is_running(STILL_PAUSED) is True
+    assert rule.seconds_until_change(STILL_PAUSED) is None
+    rule.new_reading(STANDBY_WATTS, PAUSED_TOO_LONG)  # a new pause, counted from now
+    assert rule.is_running(PAUSED_TOO_LONG + STOPPED_FOR_SECONDS - 1) is True
+
+
+def test_after_it_stopped_a_spike_is_too_short_to_count_again():
+    rule = paused_rule()
+    rule.new_reading(RUNNING_WATTS, PAUSED_TOO_LONG)
+    assert rule.is_running(PAUSED_TOO_LONG + RUNNING_FOR_SECONDS - 1) is False
+    assert rule.is_running(PAUSED_TOO_LONG + RUNNING_FOR_SECONDS) is True
+
+
+def test_a_spike_that_never_counted_does_not_linger():
+    rule = make_rule(STOPPED_FOR_SECONDS)
+    rule.new_reading(RUNNING_WATTS, START)
+    rule.new_reading(STANDBY_WATTS, JUST_TOO_SOON)
+    assert rule.is_running(JUST_TOO_SOON) is False
+
+
+def test_a_lost_reading_stops_it_at_once_even_during_a_pause():
+    rule = paused_rule()
+    rule.new_reading(None, PAUSE + 1)
+    assert rule.is_running(PAUSE + 1) is False
+    rule.new_reading(STANDBY_WATTS, PAUSE + 2)
+    assert rule.is_running(PAUSE + 2) is False
 
 
 def test_lost_reading_is_not_running():

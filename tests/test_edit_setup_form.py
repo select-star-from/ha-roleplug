@@ -17,6 +17,7 @@ from custom_components.roleplug.settings_keys import (
     SCHEDULE_SWITCH,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ANY_PLUG_IS_ON,
+    STOPPED_FOR_SECONDS,
     TRACK_ENERGY,
     TRACK_RUNNING,
 )
@@ -189,6 +190,11 @@ async def test_running_needs_a_power_sensor(hass: HomeAssistant):
     assert result["type"] is FlowResultType.ABORT
     menu = await open_edit_setup(hass, dehumidifier)
     assert menu["description_placeholders"]["power"] == f"running above 20 W for 5 s, from {FAKE_POWER_SENSOR}"
+    result = await open_section(hass, dehumidifier, "power")
+    await answer(hass, result, {**running, POWER_SENSORS: [FAKE_POWER_SENSOR], STOPPED_FOR_SECONDS: 180})
+    await hass.async_block_till_done()
+    menu = await open_edit_setup(hass, dehumidifier)
+    assert "for 5 s until it's below that for 180 s" in menu["description_placeholders"]["power"]
 
 
 PORCH_SCHEDULE = "switch.porch_lights_automatic_schedule"

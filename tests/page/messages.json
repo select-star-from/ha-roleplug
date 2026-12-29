@@ -46,7 +46,7 @@
       "name": "Pump", "area": "backyard", "icon": "mdi:pump",
       "plugs": ["switch.plug_a", "switch.plug_b"], "virtual_switches": [], "shows_on_when": "all",
       "power_sensors": ["sensor.plug_a_power"], "track_running": true, "track_energy": true,
-      "running_above_watts": 35, "running_for_seconds": 10, "schedule_switch": true,
+      "running_above_watts": 35, "running_for_seconds": 10, "stopped_for_seconds": 180, "schedule_switch": true,
       "in_service_from": "01-01", "in_service_until": "12-31"
     }
   },
@@ -57,7 +57,7 @@
       "name": "Garden Pump", "area": "backyard", "icon": "mdi:pump",
       "plugs": ["switch.plug_a"], "virtual_switches": [], "shows_on_when": "any",
       "power_sensors": ["sensor.plug_a_power"], "track_running": true, "track_energy": true,
-      "running_above_watts": 35, "running_for_seconds": 10, "schedule_switch": true,
+      "running_above_watts": 35, "running_for_seconds": 10, "stopped_for_seconds": 180, "schedule_switch": true,
       "in_service_from": "01-01", "in_service_until": "12-31"
     }
   },
@@ -72,7 +72,7 @@
       "name": "Fountain", "show_as": "switch",
       "plugs": ["switch.plug_c"], "virtual_switches": [], "shows_on_when": "any",
       "power_sensors": ["sensor.plug_c_power"], "track_running": true, "track_energy": true,
-      "running_above_watts": 20, "running_for_seconds": 5, "schedule_switch": false
+      "running_above_watts": 20, "running_for_seconds": 5, "stopped_for_seconds": 180, "schedule_switch": false
     }
   },
   "saved: Garden counts as on when all are": {
@@ -80,7 +80,7 @@
     "settings": {
       "name": "Garden", "area": null, "icon": null, "plugs": [],
       "shows_on_when": "all", "power_sensors": null, "track_running": false, "track_energy": true,
-      "running_above_watts": 20, "running_for_seconds": 5, "schedule_switch": true, "in_service_from": null,
+      "running_above_watts": 20, "running_for_seconds": 5, "stopped_for_seconds": 0, "schedule_switch": true, "in_service_from": null,
       "in_service_until": null, "virtual_switches": ["id_of_Pump", "id_of_Pond"]
     }
   },
@@ -89,7 +89,7 @@
     "settings": {
       "name": "Garden", "area": null, "icon": null, "plugs": [],
       "shows_on_when": "any", "power_sensors": null, "track_running": false, "track_energy": true,
-      "running_above_watts": 20, "running_for_seconds": 5, "schedule_switch": true, "in_service_from": null,
+      "running_above_watts": 20, "running_for_seconds": 5, "stopped_for_seconds": 0, "schedule_switch": true, "in_service_from": null,
       "in_service_until": null, "virtual_switches": []
     }
   },
@@ -98,7 +98,7 @@
     "settings": {
       "name": "Terrace", "show_as": "switch", "plugs": [], "virtual_switches": ["id_of_Pump"],
       "shows_on_when": "any", "track_running": false, "track_energy": true, "running_above_watts": 20,
-      "running_for_seconds": 5, "schedule_switch": false
+      "running_for_seconds": 5, "stopped_for_seconds": 0, "schedule_switch": false
     }
   }
 }

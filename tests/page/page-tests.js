@@ -47,6 +47,7 @@ test("adding a switch asks every question and saves the answers", async ({ page 
   await press(page, "Skip");
   await expect(question(page)).toHaveText("Do you want to know when Fountain is actually working?");
   await page.getByRole("radio", { name: /^Yes/ }).click();
+  await page.getByRole("spinbutton", { name: "Counts as stopped after" }).fill("180");
   await press(page, "Next");
   await expect(question(page)).toHaveText("Keep a running total of the energy Fountain uses?");
   await page.getByRole("radio", { name: /^Yes/ }).click();

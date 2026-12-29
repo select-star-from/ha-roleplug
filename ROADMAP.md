@@ -24,15 +24,9 @@ promised; it's a list to choose from.
 
 - **Not released yet:** turning off a whole area no longer takes its switches out of service or pauses
   them, and one outlet of a power strip no longer counts the whole strip's power.
+  Running can wait a while before it turns off, so a washing machine that pauses doesn't look finished.
 
 ## Next
-
-### Running: "stopped for at least"
-Running turns off at the first low reading, so a washing machine that pauses mid-cycle looks finished,
-and "tell me when it's finished" goes off early. No number of watts fixes that.
-- A third number beside the two there are: how long the power has to stay low before Running turns off.
-- Switches made before then keep 0 seconds, so an update changes nobody's automations.
-- Losing the reading, or going out of service, still turns Running off at once.
 
 ### Dashboards and the Energy dashboard, in words
 - **README:** how to show a card only while its switch is in service, with a visibility condition on
@@ -58,7 +52,7 @@ sensor's history, so RolePlug can often suggest it straight away.
   have meant: "Idle about 3 W, working about 300 W. Above 40 W, it ran 4 times this week."
 - **No history, or no clear gap** between idle and working: say so, and offer to look again later.
 - **A plug that moved:** let people choose the period, as older history may be another appliance's.
-- Suggests "stopped for at least" too, from the pauses in it, so that comes first.
+- Suggests how long before it counts as stopped too, from the pauses in it.
 
 ### Notice what the Energy dashboard counts twice
 Compare what's really in the Energy dashboard with what each switch counts, and warn only about real
