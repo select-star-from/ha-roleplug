@@ -39,6 +39,12 @@ Every number and fixed string has a name:
   that value.
 - Tests use named values too (`STANDBY_WATTS`, `RUNNING_WATTS`), so a test reads as a sentence.
 
+### Every function says what it takes and returns
+
+New and changed Python is labeled with types: `def name_of(saved: ConfigSubentry) -> str`. Python ignores the
+labels when it runs, but they tell the reader what to expect. Ruff refuses a function in
+`custom_components/` without them. Use the real type; `Any` is for what Home Assistant passes on as it is.
+
 ## How the code is organised
 
 The rules, so the code reads like a flow you can follow connection to connection:
