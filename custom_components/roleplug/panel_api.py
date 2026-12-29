@@ -48,6 +48,7 @@ from .assign_choices import assign_choices, describe_chains_above, only_existing
 from .device_contents import (
     AUTOMATIC_SCHEDULE,
     ENERGY,
+    ENERGY_THIS_SEASON,
     ENTITY_PLATFORM_OF,
     IN_SERVICE,
     PARTLY_ON,
@@ -276,7 +277,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dic
     described = describe_switch(hass, saved)
     entities = {
         key: entity_id_of(hass, switch_id, key, ENTITY_PLATFORM_OF[key])
-        for key in (AUTOMATIC_SCHEDULE, RUNNING, POWER, ENERGY, PARTLY_ON)
+        for key in (AUTOMATIC_SCHEDULE, RUNNING, POWER, ENERGY, ENERGY_THIS_SEASON, PARTLY_ON)
     }
     registry = entity_registry.async_get(hass)
     others = summaries_of_other_switches(hass, switch_id)

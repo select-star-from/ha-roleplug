@@ -101,6 +101,13 @@ years. A date missed while Home Assistant was off is caught up when it starts. T
 shows the first and last day under In service. Set the dates with **Change** on *In service by date*, under Setup on the switch's page,
 or under **Reconfigure** on the RolePlug integration page.
 
+**What did Christmas cost?** A switch that tracks energy and has a first day also gets *Energy this
+season*, in kWh. It starts from zero on the first day, and keeps its number after the last day until
+the next season. Switching In service by hand doesn't start it again. Its page and its `counted_from`
+attribute say which day it counts from: if you set it up halfway through a season, it starts that day.
+To look back at earlier years, use *Energy* in the Energy dashboard. *Energy this season* isn't offered
+there, so nothing is counted twice.
+
 **Automatic schedule.** This switch does nothing by itself. Each automation that runs the schedule
 checks it first, and only goes ahead while it's on:
 
@@ -201,7 +208,7 @@ Only the name and what the switch controls are needed to create it. The rest can
 | Virtual switches | Other virtual switches this one turns on and off too. |
 | Counts as on | With several plugs: when any plug is on (the default), or only when every plug is on. Offline plugs are left out. |
 | Running | Shows when an appliance is really working: when it draws more than a number of watts for a number of seconds. It starts at 20 W for 5 seconds. Pick a number of watts between what it draws idle and working. For an appliance that pauses partway, such as a washing machine, also set how long the power has to stay low before it counts as stopped. |
-| Energy use | Adds a running total in kWh, for the Energy dashboard. |
+| Energy use | Adds a running total in kWh, for the Energy dashboard. With a first day set under In service by date, also *Energy this season*. |
 | Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. On a power strip, check that it chose the right outlet's. |
 | Automatic schedule switch | Adds the switch your automations can check before they run. |
 | In service by date | A first day, a last day, or both, every year. |

@@ -69,6 +69,15 @@
         "unit_of_measurement": "kWh"
       }
     },
+    "sensor.pump_energy_this_season": {
+      "state": "0.0",
+      "attributes": {
+        "friendly_name": "Pump Energy this season",
+        "device_class": "energy",
+        "unit_of_measurement": "kWh",
+        "counted_from": "2026-06-15"
+      }
+    },
     "sensor.pump_power": {
       "state": "40.0",
       "attributes": {
@@ -288,6 +297,7 @@
         "running": "binary_sensor.pump_running",
         "power": "sensor.pump_power",
         "energy": "sensor.pump_energy",
+        "energy_this_season": "sensor.pump_energy_this_season",
         "partly_on": null
       },
       "settings": {
@@ -592,6 +602,7 @@
         "running": null,
         "power": "sensor.garden_power",
         "energy": "sensor.garden_energy",
+        "energy_this_season": null,
         "partly_on": "binary_sensor.garden_partly_on"
       },
       "settings": {
@@ -822,6 +833,10 @@
         {
           "now": "sensor.pump_energy",
           "ending": "_energy"
+        },
+        {
+          "now": "sensor.pump_energy_this_season",
+          "ending": "_energy_this_season"
         }
       ],
       "used_by": [

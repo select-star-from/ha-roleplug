@@ -25,6 +25,7 @@ def describe(virtual_switch: VirtualSwitch) -> dict[str, Any]:
         "watts": virtual_switch.watts,
         "running": virtual_switch.running,
         "energy_kilowatt_hours": virtual_switch.energy.kilowatt_hours,
+        "season_kilowatt_hours": virtual_switch.season_energy.kilowatt_hours,
     }
 
 
