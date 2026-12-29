@@ -11,10 +11,9 @@ from pathlib import Path
 
 from homeassistant.components import frontend
 from homeassistant.config_entries import ConfigEntryDisabler
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.roleplug.panel import (
     ICONS_FILE,
@@ -121,7 +120,13 @@ async def test_saving_a_switch_never_takes_the_page_away(hass: HomeAssistant):
     await start_web_server(hass)
     await add_fake_plugs(hass, PLUG_A)
     await install_roleplug(hass)
-    changes_to_the_sidebar = async_capture_events(hass, frontend.EVENT_PANELS_UPDATED)
+    changes_to_the_sidebar = []
+
+    @callback
+    def remember(event: Event) -> None:
+        changes_to_the_sidebar.append(event)
+
+    hass.bus.async_listen(frontend.EVENT_PANELS_UPDATED, remember)
     switch_id = await create_switch(hass, PORCH, [PLUG_A])
     await change_switch(hass, switch_id, **{PLUGS: []})
     hass.config_entries.async_remove_subentry(roleplug_entry(hass), switch_id)
