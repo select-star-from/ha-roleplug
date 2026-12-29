@@ -5,6 +5,7 @@ from custom_components.roleplug.device_contents import (
     ENERGY,
     IN_SERVICE,
     PARTLY_ON,
+    PLUG_OFFLINE,
     POWER,
     RUNNING,
     THE_SWITCH,
@@ -62,6 +63,12 @@ def test_partly_on_needs_more_than_one_plug():
     assert PARTLY_ON in entities_this_switch_needs({PLUGS: ["switch.plug_a", "switch.plug_b"]})
     assert PARTLY_ON in entities_this_switch_needs({VIRTUAL_SWITCHES: ["id_of_tree"]})
     assert PARTLY_ON in entities_this_switch_needs({PLUGS: ["switch.backyard_group"]}, has_group=True)
+
+
+def test_plug_offline_needs_something_that_can_be_offline():
+    assert PLUG_OFFLINE not in entities_this_switch_needs({PLUGS: []})
+    assert PLUG_OFFLINE in entities_this_switch_needs({PLUGS: ["switch.plug_a"]})
+    assert PLUG_OFFLINE in entities_this_switch_needs({VIRTUAL_SWITCHES: ["id_of_tree"]})
 
 
 def test_unique_id_joins_entry_and_entity_key():

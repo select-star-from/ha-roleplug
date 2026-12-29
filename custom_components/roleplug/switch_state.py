@@ -19,6 +19,8 @@ PLUG_IS_ON = "on"
 PLUG_IS_OFF = "off"
 ONLINE_PLUG_STATES = {PLUG_IS_ON, PLUG_IS_OFF}
 """Anything else ("unavailable", "unknown", nothing yet) means the plug is offline."""
+GONE = {None, "unavailable"}
+"""The plug can't be reached, or isn't in Home Assistant."""
 
 
 class SwitchState(Enum):
@@ -37,6 +39,11 @@ def plug_is_online(plug_state: str | None) -> bool:
 def plugs_that_can_be_switched(plug_states: dict[str, str | None]) -> list[str]:
     """The plugs that are online, in the order they were chosen. Offline plugs are skipped."""
     return [plug for plug, state in plug_states.items() if plug_is_online(state)]
+
+
+def plugs_that_dropped_out(plug_states: dict[str, str | None]) -> list[str]:
+    """Not "unknown": some plugs say that until they're first switched, and nothing is wrong with them."""
+    return [plug for plug, state in plug_states.items() if state in GONE]
 
 
 def every_plug_is_offline(plug_states: dict[str, str | None]) -> bool:

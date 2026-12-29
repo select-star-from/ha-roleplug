@@ -16,7 +16,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import CoreState, Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry, issue_registry
 from homeassistant.helpers.event import async_track_point_in_utc_time
@@ -37,6 +36,7 @@ from .plug_details import name_of_integration
 from .plug_tracking import read_state_now
 from .real_plugs import plugs_to_switch
 from .settings_keys import DOMAIN, WARN_OFFLINE_AFTER
+from .switch_state import plugs_that_dropped_out
 
 STORE_KEY = f"{DOMAIN}.ignored_offline_plugs"
 STORE_VERSION = 1
@@ -104,7 +104,7 @@ class OfflineWatch:
         now = dt_util.utcnow()
         used_by = self._plugs_in_service()
         ignored_before = set(self.plugs.ignored)
-        self.plugs.look({plug: use.wait for plug, use in used_by.items()}, {plug for plug in used_by if self._is_offline(plug)}, now)
+        self.plugs.look({plug: use.wait for plug, use in used_by.items()}, set(plugs_that_dropped_out({plug: read_state_now(self.hass, plug) for plug in used_by})), now)
         if self.plugs.ignored != ignored_before:
             self._save()
         registry = entity_registry.async_get(self.hass)
@@ -128,10 +128,6 @@ class OfflineWatch:
                 use.wait = min(use.wait, wait)
                 use.names.append(running.name)
         return used_by
-
-    def _is_offline(self, plug: str) -> bool:
-        """Not "unknown": some plugs say that until they're first switched."""
-        return read_state_now(self.hass, plug) in (None, STATE_UNAVAILABLE)
 
     # ── The warnings ──────────────────────────────────────────────────────
     def _show(self, warnings: list[Warning], used_by: dict[str, PlugInUse]) -> None:

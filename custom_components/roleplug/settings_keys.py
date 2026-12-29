@@ -76,7 +76,7 @@ SCHEDULE_SWITCH = "schedule_switch"
 # ── Offline plugs ─────────────────────────────────────────────────────────
 WARN_OFFLINE_AFTER = "warn_offline_after"
 NEVER = "never"
-WARN_OFFLINE_CHOICES = ["1", "2", "8", "24", NEVER]
+WARN_OFFLINE_CHOICES = ["1", "8", "24", NEVER]
 """Hours, as text: that's what Home Assistant's forms can offer."""
 DEFAULT_WARN_OFFLINE_AFTER = "24"
 """Long enough for a router update, a power cut, or borrowing the plug for an afternoon."""

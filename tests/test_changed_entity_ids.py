@@ -32,6 +32,7 @@ FOUNTAIN = "Fountain"
 GARDEN = "Garden"
 EVERYTHING_ON = {SCHEDULE_SWITCH: True, TRACK_RUNNING: True, TRACK_ENERGY: True, POWER_SENSORS: [POWER_SENSOR]}
 EVERY_CHANGE = {
+    "binary_sensor.pump_plug_offline": "binary_sensor.fountain_plug_offline",
     "switch.pump": "switch.fountain",
     "switch.pump_in_service": "switch.fountain_in_service",
     "switch.pump_automatic_schedule": "switch.fountain_automatic_schedule",

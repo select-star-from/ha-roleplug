@@ -79,6 +79,7 @@ from .switch_state import (
     every_plug_is_offline,
     plugs_on_and_off,
     plugs_that_can_be_switched,
+    plugs_that_dropped_out,
     work_out_switch_state,
 )
 
@@ -160,6 +161,11 @@ class VirtualSwitch:
     def plugs_on_and_off(self) -> tuple[list[str], list[str]]:
         """Its real plugs that are on, and those that are off."""
         return plugs_on_and_off(self.plug_states, self.in_service)
+
+    @property
+    def plugs_offline(self) -> list[str]:
+        """Out of service: none, as nobody expects them online."""
+        return plugs_that_dropped_out(self.plug_states) if self.in_service else []
 
     @property
     def running(self) -> bool:

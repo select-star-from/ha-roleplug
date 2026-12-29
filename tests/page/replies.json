@@ -17,6 +17,27 @@
         "plugs_off": []
       }
     },
+    "binary_sensor.garden_plug_offline": {
+      "state": "off",
+      "attributes": {
+        "friendly_name": "Garden Plug offline",
+        "device_class": "problem"
+      }
+    },
+    "binary_sensor.pond_plug_offline": {
+      "state": "off",
+      "attributes": {
+        "friendly_name": "Pond Plug offline",
+        "device_class": "problem"
+      }
+    },
+    "binary_sensor.pump_plug_offline": {
+      "state": "off",
+      "attributes": {
+        "friendly_name": "Pump Plug offline",
+        "device_class": "problem"
+      }
+    },
     "binary_sensor.pump_running": {
       "state": "off",
       "attributes": {
@@ -877,6 +898,10 @@
         {
           "now": "sensor.pump_energy_this_season",
           "ending": "_energy_this_season"
+        },
+        {
+          "now": "binary_sensor.pump_plug_offline",
+          "ending": "_plug_offline"
         }
       ],
       "used_by": [

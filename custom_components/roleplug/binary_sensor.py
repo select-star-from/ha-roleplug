@@ -1,9 +1,10 @@
-"""Binary sensor entities: "Running", when power monitoring is on, and "Partly on".
+"""Binary sensor entities: "Running", when power monitoring is on, "Partly on" and "Plug offline".
 
 WHAT THIS DOES
     Shows whether the appliance is running, by the rule in power_monitoring.py.
     Partly on: some of the plugs are on and some are off. For a dashboard or an
     automation: turning the switch on then brings on the rest.
+    Plug offline: one of its plugs dropped out, for an automation that notifies you.
 """
 
 from typing import Any
@@ -17,7 +18,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import RolePlugEntry
-from .device_contents import PARTLY_ON, RUNNING
+from .device_contents import PARTLY_ON, PLUG_OFFLINE, RUNNING
 from .entity import VirtualSwitchEntity, add_entities_for_each_switch
 from .virtual_switch import VirtualSwitch
 
@@ -26,6 +27,7 @@ PARALLEL_UPDATES = 0
 
 PLUGS_ON = "plugs_on"
 PLUGS_OFF = "plugs_off"
+PLUGS_OFFLINE = "plugs_offline"
 OUT_OF_SERVICE = "out_of_service"
 """Automations can check this, so putting a switch away doesn't look like the appliance finishing."""
 
@@ -39,8 +41,8 @@ async def async_setup_entry(
 
 
 def binary_sensor_entities_for(virtual_switch: VirtualSwitch) -> list[BinarySensorEntity]:
-    """Running, if power monitoring is on, and Partly on, if it can have several plugs."""
-    kinds = {RUNNING: RunningSensor, PARTLY_ON: PartlyOnSensor}
+    """Running, if power monitoring is on, Partly on, if it can have several plugs, and Plug offline, if it has any."""
+    kinds = {RUNNING: RunningSensor, PARTLY_ON: PartlyOnSensor, PLUG_OFFLINE: PlugOfflineSensor}
     return [kind(virtual_switch) for key, kind in kinds.items() if key in virtual_switch.entities_needed]
 
 
@@ -86,3 +88,22 @@ class PartlyOnSensor(VirtualSwitchEntity, BinarySensorEntity):
         """Which ones, so an automation can name them."""
         on, off = self.virtual_switch.plugs_on_and_off
         return {PLUGS_ON: on, PLUGS_OFF: off}
+
+
+class PlugOfflineSensor(VirtualSwitchEntity, BinarySensorEntity):
+    """On as soon as any of its plugs is offline. An automation decides how long is too long."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _unrecorded_attributes = frozenset({PLUGS_OFFLINE})
+
+    def __init__(self, virtual_switch: VirtualSwitch) -> None:
+        super().__init__(virtual_switch, PLUG_OFFLINE)
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self.virtual_switch.plugs_offline)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {PLUGS_OFFLINE: self.virtual_switch.plugs_offline}

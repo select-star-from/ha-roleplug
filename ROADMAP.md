@@ -30,7 +30,8 @@ promised; it's a list to choose from.
   The page of a switch with virtual switches in it lists every plug behind it, and the way to each.
   RolePlug suggests when something counts as running, from a graph of its past power.
   A plug that stays offline shows up in Home Assistant's Repairs, if its switch is in service. Each switch
-  says how long that is: 1, 2, 8 or 24 hours, or never.
+  says how long that is: 1, 8 or 24 hours, or never. A *Plug offline* sensor turns on
+  right away, for your own automations.
 
 ## Next
 

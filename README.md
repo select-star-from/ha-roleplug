@@ -242,7 +242,7 @@ Only the name and what the switch controls are needed to create it. The rest can
 | Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. On a power strip, check that it chose the right outlet's. |
 | Automatic schedule switch | Adds the switch your automations can check before they run. |
 | In service by date | A first day, a last day, or both, every year. |
-| Offline plugs | How long a plug can be offline before there's a warning: 1, 2, 8 or 24 hours (the default), or never. |
+| Offline plugs | How long a plug can be offline before there's a warning: 1, 8 or 24 hours (the default), or never. |
 
 ## When a plug stays offline
 
@@ -258,24 +258,22 @@ borrowing.
   out of service and is back in.
 - **After Home Assistant restarts,** the time starts again.
 
-It isn't sent to your phone. For something that can't wait, make an automation as well.
+It isn't sent to your phone. For something that can't wait, make an automation with the *Plug offline*
+sensor. Every virtual switch with plugs has one. It turns on as soon as one of its plugs is offline, whatever
+time you chose for the warning, and stays off while the switch is out of service. Its attribute
+`plugs_offline` says which plugs.
 
-**Example: tell me when the sump pump goes offline.** A virtual switch in service becomes `unavailable` when
-all its plugs are offline. This automation sends a notification when *Sump Pump* has been unavailable for 5
-minutes:
+**Example: tell me when the sump pump goes offline.** This automation sends a notification when the plug has
+been offline for 5 minutes:
 
 ```yaml
 alias: Sump pump is offline
 triggers:
   - trigger: state
-    entity_id: switch.sump_pump
-    to: unavailable
+    entity_id: binary_sensor.sump_pump_plug_offline
+    to: "on"
     for:
       minutes: 5
-conditions:
-  - condition: state
-    entity_id: switch.sump_pump_in_service
-    state: "on"
 actions:
   - action: notify.mobile_app_your_phone   # your own phone's notify action
     data:
@@ -283,11 +281,8 @@ actions:
       message: Its plug hasn't answered for 5 minutes. Check that it has power.
 ```
 
-- **It watches the virtual switch, not the plug,** so it keeps working when you swap the plug.
-- **The condition matters:** a virtual switch is also unavailable when you take it out of service, and that's
-  no emergency.
-- **Give the pump a virtual switch of its own.** With several plugs, it's only unavailable when all of them are
-  offline.
+- **It keeps working when you swap the plug,** as the sensor belongs to the virtual switch.
+- **Still offline after Home Assistant restarts?** It tells you again.
 - **An online plug isn't a working pump.** This can't tell you that the pump is broken or its float is stuck,
   and it can't reach you if the power cut also took out your internet or Home Assistant. Keep a separate water
   alarm.

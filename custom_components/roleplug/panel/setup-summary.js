@@ -23,7 +23,7 @@ const ONE_PLUG = 1;
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // February 29 falls on March 1 in other years (season_dates.py)
 // How long a plug may be offline (settings_keys.WARN_OFFLINE_CHOICES).
-export const WARN_OFFLINE = { 1: "After 1 hour", 2: "After 2 hours", 8: "After 8 hours", 24: "After 24 hours", never: "Never" };
+export const WARN_OFFLINE = { 1: "After 1 hour", 8: "After 8 hours", 24: "After 24 hours", never: "Never" };
 const SHORT_MONTH = 3;
 const LIGHT_ICON = "mdi:lightbulb";
 const SWITCH_ICON = "mdi:toggle-switch-variant";

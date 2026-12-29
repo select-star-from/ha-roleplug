@@ -72,3 +72,23 @@ async def test_still_works_after_swapping_the_plug(hass: HomeAssistant, notified
     await unplug(hass, PLUG_B)
     await pass_minutes(5)
     assert len(notified) == 1
+
+
+async def test_tells_again_after_a_restart_if_it_is_still_offline(hass: HomeAssistant, notified, pass_minutes):
+    pump = await create_switch(hass, "Sump Pump", [PLUG_A])
+    await unplug(hass, PLUG_A)
+    await pass_minutes(5)
+    await change_switch(hass, pump, icon="mdi:pump")  # restarts RolePlug
+    await pass_minutes(5)
+    assert len(notified) == 2
+
+
+async def test_the_sensor_names_any_plug_that_is_offline(hass: HomeAssistant, notified):
+    await create_switch(hass, "Sump Pump", [PLUG_A, PLUG_B])
+    sensor = "binary_sensor.sump_pump_plug_offline"
+    assert hass.states.get(sensor).state == "off"
+    await unplug(hass, PLUG_B)
+    assert hass.states.get(sensor).state == ON
+    assert hass.states.get(sensor).attributes["plugs_offline"] == [PLUG_B]
+    await press(hass, TURN_OFF, "switch.sump_pump_in_service")
+    assert hass.states.get(sensor).state == "off"

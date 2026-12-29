@@ -31,6 +31,7 @@ POWER = "power"
 ENERGY = "energy"
 ENERGY_THIS_SEASON = "energy_this_season"
 PARTLY_ON = "partly_on"
+PLUG_OFFLINE = "plug_offline"
 
 ENTITY_PLATFORM_OF = {
     IN_SERVICE: "switch",
@@ -40,6 +41,7 @@ ENTITY_PLATFORM_OF = {
     ENERGY: "sensor",
     ENERGY_THIS_SEASON: "sensor",
     PARTLY_ON: "binary_sensor",
+    PLUG_OFFLINE: "binary_sensor",
 }
 """The Home Assistant platform (entity file) that creates each entity. The switch itself depends on "show as"."""
 
@@ -59,6 +61,8 @@ def entities_this_switch_needs(settings: dict, has_group: bool = False) -> dict[
         THE_SWITCH: platform_of_the_switch(settings),
         IN_SERVICE: ENTITY_PLATFORM_OF[IN_SERVICE],
     }
+    if settings.get(PLUGS) or settings.get(VIRTUAL_SWITCHES):
+        needed[PLUG_OFFLINE] = ENTITY_PLATFORM_OF[PLUG_OFFLINE]
     if has_group or settings.get(VIRTUAL_SWITCHES) or len(settings.get(PLUGS) or []) > ONE_PLUG:
         needed[PARTLY_ON] = ENTITY_PLATFORM_OF[PARTLY_ON]
     if settings.get(SCHEDULE_SWITCH):
