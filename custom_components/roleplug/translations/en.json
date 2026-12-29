@@ -149,7 +149,7 @@
           "data_description": {
             "schedule_switch": "Adds the Automatic schedule switch. Removing it later makes automations that check it stop at that check, so remove those conditions too."
           },
-          "description": "**On its own, the Automatic schedule switch does nothing.** It's a handle for your automations: an automation that checks it only runs while it's on.\n\n- **Off:** every automation that checks it pauses, while you're away for example, without editing them.\n- Automations that don't check it carry on as normal.\n\nTo make an automation check it:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only passes the message on while it's on.\n\nEven when the Automatic schedule is off, {name} still works by hand, from dashboards and by voice."
+          "description": "**On its own, the Automatic schedule switch does nothing.** It's a handle for your automations: an automation that checks it only runs while it's on.\n\n- **Off:** every automation that checks it pauses, while you're away for example, without editing them.\n- Automations that don't check it carry on as normal.\n\nTo make an automation check it:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only passes the message on while it's on.\n\nEven when the Automatic schedule is off, {name} still works by hand, from dashboards and by voice.\n\nTurning it off or on does the same to the Automatic schedule of any virtual switches assigned to {name}."
         },
         "shared_plugs": {
           "title": "Shared plugs",
@@ -158,12 +158,12 @@
             "in_service": "In service"
           },
           "data_description": {
-            "in_service": "When In service is off, this virtual switch:\n- shows as Unavailable\n- ignores all commands, so automations and voice commands that use it do nothing\n\nIts setup is kept: turning In service back on restores everything.\n\n**Useful for:**\n- seasonal decorations\n- plugs shared between virtual switches: only one of them can be in service at a time"
+            "in_service": "When In service is off, this virtual switch:\n- shows as Unavailable\n- ignores all commands, so automations and voice commands that use it do nothing\n\nIts setup is kept: turning In service back on restores everything.\n\nVirtual switches assigned to it go out of service with it, and back in with it. Each can still be changed on its own.\n\n**Useful for:**\n- seasonal decorations\n- plugs shared between virtual switches: only one of them can be in service at a time"
           }
         },
         "season": {
           "title": "In service by date",
-          "description": "A first day, a last day, or both, every year. On the first day {name} goes in service, and switches sharing its plugs go out. The day after the last day, {name} goes out of service. In between, In service can still be changed by hand.",
+          "description": "A first day, a last day, or both, every year. On the first day {name} goes in service, and switches sharing its plugs go out. The day after the last day, {name} goes out of service. Virtual switches assigned to it go in and out with it. In between, In service can still be changed by hand.",
           "data": {
             "in_service_by_date": "In service by date",
             "in_service_from": "First day (optional)",
@@ -238,7 +238,7 @@
   "services": {
     "put_in_service": {
       "name": "Put in service",
-      "description": "Put a virtual switch in service. Any other virtual switch sharing one of its plugs is taken out of service first, in the same step.",
+      "description": "Put a virtual switch in service. Any other virtual switch sharing one of its plugs is taken out of service first, in the same step. Virtual switches assigned to it go in service too, unless one of their plugs is in service elsewhere.",
       "fields": {
         "entity_id": {
           "name": "Virtual switch",

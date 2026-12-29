@@ -374,6 +374,7 @@ async def test_switch_page_shows_who_shares_each_plug(hass: HomeAssistant, hass_
         "id": valentines_id,
         "name": VALENTINES,
         "in_service_entity_id": "switch.valentine_s_lights_in_service",
+        "inside": [],
     }]
 
 

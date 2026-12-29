@@ -83,6 +83,12 @@
         "friendly_name": "Garden"
       }
     },
+    "switch.garden_automatic_schedule": {
+      "state": "on",
+      "attributes": {
+        "friendly_name": "Garden Automatic schedule"
+      }
+    },
     "switch.garden_in_service": {
       "state": "on",
       "attributes": {
@@ -150,6 +156,7 @@
           "plugs": [
             "switch.plug_a"
           ],
+          "in_service_entity_ids_inside": [],
           "switch_count": 0,
           "area": "Backyard",
           "icon": "mdi:pump",
@@ -166,6 +173,7 @@
           "plugs": [
             "switch.plug_b"
           ],
+          "in_service_entity_ids_inside": [],
           "switch_count": 0,
           "area": null,
           "icon": null,
@@ -180,6 +188,10 @@
           "in_service_entity_id": "switch.garden_in_service",
           "show_as": "switch",
           "plugs": [],
+          "in_service_entity_ids_inside": [
+            "switch.pump_in_service",
+            "switch.pond_in_service"
+          ],
           "switch_count": 2,
           "area": null,
           "icon": null,
@@ -264,6 +276,7 @@
           "shared_with": []
         }
       ],
+      "in_service_entity_ids_inside": [],
       "switch_count": 0,
       "area": "Backyard",
       "icon": "mdi:pump",
@@ -291,6 +304,7 @@
         "area": "backyard"
       },
       "virtual_switches": [],
+      "switches_inside": [],
       "power_from_switches": {
         "sensors": [],
         "in_service_sensors": [],
@@ -563,6 +577,10 @@
       "in_service_entity_id": "switch.garden_in_service",
       "show_as": "switch",
       "plugs": [],
+      "in_service_entity_ids_inside": [
+        "switch.pump_in_service",
+        "switch.pond_in_service"
+      ],
       "switch_count": 2,
       "area": null,
       "icon": null,
@@ -570,7 +588,7 @@
       "track_running": false,
       "track_energy": true,
       "entities": {
-        "automatic_schedule": null,
+        "automatic_schedule": "switch.garden_automatic_schedule",
         "running": null,
         "power": "sensor.garden_power",
         "energy": "sensor.garden_energy",
@@ -582,7 +600,7 @@
         "running_above_watts": 20,
         "running_for_seconds": 5,
         "stopped_for_seconds": 0,
-        "schedule_switch": false,
+        "schedule_switch": true,
         "in_service_from": null,
         "in_service_until": null,
         "area": null
@@ -597,6 +615,7 @@
           "plugs": [
             "switch.plug_a"
           ],
+          "in_service_entity_ids_inside": [],
           "switch_count": 0,
           "area": "Backyard",
           "icon": "mdi:pump",
@@ -613,12 +632,29 @@
           "plugs": [
             "switch.plug_b"
           ],
+          "in_service_entity_ids_inside": [],
           "switch_count": 0,
           "area": null,
           "icon": null,
           "device_id": "device_of_Pond",
           "track_running": false,
           "track_energy": false
+        }
+      ],
+      "switches_inside": [
+        {
+          "id": "id_of_Pump",
+          "name": "Pump",
+          "in_service_entity_id": "switch.pump_in_service",
+          "schedule_entity_id": "switch.pump_automatic_schedule",
+          "shared_with": []
+        },
+        {
+          "id": "id_of_Pond",
+          "name": "Pond",
+          "in_service_entity_id": "switch.pond_in_service",
+          "schedule_entity_id": null,
+          "shared_with": []
         }
       ],
       "power_from_switches": {
