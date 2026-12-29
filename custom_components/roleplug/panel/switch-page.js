@@ -11,7 +11,7 @@
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
  *     Every plug  only with virtual switches assigned: each real plug at any depth, once, and
  *                 what it's reached through
- *     Power       watts now, Running, energy total (whichever it tracks)
+ *     Power       watts now, Running, energy total and this season's (whichever it tracks)
  *     Used by     Home Assistant automations and scripts that use the switch
  *     Setup       the same summary as the guided Add; Change opens that question.
  *                 Delete, after asking.
@@ -50,8 +50,8 @@ function ofSwitches(count) {
 }
 
 // A labelled figure: Power now 312 W, Goes out of service Jan 7.
-function tile(label, value) {
-  return make("div", { className: "tile" }, [make("small", { text: label }), make("b", { text: value })]);
+function tile(label, value, note) {
+  return make("div", { className: "tile" }, [make("small", { text: label }), make("b", { text: value }), note ? make("small", { text: note }) : null].filter(Boolean));
 }
 
 const SWITCH_DETAILS = "roleplug/switch";
@@ -608,7 +608,7 @@ export class SwitchPage {
 
   // ── Power ──────────────────────────────────────────────────────────────
   power() {
-    const { power, running, energy } = this.details.entities;
+    const { power, running, energy, energy_this_season: season } = this.details.entities;
     const reading = (entityId) => {
       const found = this.hass.states[entityId];
       return found ? `${found.state} ${found.attributes.unit_of_measurement || ""}`.trim() : "no reading yet";
@@ -616,6 +616,11 @@ export class SwitchPage {
     const tiles = [tile("Power now", reading(power))];
     if (running) tiles.push(tile("Running", this.runningNow(running)));
     if (energy) tiles.push(tile("Energy used", reading(energy)));
+    const countedFrom = season && this.hass.states[season]?.attributes.counted_from;
+    if (countedFrom) {
+      const [year, ...day] = countedFrom.split("-");
+      tiles.push(tile("Energy this season", reading(season), `From ${showDay(day.join("-"))}, ${year}`));
+    }
     return this.section("Power", [make("div", { className: "tiles" }, tiles)]);
   }
 

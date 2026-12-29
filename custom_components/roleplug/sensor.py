@@ -1,4 +1,4 @@
-"""Sensor entities: "Power" and "Energy", when power monitoring is on.
+"""Sensor entities: "Power", "Energy" and "Energy this season", when power monitoring is on.
 
 WHAT THIS DOES
     Power: the chosen power sensor's reading, shown on this device so it stays
@@ -6,7 +6,13 @@ WHAT THIS DOES
     Energy: kilowatt-hours added up in power_monitoring.py. It saves its total and
     carries on from it after a restart or a plug swap, so the Energy dashboard
     sees one unbroken history.
+    Energy this season: the same, but from zero each season (season_energy.py), for a switch with a
+    first day. It has no state class on purpose: Home Assistant then doesn't offer it for the Energy
+    dashboard, where it would count the same energy again.
 """
+
+from datetime import date
+from typing import Any
 
 from homeassistant.components.sensor import (
     RestoreSensor,
@@ -19,12 +25,20 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import RolePlugEntry
-from .device_contents import ENERGY, POWER, entities_this_switch_needs
+from .device_contents import (
+    ENERGY,
+    ENERGY_THIS_SEASON,
+    POWER,
+    entities_this_switch_needs,
+)
 from .entity import VirtualSwitchEntity, add_entities_for_each_switch
 from .virtual_switch import VirtualSwitch
 
 PARALLEL_UPDATES = 0
 """No limit: these only read what the virtual switch already knows."""
+
+COUNTED_FROM = "counted_from"
+"""The attribute with the day this season's count started, as "2026-12-01"."""
 
 ENERGY_DECIMAL_PLACES = 3
 """Watt-hour precision: enough for the Energy dashboard, without noisy digits."""
@@ -39,13 +53,15 @@ async def async_setup_entry(
 
 
 def sensor_entities_for(virtual_switch: VirtualSwitch) -> list[SensorEntity]:
-    """Power and Energy, if power monitoring is on."""
+    """Power and the energy counts, if power monitoring is on."""
     needed = entities_this_switch_needs(virtual_switch.settings)
     entities = []
     if POWER in needed:
         entities.append(PowerSensor(virtual_switch))
     if ENERGY in needed:
         entities.append(EnergySensor(virtual_switch))
+    if ENERGY_THIS_SEASON in needed:
+        entities.append(SeasonEnergySensor(virtual_switch))
     return entities
 
 
@@ -90,3 +106,34 @@ class EnergySensor(VirtualSwitchEntity, RestoreSensor):
     @property
     def native_value(self) -> float:
         return round(self.virtual_switch.energy.kilowatt_hours, ENERGY_DECIMAL_PLACES)
+
+
+class SeasonEnergySensor(VirtualSwitchEntity, RestoreSensor):
+    """Kilowatt-hours since the first day of the season. Unknown until the first season."""
+
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_suggested_display_precision = ENERGY_DECIMAL_PLACES
+
+    def __init__(self, virtual_switch: VirtualSwitch) -> None:
+        super().__init__(virtual_switch, ENERGY_THIS_SEASON)
+
+    async def async_added_to_hass(self) -> None:
+        """Carry on from what was saved before the restart. season_watch.py then checks the day."""
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        last_data = await self.async_get_last_sensor_data()
+        counted_from = last_state.attributes.get(COUNTED_FROM) if last_state else None
+        if counted_from and last_data is not None and last_data.native_value is not None:
+            self.virtual_switch.season_energy.restore(float(last_data.native_value), date.fromisoformat(counted_from))
+            self.async_write_ha_state()
+
+    @property
+    def native_value(self) -> float | None:
+        used = self.virtual_switch.season_energy.kilowatt_hours
+        return None if used is None else round(used, ENERGY_DECIMAL_PLACES)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        counted_from = self.virtual_switch.season_energy.counted_from
+        return {COUNTED_FROM: counted_from.isoformat() if counted_from else None}

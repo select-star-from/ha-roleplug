@@ -20,7 +20,7 @@ WRITES
 import logging
 import time
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import CoreState, HomeAssistant, callback
@@ -54,9 +54,12 @@ from .power_monitoring import (
     watts_to_count,
 )
 from .real_plugs import plugs_to_switch, switches_inside
+from .season_energy import SeasonEnergy, has_seasons
 from .settings_keys import (
     DEFAULT_SETTINGS,
     DOMAIN,
+    IN_SERVICE_FROM,
+    IN_SERVICE_UNTIL,
     NAME,
     PLUGS,
     POWER_SENSORS,
@@ -127,6 +130,8 @@ class VirtualSwitch:
             stopped_for_seconds=float(self.settings[STOPPED_FOR_SECONDS]),
         )
         self.energy = EnergyTotal()
+        self.season_energy = SeasonEnergy()
+        """Counts only when it has a first day (season_energy.py)."""
 
         self._entities_to_refresh: list[Callable[[], None]] = []
         self._stop_waiting_to_recheck_running: Callable[[], None] | None = None
@@ -242,7 +247,17 @@ class VirtualSwitch:
         watts = watts_to_count(self.watts, self.in_service)
         self.running_rule.new_reading(watts, now)
         self.energy.new_reading(watts, now)
+        self.season_energy.new_reading(watts, now)
         self._recheck_running_later(now)
+
+    def new_day(self, today: date) -> None:
+        """At start-up and every midnight, before the dates change In service (season_watch.py)."""
+        starts = self.settings.get(IN_SERVICE_FROM)
+        if not has_seasons(starts):
+            return
+        self.season_energy.new_day(today, starts, self.settings.get(IN_SERVICE_UNTIL), read_clock())
+        self._update_running_and_energy()
+        self.refresh_entities()
 
     def _recheck_running_later(self, now: float) -> None:
         """If power is up or down but not for long enough yet, look again once the delay has passed,

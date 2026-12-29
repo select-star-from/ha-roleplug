@@ -355,6 +355,7 @@ async def test_switch_page_gets_its_entities_settings_and_plugs(hass: HomeAssist
         "partly_on": None,
         "power": "sensor.porch_lights_power",
         "energy": "sensor.porch_lights_energy",
+        "energy_this_season": None,  # no first day
     }
     assert details["settings"][POWER_SENSORS] == [FAKE_POWER_SENSOR]
     assert details["plugs"] == [{"entity_id": PLUG_A, "device_id": None, "is_group": False, "loops_back": False, "shared_with": []}]
