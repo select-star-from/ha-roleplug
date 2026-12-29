@@ -101,6 +101,28 @@ def test_dates_changed_by_mistake_and_put_back_lose_nothing():
     assert season.what_happens(DEC_20, DEC_1, JAN_6) == CARRIES_ON
 
 
+def test_a_first_day_moved_earlier_before_the_season_doesnt_fill_in_the_days_before():
+    """The README's example: on December 6, December 7 becomes December 1."""
+    season = counted(date(2025, 12, 7), "12-07", JAN_6, date(2026, 1, 7), date(2026, 12, 6))
+    season.new_day(date(2026, 12, 6), DEC_1, JAN_6, 0)
+    assert season.counted_from == date(2026, 12, 6)
+    assert season.kilowatt_hours == 0
+
+
+def test_a_wrong_date_corrected_after_the_season_keeps_its_number():
+    season = counted(date(2026, 12, 1))
+    season.new_day(DEC_20, "02-01", "02-14", 0)
+    assert season.what_happens(JAN_20, DEC_1, JAN_6) == STOPS
+
+
+def test_a_wrong_date_corrected_after_a_new_count_began_keeps_the_new_count():
+    season = counted(date(2026, 12, 1))
+    for day in (DEC_20, date(2026, 12, 24)):
+        season.new_day(day, "12-24", JAN_6, 0)
+    season.new_day(date(2026, 12, 26), DEC_1, JAN_6, 0)
+    assert season.counted_from == date(2026, 12, 24)
+
+
 @pytest.mark.parametrize("changed_on", [DEC_20, JAN_20])
 def test_moved_to_another_time_of_year_the_next_season_starts_from_zero(changed_on):
     """Christmas's energy isn't Valentine's."""
