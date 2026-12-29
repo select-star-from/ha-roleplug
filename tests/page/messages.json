@@ -41,6 +41,11 @@
       "in_service_from": "01-01", "in_service_until": "12-31"
     }
   },
+  "Garden Pump: entity IDs that don't match": { "type": "roleplug/entity_id_changes", "switch_id": "id_of_Pump" },
+  "refused: an entity ID with a space": { "type": "roleplug/change_entity_ids", "switch_id": "id_of_Pump", "chosen": "back pump" },
+  "refused: the entity ID of Pond": { "type": "roleplug/change_entity_ids", "switch_id": "id_of_Pump", "chosen": "pond" },
+  "Garden Pump: entity IDs changed to match": { "type": "roleplug/change_entity_ids", "switch_id": "id_of_Pump", "chosen": "garden_pump" },
+  "Garden Pump: entity IDs changed to typed ones": { "type": "roleplug/change_entity_ids", "switch_id": "id_of_Pump", "chosen": "back_pump" },
   "saved: Fountain added": {
     "type": "roleplug/add_switch",
     "settings": {

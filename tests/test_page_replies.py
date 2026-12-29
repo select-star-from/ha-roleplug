@@ -15,6 +15,7 @@ from pathlib import Path
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry, device_registry
+from homeassistant.setup import async_setup_component
 
 from custom_components.roleplug.panel_api import TEXTS
 from custom_components.roleplug.settings_keys import (
@@ -55,11 +56,17 @@ PUMP_SETTINGS = {
     IN_SERVICE_FROM: "01-01",  # all year, so it doesn't matter when the test runs
     IN_SERVICE_UNTIL: "12-31",
 }
+WATERING = {
+    "id": "watering",
+    "alias": "Water the garden",
+    "triggers": [{"trigger": "event", "event_type": "test_watering"}],
+    "actions": [{"action": "switch.turn_on", "target": {"entity_id": "switch.pump"}}],
+}
 ATTRIBUTES_THE_PAGE_READS = ("friendly_name", "device_class", "unit_of_measurement")
 
 
 async def set_up_the_house(hass: HomeAssistant) -> dict[str, str]:
-    """Pump on plug A, Pond on plug B, and plug C free. Returns {real id: the name for it in the files}."""
+    """Pump on plug A, Pond on plug B, and plug C free. An automation uses Pump. Returns {real id: the name for it in the files}."""
     await start_web_server(hass)
     plugs, sensors = [], []
     for plug_name, shown_as in PLUG_NAMES.items():
@@ -73,6 +80,8 @@ async def set_up_the_house(hass: HomeAssistant) -> dict[str, str]:
         hass, PUMP, [plugs[0]], **PUMP_SETTINGS, **{AREA: backyard.id, POWER_SENSORS: [sensors[0]]}
     )
     pond = await create_switch(hass, POND, [plugs[1]])
+    assert await async_setup_component(hass, "automation", {"automation": [WATERING]})
+    await hass.async_block_till_done()
     devices = {device.id: f"device_of_{device.name}" for device in device_registry.async_get(hass).devices}
     return {pump: f"id_of_{PUMP}", pond: f"id_of_{POND}", **devices}
 

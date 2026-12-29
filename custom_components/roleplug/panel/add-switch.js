@@ -122,7 +122,7 @@ function seasonAnswers(starts, ends) {
 
 export class GuidedAdd {
   /*
-   * onDone    called after Cancel, Create or Save
+   * onDone    called after Cancel, Create or Save; after Save with { newName }, null if it kept its name
    * editing   to change a saved switch instead: { details, step, extra }
    *           details from "roleplug/switch"; step is the question to open
    */
@@ -726,7 +726,7 @@ export class GuidedAdd {
         this.problem = this.problemText(first, { ...reply.words, names: this.inTheWayNames() });
         return this.open(SWITCHES_FIELD in reply.problems ? "switches" : known ? known.step : this.at);
       }
-      this.onDone();
+      this.onDone({ newName: settings.name === this.editing.details.name ? null : settings.name });
     } catch (error) {
       this.problem = whatFailed(`Couldn't save ${this.editing.details.name}`, error);
       this.draw();
