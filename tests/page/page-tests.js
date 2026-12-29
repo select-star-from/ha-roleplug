@@ -7,7 +7,7 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { answerNext, contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
+import { answerNext, answerNextWith, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
 const PUMP_PAGE = "/switch/id_of_Pump";
@@ -120,6 +120,25 @@ test("taking every switch out of a group keeps its energy total", async ({ page 
   await press(page, "Save");
   await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
   expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Garden emptied"]);
+});
+
+test("a group lists every plug behind it, and looks again when a switch inside is put away", async ({ page }) => {
+  await openPage(page, GARDEN_PAGE);
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "Every plug", exact: true }) });
+  await expect(card.locator(".item")).toHaveCount(2);
+  await expect(card).toContainText("Through Pump");
+  await expect(card).toContainText("Through Pond");
+  await expect(card.getByText("Out of service")).toHaveCount(0);
+
+  await answerNextWith(page, "roleplug/switch", "Garden's page", (garden) => ({
+    every_plug: garden.every_plug.map((plug) => ({ ...plug, in_service: plug.through[0] !== "Pond" })),
+  }));
+  await changeState(page, "switch.pond_in_service", "off");
+  await expect(card.locator(".item").last()).toContainText("Through PondOut of service");
+
+  await openPage(page, PUMP_PAGE);
+  await expect(page.getByRole("heading", { name: "Assigned plugs" })).toBeVisible();
+  await expect(card).toHaveCount(0);
 });
 
 test("partly on: the rest can be turned on without turning any off", async ({ page }) => {

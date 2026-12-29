@@ -25,16 +25,9 @@ promised; it's a list to choose from.
 - **Not released yet:** turning off a whole area no longer takes its switches out of service or pauses
   them, and one outlet of a power strip no longer counts the whole strip's power.
   Running can wait a while before it turns off, so a washing machine that pauses doesn't look finished.
+  The page of a switch with virtual switches in it lists every plug behind it, and the way to each.
 
 ## Next
-
-### Every plug behind a switch
-On a switch's page, a card with every real plug it controls, at any depth. Only when virtual switches
-are assigned to it.
-- Each plug once, with its state and the way to it: "Tree plug, through Outdoor > Tree".
-- Plugs of a switch that's out of service are gray and last.
-- One list rather than rows that open: a shared plug would show up twice, and the whole would stay hidden.
-- Loops are no problem: `look_inside.py` never looks inside anything twice. It only has to remember the way.
 
 ### Suggest when something counts as running
 Few people know how many watts to fill in. Home Assistant usually has about 10 days of the power
