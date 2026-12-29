@@ -8,7 +8,7 @@ whether Node-RED is set up.
 
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.roleplug.node_red import looks_like_node_red, node_red_is_set_up
 from custom_components.roleplug.settings_keys import SCHEDULE_SWITCH

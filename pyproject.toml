@@ -1,5 +1,8 @@
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-p no:respx"  # its plugin loads httpx before Home Assistant can swap in its own
+pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.ruff]
