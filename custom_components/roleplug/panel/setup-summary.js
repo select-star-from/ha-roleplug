@@ -70,7 +70,7 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
   }
   if (severalPlugs(a, look.isGroup)) rows.push(row("Counts as on", a.showsOnWhen === SHOWS_ON_WHEN_ALL ? "When every plug is on" : "When any plug is on", "onWhen"));
   if (hasPower(a)) {
-    if (asksRunning(a)) rows.push(row("Running", a.trackRunning ? `Shown: above ${a.aboveWatts} W for ${a.forSeconds} s` : "Not shown", "running"));
+    if (asksRunning(a)) rows.push(row("Running", a.trackRunning ? runningInWords(a) : "Not shown", "running"));
     rows.push(row("Energy use", a.trackEnergy ? "Tracked" : "Not tracked", "energy"));
     // Those of the switches in it aren't chosen here, so without plugs of its own there's nothing to change.
     rows.push(row("Power readings", everySensor(a).map(look.friendlyName).join(", ") || "None now", a.plugs.length || a.powerSensors.length ? "pickSensor" : null));
@@ -82,6 +82,12 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
   const [starts, ends] = chosenDates(a);
   rows.push(row("In service by date", starts || ends ? `${showDates(starts, ends)}, every year` : "Off", "season"));
   return make("div", { className: "summary" }, rows);
+}
+
+// "Shown: above 20 W for 5 s, until below that for 180 s"
+function runningInWords({ aboveWatts, forSeconds, stoppedForSeconds }) {
+  const until = stoppedForSeconds ? `, until below that for ${stoppedForSeconds} s` : "";
+  return `Shown: above ${aboveWatts} W for ${forSeconds} s${until}`;
 }
 
 // ── Power: its own sensors, and those of the virtual switches in it ───────

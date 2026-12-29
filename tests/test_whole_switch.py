@@ -22,6 +22,7 @@ from custom_components.roleplug.settings_keys import (
     SHOW_AS_LIGHT,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON,
+    STOPPED_FOR_SECONDS,
     TRACK_ENERGY,
     TRACK_RUNNING,
 )
@@ -195,6 +196,31 @@ async def test_running_needs_power_above_threshold_for_the_delay(hass: HomeAssis
     async_fire_time_changed(hass, dt_util.utcnow())
     await hass.async_block_till_done()
     assert state_of(hass, RUNNING) == STATE_ON
+
+
+STOPPED_FOR = 180
+
+
+async def test_running_turns_off_by_itself_once_a_pause_lasts_too_long(hass: HomeAssistant, freezer):
+    """The plug sends no reading at that moment: it already said the power is low."""
+
+    async def wait(seconds: int) -> None:
+        freezer.tick(timedelta(seconds=seconds))
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done()
+
+    await add_fake_plugs(hass, PLUG_A)
+    await set_power(hass, FAKE_POWER_SENSOR, RUNNING_WATTS)
+    await create_switch(
+        hass, [PLUG_A],
+        **{TRACK_RUNNING: True, POWER_SENSORS: [FAKE_POWER_SENSOR], RUNNING_FOR_SECONDS: RUNNING_FOR, STOPPED_FOR_SECONDS: STOPPED_FOR},
+    )
+    await wait(RUNNING_FOR + 1)
+    await set_power(hass, FAKE_POWER_SENSOR, STANDBY_WATTS)
+    await wait(STOPPED_FOR - 1)
+    assert state_of(hass, RUNNING) == STATE_ON
+    await wait(2)
+    assert state_of(hass, RUNNING) == STATE_OFF
 
 
 PLUG_C_WATTS = 50

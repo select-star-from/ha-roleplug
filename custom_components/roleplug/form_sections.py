@@ -30,14 +30,17 @@ from homeassistant.helpers.selector import (
 from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
 from .settings_keys import (
     AREA,
+    DEFAULT_STOPPED_FOR_SECONDS,
     HIGHEST_RUNNING_ABOVE_WATTS,
     HIGHEST_RUNNING_FOR_SECONDS,
+    HIGHEST_STOPPED_FOR_SECONDS,
     ICON,
     IN_SERVICE_BY_DATE,
     IN_SERVICE_FROM,
     IN_SERVICE_UNTIL,
     LOWEST_RUNNING_ABOVE_WATTS,
     LOWEST_RUNNING_FOR_SECONDS,
+    LOWEST_STOPPED_FOR_SECONDS,
     NAME,
     PLUGS,
     POWER_SENSORS,
@@ -48,6 +51,7 @@ from .settings_keys import (
     SHOW_AS_CHOICES,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_CHOICES,
+    STOPPED_FOR_SECONDS,
     SWITCHABLE_PLUG_DOMAINS,
     TRACK_ENERGY,
     TRACK_RUNNING,
@@ -126,6 +130,15 @@ def power_section() -> vol.Schema:
                 NumberSelectorConfig(
                     min=LOWEST_RUNNING_FOR_SECONDS,
                     max=HIGHEST_RUNNING_FOR_SECONDS,
+                    step=WHOLE_NUMBERS,
+                    unit_of_measurement=UnitOfTime.SECONDS,
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
+            vol.Optional(STOPPED_FOR_SECONDS, default=DEFAULT_STOPPED_FOR_SECONDS): NumberSelector(
+                NumberSelectorConfig(
+                    min=LOWEST_STOPPED_FOR_SECONDS,
+                    max=HIGHEST_STOPPED_FOR_SECONDS,
                     step=WHOLE_NUMBERS,
                     unit_of_measurement=UnitOfTime.SECONDS,
                     mode=NumberSelectorMode.BOX,

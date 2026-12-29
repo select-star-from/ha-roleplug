@@ -66,6 +66,7 @@ from .settings_keys import (
     SCHEDULE_SWITCH,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON,
+    STOPPED_FOR_SECONDS,
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCHES,
@@ -114,6 +115,7 @@ POWER_OFF = "off"
 SCHEDULE_SWITCH_ADDED = "added"
 SCHEDULE_PLATFORM = ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE]
 RUNNING_SUMMARY = "running above {watts:g} W for {seconds:g} s"
+STOPPED_SUMMARY = " until it's below that for {seconds:g} s"
 ENERGY_SUMMARY = "energy use"
 AND = " and "
 FROM_SENSORS = ", from {sensors}"
@@ -234,6 +236,7 @@ class EditSetupSteps:
                 RUNNING_SUMMARY.format(
                     watts=settings[RUNNING_ABOVE_WATTS], seconds=settings[RUNNING_FOR_SECONDS]
                 )
+                + (STOPPED_SUMMARY.format(seconds=settings[STOPPED_FOR_SECONDS]) if settings[STOPPED_FOR_SECONDS] else "")
             )
         if settings[TRACK_ENERGY]:
             tracked.append(ENERGY_SUMMARY)

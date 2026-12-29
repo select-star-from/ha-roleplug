@@ -43,6 +43,7 @@ const UPDATE_SWITCH = "roleplug/update_switch";
 // The same defaults as settings_keys.py.
 const DEFAULT_RUNNING_ABOVE_WATTS = 20;
 const DEFAULT_RUNNING_FOR_SECONDS = 5;
+const DEFAULT_STOPPED_FOR_SECONDS = 0;
 const ONE_SENSOR = 1;
 const APPLIANCE = "appliance";
 const OTHER = "other";
@@ -93,6 +94,7 @@ const TEXT = {
   running: "step.power.data_description.track_running",
   runningAbove: "step.power.data_description.running_above_watts",
   runningFor: "step.power.data_description.running_for_seconds",
+  stoppedFor: "step.power.data_description.stopped_for_seconds",
   energy: "step.power.data_description.track_energy",
   powerSensors: "step.power.data_description.power_sensors",
   schedule: "step.schedule_switch.description",
@@ -114,6 +116,7 @@ export function answersFrom(details) {
     // It has no sensors of its own but tracks power: its total stays, even while it has no switches in it.
     keepsTracking: (details.track_running || details.track_energy) && !(s.power_sensors || []).length,
     aboveWatts: s.running_above_watts ?? DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: s.running_for_seconds ?? DEFAULT_RUNNING_FOR_SECONDS,
+    stoppedForSeconds: s.stopped_for_seconds ?? DEFAULT_STOPPED_FOR_SECONDS,
     schedule: Boolean(s.schedule_switch),
     ...seasonAnswers(s.in_service_from, s.in_service_until),
   };
@@ -146,7 +149,7 @@ export class GuidedAdd {
       kind: null, name: "", area: "", icon: "", plugs: [], virtualSwitches: [], showsOnWhen: SHOWS_ON_WHEN_ANY,
       powerSensors: [], sensorChosenByHand: false, wantsAnotherSensor: false,
       trackRunning: null, trackEnergy: null, wasRunning: false, fromSwitches: NOTHING_FROM_SWITCHES, keepsTracking: false,
-      aboveWatts: DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: DEFAULT_RUNNING_FOR_SECONDS,
+      aboveWatts: DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: DEFAULT_RUNNING_FOR_SECONDS, stoppedForSeconds: DEFAULT_STOPPED_FOR_SECONDS,
       schedule: null,
       ...seasonAnswers(null, null),
     };
@@ -558,7 +561,13 @@ export class GuidedAdd {
           this.numberField("seconds", a.forSeconds, (value) => { a.forSeconds = value; }),
           make("label", { text: "seconds", attributes: { for: "seconds" } }),
         ]),
-        make("div", { className: "hint" }, [...this.explain("runningAbove"), ...this.explain("runningFor")])
+        make("div", { className: "hint" }, [...this.explain("runningAbove"), ...this.explain("runningFor")]),
+        make("div", { className: "threshold" }, [
+          make("label", { text: "Counts as stopped after", attributes: { for: "stopped" } }),
+          this.numberField("stopped", a.stoppedForSeconds, (value) => { a.stoppedForSeconds = value; }),
+          make("span", { text: "seconds below that" }),
+        ]),
+        make("div", { className: "hint" }, this.explain("stoppedFor"))
       );
     }
     return {
@@ -693,6 +702,7 @@ export class GuidedAdd {
       track_energy: tracksEnergy(a),
       running_above_watts: a.aboveWatts,
       running_for_seconds: a.forSeconds,
+      stopped_for_seconds: a.stoppedForSeconds,
       schedule_switch: Boolean(a.schedule),
     };
     if (a.area) settings.area = a.area;
@@ -731,6 +741,7 @@ export class GuidedAdd {
       track_energy: tracksEnergy(a),
       running_above_watts: a.aboveWatts,
       running_for_seconds: a.forSeconds,
+      stopped_for_seconds: a.stoppedForSeconds,
       schedule_switch: Boolean(a.schedule),
       in_service_from: chosenDates(a)[0],
       in_service_until: chosenDates(a)[1],

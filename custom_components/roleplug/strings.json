@@ -56,6 +56,7 @@
             "track_running": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data::track_running%]",
             "running_above_watts": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data::running_above_watts%]",
             "running_for_seconds": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data::running_for_seconds%]",
+            "stopped_for_seconds": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data::stopped_for_seconds%]",
             "track_energy": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data::track_energy%]",
             "schedule_switch": "[%key:component::roleplug::config_subentries::virtual_switch::step::schedule_switch::data::schedule_switch%]"
           },
@@ -64,6 +65,7 @@
             "track_running": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data_description::track_running%]",
             "running_above_watts": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data_description::running_above_watts%]",
             "running_for_seconds": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data_description::running_for_seconds%]",
+            "stopped_for_seconds": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data_description::stopped_for_seconds%]",
             "track_energy": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data_description::track_energy%]",
             "schedule_switch": "Adds the **Automatic schedule** switch: a condition automations can check (see above)."
           }
@@ -127,6 +129,7 @@
             "track_running": "Show when it's running",
             "running_above_watts": "Counts as running above",
             "running_for_seconds": "For at least",
+            "stopped_for_seconds": "Counts as stopped after",
             "track_energy": "Track energy use"
           },
           "data_description": {
@@ -134,6 +137,7 @@
             "track_running": "Switched on only means the plug is supplying power. Many appliances then decide for themselves when to work: a dehumidifier runs until the air is dry, then sits idle, still switched on. Running is on only while the appliance is actually working, judged from the power it draws, and always off while the switch is out of service. Useful for \"tell me when the washing machine has finished\", \"how long did the dehumidifier run today\" or \"warn me if the sump pump hasn't run for two days\". Not needed for lights.",
             "running_above_watts": "Pick a number between what the appliance draws when idle and when working. Watch the power reading once in each state if unsure.",
             "running_for_seconds": "Stops a brief start-up spike counting as running.",
+            "stopped_for_seconds": "How long the power has to stay low before Running turns off. Some appliances pause partway, such as a washing machine between wash and spin, and would look finished too soon. Choose longer than the longest pause, perhaps 180 seconds for a washing machine. At 0, Running turns off right away.",
             "track_energy": "Adds Energy: a running total in kWh, for the Energy dashboard. The plug's own count starts again when the plug is swapped; this total carries on. It counts only while the switch is in service, so switches that share a plug don't count the same energy twice. With virtual switches assigned to it, it counts theirs too, while they're in service."
           }
         },

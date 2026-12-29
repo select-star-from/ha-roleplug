@@ -2,8 +2,8 @@
 
 WHAT THIS DOES
     RunningRule: an appliance is running once its power stays above a set number
-    of watts for a set number of seconds. It stops running as soon as the power
-    drops, or the reading is lost.
+    of watts for a set number of seconds. It stops once the power has stayed below
+    that for its own number of seconds, or at once if the reading is lost.
     EnergyTotal: adds up power over time into kilowatt-hours. The total belongs
     to the virtual switch, so swapping the plug or the sensor doesn't reset it.
     add_up_watts: several power sensors make one reading. A sensor with no reading
@@ -47,34 +47,51 @@ def watts_to_count(watts: float | None, in_service: bool) -> float | None:
 
 
 class RunningRule:
-    """Is the appliance running? Above the threshold for long enough = yes."""
+    """Is the appliance running? Above the threshold for long enough = yes, until it has been
+    below it for long enough. In between it stays as it was, so a pause isn't the end."""
 
-    def __init__(self, running_above_watts: float, running_for_seconds: float) -> None:
+    def __init__(self, running_above_watts: float, running_for_seconds: float, stopped_for_seconds: float) -> None:
         self.running_above_watts = running_above_watts
         self.running_for_seconds = running_for_seconds
+        self.stopped_for_seconds = stopped_for_seconds
         self.above_threshold_since: float | None = None
-        """When the power first went above the threshold; None while it's below or unknown."""
+        """When the power last went above the threshold; None while it's below or unknown."""
+        self.paused_since: float | None = None
+        """When the power dropped while it was running; None while it's above, unknown or stopped."""
+        self.ran_before_pause = False
+        """Power is back after a pause short enough not to count, so it's still running."""
 
     def new_reading(self, watts: float | None, now: float) -> None:
         """Note a new power reading."""
-        is_above_threshold = watts is not None and watts > self.running_above_watts
-        if not is_above_threshold:
+        was_running = self.is_running(now)
+        if watts is None:
+            self.above_threshold_since = self.paused_since = None
+            self.ran_before_pause = False
+        elif watts > self.running_above_watts:
+            if self.above_threshold_since is None:
+                self.above_threshold_since = now
+                self.ran_before_pause = was_running
+            self.paused_since = None
+        else:
             self.above_threshold_since = None
-        elif self.above_threshold_since is None:
-            self.above_threshold_since = now
+            if not was_running:
+                self.paused_since = None
+            elif self.paused_since is None:
+                self.paused_since = now
 
     def is_running(self, now: float) -> bool:
-        """True once the power has stayed above the threshold for long enough."""
-        if self.above_threshold_since is None:
-            return False
-        return now - self.above_threshold_since >= self.running_for_seconds
+        if self.above_threshold_since is not None:
+            return self.ran_before_pause or now - self.above_threshold_since >= self.running_for_seconds
+        return self.paused_since is not None and now - self.paused_since < self.stopped_for_seconds
 
-    def seconds_until_running(self, now: float) -> float | None:
-        """How long until it counts as running if the power stays up; None if that won't happen
-        or has already happened. The wiring uses this to check again without a new reading."""
-        if self.above_threshold_since is None or self.is_running(now):
-            return None
-        return self.above_threshold_since + self.running_for_seconds - now
+    def seconds_until_change(self, now: float) -> float | None:
+        """How long until it starts or stops counting as running if the power stays as it is; None if
+        it won't. The wiring uses this to check again without a new reading."""
+        if self.above_threshold_since is not None and not self.is_running(now):
+            return self.above_threshold_since + self.running_for_seconds - now
+        if self.paused_since is not None and self.is_running(now):
+            return self.paused_since + self.stopped_for_seconds - now
+        return None
 
 
 class EnergyTotal:

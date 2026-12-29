@@ -27,6 +27,7 @@ from custom_components.roleplug.settings_keys import (
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH,
+    STOPPED_FOR_SECONDS,
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCHES,
@@ -53,6 +54,7 @@ PUMP_SETTINGS = {
     TRACK_ENERGY: True,
     RUNNING_ABOVE_WATTS: 35,
     RUNNING_FOR_SECONDS: 10,
+    STOPPED_FOR_SECONDS: 180,
     SCHEDULE_SWITCH: True,
     IN_SERVICE_FROM: "01-01",  # all year, so it doesn't matter when the test runs
     IN_SERVICE_UNTIL: "12-31",

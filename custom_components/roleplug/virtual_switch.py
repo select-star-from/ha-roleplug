@@ -61,6 +61,7 @@ from .settings_keys import (
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SHOWS_ON_WHEN,
+    STOPPED_FOR_SECONDS,
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCHES,
@@ -118,6 +119,7 @@ class VirtualSwitch:
         self.running_rule = RunningRule(
             running_above_watts=float(self.settings[RUNNING_ABOVE_WATTS]),
             running_for_seconds=float(self.settings[RUNNING_FOR_SECONDS]),
+            stopped_for_seconds=float(self.settings[STOPPED_FOR_SECONDS]),
         )
         self.energy = EnergyTotal()
 
@@ -244,10 +246,10 @@ class VirtualSwitch:
         self._recheck_running_later(now)
 
     def _recheck_running_later(self, now: float) -> None:
-        """If power is up but not for long enough yet, look again once the delay has passed,
-        so "running" turns on even if the plug sends no new reading."""
+        """If power is up or down but not for long enough yet, look again once the delay has passed,
+        so "running" turns on or off even if the plug sends no new reading."""
         self._stop_running_recheck()
-        wait_seconds = self.running_rule.seconds_until_running(now)
+        wait_seconds = self.running_rule.seconds_until_change(now)
         if wait_seconds is None:
             return
 
