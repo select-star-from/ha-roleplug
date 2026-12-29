@@ -149,6 +149,17 @@ test("energy this season says which day it counts from, and isn't there before t
   await expect(page.getByText("Energy this season")).toHaveCount(0);
 });
 
+test("changing the dates says what happens to energy this season, before saving", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Change In service by date");
+  await expect(question(page)).toHaveText("Put Pump in service on dates every year?");
+  await expect(page.getByRole("status")).toHaveText("");
+  await page.getByRole("checkbox", { name: /^Last day/ }).uncheck();
+  await expect(page.getByRole("status")).toHaveText("Energy this season carries on from 0.0 kWh.");
+  await page.getByRole("radio", { name: /^No, only by hand/ }).click();
+  await expect(page.getByRole("status")).toHaveText("This also removes Energy this season, now at 0.0 kWh. The energy total stays.");
+});
+
 test("changing a group's setup saves at once and keeps its energy total", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
   await press(page, "Change Counts as on");

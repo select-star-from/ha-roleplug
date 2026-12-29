@@ -94,21 +94,49 @@ conditions:
 Turning off a whole area or device turns off the virtual switch, but leaves its In service and
 Automatic schedule as they are.
 
-**In service by date.** A switch can follow dates every year: a first day, a last day, or both,
-such as December 1 to January 6. On the first day it goes in service (any switch sharing its
-plugs goes out of service); the day after the last day it goes out. Only those days act, so In
-service can still be changed by hand in between. With both dates, the switch matches the range as
-soon as they're set; a single date waits for its day. February 29 falls on March 1 in other
-years. A date missed while Home Assistant was off is caught up when it starts. The switch's page
-shows the first and last day under In service. Set the dates with **Change** on *In service by date*, under Setup on the switch's page,
-or under **Reconfigure** on the RolePlug integration page.
+**In service by date.** A switch can follow dates every year: a first day, a last day, or both, such as
+December 1 to January 6. Set them with **Change** on *In service by date*, under Setup on the switch's
+page, or under **Reconfigure** on the RolePlug integration page.
 
-**What did Christmas cost?** A switch that tracks energy and has a first day also gets *Energy this
-season*, in kWh. It starts from zero on the first day, and keeps its number after the last day until
-the next season. Switching In service by hand doesn't start it again. Its page and its `counted_from`
-attribute say which day it counts from: if you set it up halfway through a season, it starts that day.
-To look back at earlier years, use *Energy* in the Energy dashboard. *Energy this season* isn't offered
-there, so nothing is counted twice.
+- **First day:** just after midnight it goes in service. Any switch sharing its plugs goes out.
+- **Last day:** it's still in service all day, and goes out at the midnight after.
+- **In between, nothing happens by itself,** so you can still change In service by hand.
+- **Both dates set or changed:** the switch matches them at once, in or out of service.
+- **Only one date:** nothing happens until that day comes.
+- **Home Assistant was off that day:** it's caught up when it starts.
+- **February 29** as a first day falls on March 1 in other years.
+
+**What did Christmas use?** A switch that tracks energy and has a first day also gets *Energy this
+season*, in kWh. It starts from zero on the first day, and keeps its number after the last day until the
+next season. Switching In service by hand doesn't start it again. With only a first day, it counts until
+that day comes round again. The page and the `counted_from` attribute say which day it counts from: set up
+halfway through a season, that's the day you set it up.
+
+**Changing the dates during a season.** You can, at any time, and the page says what will happen to the
+number before you save. It doesn't matter which date you change, only whether today is inside the new
+dates. **Days that have passed are never filled in or taken away.**
+
+Say it's December 20, and Christmas, set to December 1 to January 6, has used 10 kWh:
+
+| You change the dates to | Is today inside? | *Energy this season* |
+|---|---|---|
+| December 1 to **January 10** | Yes | Carries on from 10 kWh |
+| **December 10** to January 6 | Yes | Carries on from 10 kWh. December 1 to 9 stay in it |
+| December 1, **no last day** | Yes | Carries on from 10 kWh, until next December 1 |
+| December 1 to **December 15** | No | Stops at 10 kWh. Starts from zero next December 1 |
+| **December 24** to January 6 | No | Stops at 10 kWh. Starts from zero on December 24 |
+| **February 1 to February 14** | No | Stops at 10 kWh. Starts from zero on February 1 |
+| **no first day** | There's no season | Is removed. Set a first day again within a week and it's back |
+
+- **Set the wrong dates by mistake?** Correct them while the season is still going, and before a new count
+  has started, and it carries on where it stopped. What was used while the wrong dates were set isn't
+  counted. After the season, it keeps its number until the next one.
+- **Moved the first day earlier, before the season began?** On December 6 you change December 7 to
+  December 1: Christmas goes in service, and the count starts from zero that day. December 1 to 5 stay
+  missing, and the page says "From Dec 6".
+
+None of this touches *Energy*, the running total. To look back at earlier years, use that one in the Energy
+dashboard. *Energy this season* isn't offered there, so nothing is counted twice.
 
 **Automatic schedule.** This switch does nothing by itself. Each automation that runs the schedule
 checks it first, and only goes ahead while it's on:

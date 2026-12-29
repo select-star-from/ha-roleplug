@@ -11,7 +11,6 @@ WHAT THIS DOES
     dashboard, where it would count the same energy again.
 """
 
-from datetime import date
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -23,6 +22,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
 
 from . import RolePlugEntry
 from .device_contents import (
@@ -32,13 +32,11 @@ from .device_contents import (
     entities_this_switch_needs,
 )
 from .entity import VirtualSwitchEntity, add_entities_for_each_switch
+from .season_energy import COUNTED_FROM
 from .virtual_switch import VirtualSwitch
 
 PARALLEL_UPDATES = 0
 """No limit: these only read what the virtual switch already knows."""
-
-COUNTED_FROM = "counted_from"
-"""The attribute with the day this season's count started, as "2026-12-01"."""
 
 ENERGY_DECIMAL_PLACES = 3
 """Watt-hour precision: enough for the Energy dashboard, without noisy digits."""
@@ -108,7 +106,17 @@ class EnergySensor(VirtualSwitchEntity, RestoreSensor):
         return round(self.virtual_switch.energy.kilowatt_hours, ENERGY_DECIMAL_PLACES)
 
 
-class SeasonEnergySensor(VirtualSwitchEntity, RestoreSensor):
+class SavedSeason(ExtraStoredData):
+    """What Home Assistant keeps for this season's count while it's restarting."""
+
+    def __init__(self, saved: dict[str, Any] | None) -> None:
+        self.saved = saved
+
+    def as_dict(self) -> dict[str, Any]:
+        return self.saved or {}
+
+
+class SeasonEnergySensor(VirtualSwitchEntity, SensorEntity, RestoreEntity):
     """Kilowatt-hours since the first day of the season. Unknown until the first season."""
 
     _attr_device_class = SensorDeviceClass.ENERGY
@@ -121,12 +129,15 @@ class SeasonEnergySensor(VirtualSwitchEntity, RestoreSensor):
     async def async_added_to_hass(self) -> None:
         """Carry on from what was saved before the restart. season_watch.py then checks the day."""
         await super().async_added_to_hass()
-        last_state = await self.async_get_last_state()
-        last_data = await self.async_get_last_sensor_data()
-        counted_from = last_state.attributes.get(COUNTED_FROM) if last_state else None
-        if counted_from and last_data is not None and last_data.native_value is not None:
-            self.virtual_switch.season_energy.restore(float(last_data.native_value), date.fromisoformat(counted_from))
+        last = await self.async_get_last_extra_data()
+        saved = last.as_dict() if last else None
+        if saved:
+            self.virtual_switch.season_energy.restore(saved)
             self.async_write_ha_state()
+
+    @property
+    def extra_restore_state_data(self) -> SavedSeason:
+        return SavedSeason(self.virtual_switch.season_energy.to_save())
 
     @property
     def native_value(self) -> float | None:

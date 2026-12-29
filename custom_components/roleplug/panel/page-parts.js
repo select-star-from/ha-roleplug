@@ -442,6 +442,7 @@ export const STYLE = `
   button.main.danger { background: var(--roleplug-error-filled); }
   .explain.danger { background: var(--roleplug-error-tint); }
   .buttons.tight { margin-top: var(--ha-space-2); }
+  .season-energy:not(:empty) { margin-top: var(--ha-space-4); }
   .explain > .buttons.tight { margin-bottom: var(--ha-space-3); }
 
   /* The "running" demonstration */

@@ -24,6 +24,12 @@
   "changing Pump: power sensors of plugs A and B": {
     "type": "roleplug/plug_power_sensors", "switch_id": "id_of_Pump", "plugs": ["switch.plug_a", "switch.plug_b"], "virtual_switches": []
   },
+  "Pump's dates: removed": {
+    "type": "roleplug/dates_change", "switch_id": "id_of_Pump", "in_service_from": null, "in_service_until": null
+  },
+  "Pump's dates: only a first day": {
+    "type": "roleplug/dates_change", "switch_id": "id_of_Pump", "in_service_from": "01-01", "in_service_until": null
+  },
   "Garden's page": { "type": "roleplug/switch", "switch_id": "id_of_Garden" },
   "changing Garden: choices": { "type": "roleplug/add_choices", "switch_id": "id_of_Garden" },
   "changing Garden: what fits with its switches": {

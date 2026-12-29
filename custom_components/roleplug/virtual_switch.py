@@ -251,7 +251,7 @@ class VirtualSwitch:
         self._recheck_running_later(now)
 
     def new_day(self, today: date) -> None:
-        """At start-up and every midnight, before the dates change In service (season_watch.py)."""
+        """At start-up, after a change to its settings, and every midnight, before the dates change In service (season_watch.py)."""
         starts = self.settings.get(IN_SERVICE_FROM)
         if not has_seasons(starts):
             return
