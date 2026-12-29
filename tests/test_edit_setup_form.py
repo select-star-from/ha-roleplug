@@ -2,6 +2,7 @@
 
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry
 
 from custom_components.roleplug.settings_keys import (
     ICON,
@@ -11,12 +12,17 @@ from custom_components.roleplug.settings_keys import (
     NAME,
     PLUGS,
     POWER_SENSORS,
+    RUNNING_ABOVE_WATTS,
+    RUNNING_FOR_SECONDS,
+    SCHEDULE_SWITCH,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ANY_PLUG_IS_ON,
     TRACK_ENERGY,
+    TRACK_RUNNING,
 )
 
 from .fake_plugs import PLUG_A, PLUG_B, PLUG_C, add_fake_plugs
+from .fake_plugs import POWER_SENSOR as FAKE_POWER_SENSOR
 from .plug_devices import register_plug_with_sensors
 from .roleplug_setup import (
     answer,
@@ -70,6 +76,9 @@ async def test_in_service_switch_cannot_take_a_plug_another_in_service_switch_us
     result = await answer(hass, result, {PLUGS: [PLUG_A], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON})
     assert result["errors"] == {PLUGS: "plug_is_in_service_elsewhere"}
     assert result["description_placeholders"] == {"plug": PLUG_A, "other_switch": PORCH, "this_switch": TREE}
+    result = await answer(hass, result, {PLUGS: [PLUG_B], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON})
+    assert result["type"] is FlowResultType.ABORT
+    assert settings_of(hass, tree)[PLUGS] == [PLUG_B]
 
 
 async def test_out_of_service_switch_can_add_a_plug_another_switch_uses(hass: HomeAssistant):
@@ -89,6 +98,21 @@ async def test_cannot_rename_to_another_switchs_name(hass: HomeAssistant):
     result = await open_section(hass, tree, "basics")
     result = await answer(hass, result, {NAME: PORCH})
     assert result["errors"] == {NAME: "name_is_taken"}
+    result = await answer(hass, result, {NAME: "Christmas Tree"})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert title_of(hass, tree) == "Christmas Tree"
+
+
+async def test_name_cannot_be_emptied(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    porch = await create_switch(hass, PORCH, [PLUG_A])
+    result = await open_section(hass, porch, "basics")
+    result = await answer(hass, result, {NAME: "  "})
+    assert result["errors"] == {NAME: "name_is_empty"}
+    result = await answer(hass, result, {NAME: PORCH})
+    assert result["type"] is FlowResultType.ABORT
+    assert title_of(hass, porch) == PORCH
 
 
 PINE_TREE_ICON = "mdi:pine-tree"
@@ -153,7 +177,35 @@ async def test_power_section_suggests_every_plugs_own_power_sensor(hass: HomeAss
     assert suggested_value(result, POWER_SENSORS) == [first_sensor, second_sensor]
 
 
+async def test_running_needs_a_power_sensor(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    dehumidifier = await create_switch(hass, DEHUMIDIFIER, [PLUG_A])
+    result = await open_section(hass, dehumidifier, "power")
+    running = {TRACK_RUNNING: True, TRACK_ENERGY: False, RUNNING_ABOVE_WATTS: 20, RUNNING_FOR_SECONDS: 5}
+    result = await answer(hass, result, running)
+    assert result["errors"] == {POWER_SENSORS: "no_power_sensor_chosen"}
+    result = await answer(hass, result, {**running, POWER_SENSORS: [FAKE_POWER_SENSOR]})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    menu = await open_edit_setup(hass, dehumidifier)
+    assert menu["description_placeholders"]["power"] == f"running above 20 W for 5 s, from {FAKE_POWER_SENSOR}"
+
+
 PORCH_SCHEDULE = "switch.porch_lights_automatic_schedule"
+
+
+async def test_schedule_section_adds_and_then_names_the_toggle(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    porch = await create_switch(hass, PORCH, [PLUG_A])
+    result = await open_section(hass, porch, "schedule_switch")
+    result = await answer(hass, result, {SCHEDULE_SWITCH: True})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert hass.states.get(PORCH_SCHEDULE) is not None
+    entity_registry.async_get(hass).async_update_entity(PORCH_SCHEDULE, new_entity_id="switch.porch_timer")
+    await hass.async_block_till_done()
+    result = await open_section(hass, porch, "schedule_switch")
+    assert result["description_placeholders"]["schedule_entity"] == "switch.porch_timer"
 
 
 async def test_schedule_section_names_the_toggle_to_check(hass: HomeAssistant):
@@ -208,6 +260,9 @@ async def test_in_service_by_date_needs_at_least_one_date(hass: HomeAssistant):
     result = await open_section(hass, porch, SEASON)
     result = await answer(hass, result, {IN_SERVICE_BY_DATE: True})
     assert result["errors"] == {IN_SERVICE_FROM: "season_needs_a_date"}
+    result = await answer(hass, result, {IN_SERVICE_BY_DATE: True, IN_SERVICE_FROM: PICKED_START})
+    assert result["type"] is FlowResultType.ABORT
+    assert settings_of(hass, porch)[IN_SERVICE_FROM] == "12-01"
 
 
 def test_season_summary_puts_the_month_first() -> None:
