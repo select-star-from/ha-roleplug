@@ -21,7 +21,49 @@ promised; it's a list to choose from.
   when the same energy is counted twice. *Partly on* shows when only some plugs are on, and the
   page can turn the rest on or off.
 
+- **Not released yet:** turning off a whole area no longer takes its switches out of service or pauses
+  them, and one outlet of a power strip no longer counts the whole strip's power.
+
 ## Next
+
+### Running: "stopped for at least"
+Running turns off at the first low reading, so a washing machine that pauses mid-cycle looks finished,
+and "tell me when it's finished" goes off early. No number of watts fixes that.
+- A third number beside the two there are: how long the power has to stay low before Running turns off.
+- Switches made before then keep 0 seconds, so an update changes nobody's automations.
+- Losing the reading, or going out of service, still turns Running off at once.
+
+### Dashboards and the Energy dashboard, in words
+- **README:** how to show a card only while its switch is in service, with a visibility condition on
+  the In service switch. That's the handle for this, so there's no need for another. It works on
+  dashboards people build themselves; automatic ones still show the switch as unavailable.
+- **Upstream device:** the Energy dashboard can take both "Christmas" and "Tree", if Tree's *Upstream
+  device* is Christmas. The notes that say "not both" should say this instead. So no second,
+  "without its switches" total is needed. Two limits to mention: a device has only one upstream device,
+  and the numbers don't line up while Christmas is out of service and Tree isn't.
+
+### Every plug behind a switch
+On a switch's page, a card with every real plug it controls, at any depth. Only when virtual switches
+are assigned to it.
+- Each plug once, with its state and the way to it: "Tree plug, through Outdoor > Tree".
+- Plugs of a switch that's out of service are gray and last.
+- One list rather than rows that open: a shared plug would show up twice, and the whole would stay hidden.
+- Loops are no problem: `look_inside.py` never looks inside anything twice. It only has to remember the way.
+
+### Suggest when something counts as running
+Few people know how many watts to fill in. Home Assistant usually has about 10 days of the power
+sensor's history, so RolePlug can often suggest it straight away.
+- **Show it, don't just suggest it:** the history as a graph with the proposed line, and what it would
+  have meant: "Idle about 3 W, working about 300 W. Above 40 W, it ran 4 times this week."
+- **No history, or no clear gap** between idle and working: say so, and offer to look again later.
+- **A plug that moved:** let people choose the period, as older history may be another appliance's.
+- Suggests "stopped for at least" too, from the pauses in it, so that comes first.
+
+### Notice what the Energy dashboard counts twice
+Compare what's really in the Energy dashboard with what each switch counts, and warn only about real
+duplicates that have no upstream device. Beyond a switch and the group it's in, this covers:
+- two groups that share a switch, such as "Christmas" and "All downstairs", which nothing mentions today;
+- a plug's own energy sensor beside its virtual switch's, probably the most common one.
 
 ### Energy this season
 A second number beside the energy total, for a switch with dates that tracks energy: "what did
