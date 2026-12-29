@@ -6,7 +6,7 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
+import { answerNext, contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
 const PUMP_PAGE = "/switch/id_of_Pump";
@@ -58,7 +58,7 @@ test("adding a switch asks every question and saves the answers", async ({ page 
 
 test("a failed power sensor lookup is said, and Next tries again", async ({ page }) => {
   await answerUpToThePlugs(page, "Fountain");
-  await failNext(page, LOOKUP, "Connection lost");
+  await failNext(page, LOOKUP);
   await press(page, "Next");
   await expect(page.getByRole("alert")).toContainText("Couldn't look up the plugs' power sensors: Connection lost.");
   await expect(question(page)).toHaveText("Which plugs power Fountain?");
@@ -94,6 +94,51 @@ test("a refused save goes back to the question it's about, and says why", async 
   expect(await messagesSent(page)).toContainEqual(MESSAGES["refused: Pump with plug B, where Pond is in service"]);
 });
 
+// What fails, what to press, and what it then says. The reason comes after it.
+const FAILURES = [
+  ["switch.turn_off", "Pump on or off", "Couldn't turn off Pump"],
+  ["switch.turn_off", "In service", "Couldn't take Pump out of service"],
+  ["roleplug/pause_question", "Automatic schedule", "Couldn't turn off Pump's Automatic schedule"],
+  ["roleplug/update_switch", "Remove Plug A from Pump", "Couldn't remove Plug A from Pump"],
+  ["roleplug/delete_switch", "Delete Pump", "Couldn't delete Pump"],
+];
+for (const [kind, control, said] of FAILURES) {
+  test(`when the connection drops, it says what failed: ${said}`, async ({ page }) => {
+    await openPage(page, PUMP_PAGE);
+    await failNext(page, kind);
+    await page.getByRole(/^(Remove|Delete)/.test(control) ? "button" : "switch", { name: control, exact: true }).click();
+    if (control.startsWith("Delete")) await press(page, control); // asks to confirm first
+    await expect(page.getByRole("alert")).toHaveText(`${said}: Connection lost.`);
+  });
+}
+
+const LOADING = [
+  ["", "roleplug/switches", "Couldn't load your virtual switches"],
+  ["/plugs", "roleplug/plugs", "Couldn't load your plugs"],
+  [PUMP_PAGE, "roleplug/switch", "Couldn't load this page"],
+  ["/add", "roleplug/add_choices", "Couldn't load your plugs"],
+];
+for (const [address, failing, said] of LOADING) {
+  test(`when a view can't load, it says so: ${address || "the list"}`, async ({ page }) => {
+    await openPage(page, address, { failing });
+    await expect(page.getByText(`${said}: Connection lost.`)).toBeVisible();
+  });
+}
+
+test("a refusal by Home Assistant is passed on in its own words", async ({ page }) => {
+  await openPage(page, PUMP_PAGE, { changed: { "switch.pump_in_service": "off" } });
+  await failNext(page, "roleplug.put_in_service", { code: "service_validation_error", message: "Take Pond out of service first." });
+  await page.getByRole("switch", { name: "In service", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("Couldn't put Pump in service: Take Pond out of service first.");
+});
+
+test("a plug that can't be removed says why in words, not in code", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await answerNext(page, "roleplug/update_switch", "refused: Pump with plug B, where Pond is in service");
+  await press(page, "Remove Plug A from Pump");
+  await expect(page.getByRole("alert")).toContainText("Couldn't remove Plug A from Pump: Pond is in service on one of these plugs");
+});
+
 for (const [view, open] of Object.entries(EVERY_VIEW)) {
   test(`nothing is cut off or scrolls sideways on a phone: ${view}`, async ({ page }) => {
     await page.setViewportSize(PHONE);
@@ -108,7 +153,7 @@ for (const [view, open] of Object.entries(EVERY_VIEW)) {
 for (const theme of THEMES) {
   test(`whatever is red can be read: ${theme}`, async ({ page }) => {
     await answerUpToThePlugs(page, "Fountain", { theme });
-    await failNext(page, LOOKUP, "Connection lost");
+    await failNext(page, LOOKUP);
     await press(page, "Next");
     expect.soft(await contrastOf(page.getByText(/^Couldn't look up/)), "error message").toBeGreaterThanOrEqual(READABLE);
 

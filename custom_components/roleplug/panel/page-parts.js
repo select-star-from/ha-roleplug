@@ -49,6 +49,13 @@ export function iconOnly(iconName, label, onClick, { className = "", attributes 
   }, [makeIcon(iconName)]);
 }
 
+// "Couldn't save Pump: Connection lost." couldnt: what failed, without the period.
+// Home Assistant's errors have a message, except when the connection drops: then it's one level down.
+export function whatFailed(couldnt, error) {
+  const reason = error.message || (error.error && error.error.message) || "Home Assistant didn't say why";
+  return `${couldnt}: ${reason.replace(/\.$/, "")}.`;
+}
+
 // Says what went wrong. Screen readers say it right away.
 export function problemBox(text) {
   return make("div", { className: "problem", attributes: { role: "alert" } }, [makeIcon(PROBLEM_ICON), make("span", { text })]);

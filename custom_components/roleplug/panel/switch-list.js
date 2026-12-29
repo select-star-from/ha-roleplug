@@ -12,7 +12,7 @@
  *     Nothing.
  */
 
-import { goTo, keepFocus, make } from "./page-parts.js";
+import { goTo, keepFocus, make, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -69,7 +69,7 @@ export class SwitchList {
       this.switches = reply.switches;
       this.problem = null;
     } catch (error) {
-      this.problem = error.message || String(error);
+      this.problem = whatFailed("Couldn't load your virtual switches", error);
     }
     this.draw();
   }
@@ -81,7 +81,7 @@ export class SwitchList {
   drawList() {
     this.list.replaceChildren();
     if (this.problem) {
-      this.list.append(make("p", { className: "message", text: `Couldn't load your virtual switches: ${this.problem}` }));
+      this.list.append(make("p", { className: "message", text: this.problem }));
     } else if (this.switches === null) {
       this.list.append(make("p", { className: "message", text: "Loading…" }));
     } else if (this.switches.length === 0) {
