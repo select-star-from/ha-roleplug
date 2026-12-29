@@ -11,6 +11,7 @@
  *     moment, including the brief start-up spike that doesn't count.
  *     Runs by the same rule RolePlug uses (power_monitoring.py): above the line,
  *     for long enough. With reduced motion turned on, it holds still.
+ *     running-history.js draws an appliance's real power with the same parts.
  * READS / WRITES
  *     Nothing. The example is made up; nothing here touches a real plug.
  */
@@ -36,11 +37,11 @@ const TOP_OF_GRAPH_WATTS = 340; // just above the tallest reading
 
 // Drawing sizes. Across, one step is one unit of the example, stretched to the width there is.
 // Down, it's pixels. The labels and the key are ordinary text beside the drawing, so they never shrink with it.
-const GRAPH_HEIGHT = 72;
-const ROW_HEIGHT = 16;
+export const GRAPH_HEIGHT = 72;
+export const ROW_HEIGHT = 16;
 const GRAPH_LINE_WIDTH = 2;
 const MARKER_WIDTH = 2;
-const DASHES = "4 4";
+export const DASHES = "4 4";
 const DIMMED = 0.45;
 
 const SECONDS_FOR_ONE_PLAY = 14;
@@ -138,16 +139,16 @@ function yOf(watts) {
 }
 
 // An empty strip as wide as the card. Stretching it doesn't thicken its lines (see line and drawGraph).
-function strip(height) {
-  return svgElement("svg", { viewBox: `0 0 ${TOTAL_LENGTH} ${height}`, height, preserveAspectRatio: "none" });
+export function strip(length, height) {
+  return svgElement("svg", { viewBox: `0 0 ${length} ${height}`, height, preserveAspectRatio: "none" });
 }
 
-function line(attributes) {
+export function line(attributes) {
   return svgElement("line", { "vector-effect": "non-scaling-stroke", ...attributes });
 }
 
 function drawGraph(moments) {
-  const svg = strip(GRAPH_HEIGHT);
+  const svg = strip(TOTAL_LENGTH, GRAPH_HEIGHT);
   const points = moments.flatMap((moment, unit) => [`${unit},${yOf(moment.watts)}`, `${unit + 1},${yOf(moment.watts)}`]);
   const ruleY = yOf(EXAMPLE_RULE.aboveWatts);
   svg.append(
@@ -159,7 +160,7 @@ function drawGraph(moments) {
 
 // A bar for each stretch of time when isOn is true.
 function drawRow(moments, isOn, color, opacity) {
-  const svg = strip(ROW_HEIGHT);
+  const svg = strip(TOTAL_LENGTH, ROW_HEIGHT);
   svg.append(svgElement("rect", { width: TOTAL_LENGTH, height: ROW_HEIGHT, fill: "var(--divider-color)" }));
   let start = null;
   moments.forEach((moment, unit) => {
@@ -174,7 +175,7 @@ function drawRow(moments, isOn, color, opacity) {
   return svg;
 }
 
-function svgElement(tag, attributes) {
+export function svgElement(tag, attributes) {
   const element = document.createElementNS(SVG, tag);
   for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
   return element;

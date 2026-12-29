@@ -60,6 +60,43 @@ test("adding a switch asks every question and saves the answers", async ({ page 
   expect((await messagesSent(page)).at(-1)).toEqual(MESSAGES["saved: Fountain added"]);
 });
 
+// Ten days in which it worked twice, for an hour and for two.
+const WORKED_TWICE = ({ start }) => ({
+  suggestion: {
+    running_above_watts: 40, running_for_seconds: 5, stopped_for_seconds: 210, idle_watts: 1.2, working_watts: 345.6,
+    runs: [[start + 90000, start + 93600], [start + 400000, start + 407200]],
+  },
+  why_not: null,
+  watts: Array.from({ length: 240 }, (_, step) => (step === 25 || step === 111 || step === 112 ? 2000 : 1.2)),
+});
+const SUGGEST = "roleplug/suggest_running";
+
+test("Running suggests its numbers from the past power, and fills them in", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await answerNextWith(page, SUGGEST, "past power of plug A", WORKED_TWICE);
+  await press(page, "Change Running");
+  await expect(page.getByText("Suggested: running above 40 W for 5 seconds, stopped after 210 seconds below that.")).toBeVisible();
+  await expect(page.getByText("Idle, it draws about 1.2 W, working about 346 W. With these numbers it would have run 2 times, usually for about 2 h.")).toBeVisible();
+  await expect(page.getByRole("spinbutton", { name: "Counts as running above" })).toHaveValue("35"); // not until asked to
+  await press(page, "Use these numbers");
+  await expect(page.getByRole("spinbutton", { name: "Counts as running above" })).toHaveValue("40");
+  await expect(page.getByRole("spinbutton", { name: "Counts as stopped after" })).toHaveValue("210");
+  await expect(page.getByText("These are the numbers filled in now.")).toBeVisible();
+  await page.getByRole("spinbutton", { name: "Counts as running above" }).fill("50");
+  await expect(page.getByRole("button", { name: "Use these numbers" })).toBeVisible();
+  expect((await messagesSent(page)).filter(({ type }) => type === SUGGEST)).toHaveLength(1);
+});
+
+test("without a suggestion for Running it says why, and another period can be tried", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Change Running");
+  await expect(page.getByText(/^Home Assistant doesn't have enough of its past power yet/)).toBeVisible();
+  await failNext(page, SUGGEST);
+  await page.getByRole("combobox", { name: "Period to look at" }).selectOption("Last day");
+  await expect(page.getByRole("alert")).toContainText("Couldn't look up its past power: Connection lost.");
+  await expect(page.getByRole("spinbutton", { name: "Counts as running above" })).toHaveValue("35");
+});
+
 test("a failed power sensor lookup is said, and Next tries again", async ({ page }) => {
   await answerUpToThePlugs(page, "Fountain");
   await failNext(page, LOOKUP);

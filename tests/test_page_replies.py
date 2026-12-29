@@ -17,7 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry, device_registry
 from homeassistant.setup import async_setup_component
 
-from custom_components.roleplug.panel_api import TEXTS
+from custom_components.roleplug.panel_api import SUGGEST_RUNNING, TEXTS
 from custom_components.roleplug.settings_keys import (
     AREA,
     ICON,
@@ -65,6 +65,8 @@ WATERING = {
     "triggers": [{"trigger": "event", "event_type": "test_watering"}],
     "actions": [{"action": "switch.turn_on", "target": {"entity_id": "switch.pump"}}],
 }
+WHEN_RECORDED = {"start": 1_700_000_000, "end": 1_700_864_000}
+"""Instead of the last ten days, which are others every time."""
 ATTRIBUTES_THE_PAGE_READS = ("friendly_name", "device_class", "unit_of_measurement", "plugs_on", "plugs_off")
 
 
@@ -123,6 +125,8 @@ async def test_the_page_tests_use_what_roleplug_really_answers(hass: HomeAssista
             continue  # the stand-in reads en.json itself, so a new wording doesn't need recording
         if "switch_id" in reply["result"]:
             names[reply["result"]["switch_id"]] = f"id_of_{NEW_SWITCH}"
+        if message["type"] == SUGGEST_RUNNING:
+            reply["result"].update(WHEN_RECORDED)
         recorded["replies"][title] = with_names(reply["result"], names)
 
     if os.environ.get(RECORD):
