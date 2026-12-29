@@ -588,6 +588,12 @@
         ]
       }
     },
+    "Pump's dates: removed": {
+      "energy_this_season": "is_removed"
+    },
+    "Pump's dates: only a first day": {
+      "energy_this_season": "carries_on"
+    },
     "Garden's page": {
       "id": "id_of_Garden",
       "name": "Garden",

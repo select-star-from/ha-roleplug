@@ -10,6 +10,8 @@ WHAT THIS DOES
     "roleplug/add_choices": what the guided Add can offer: plugs, areas, names taken.
     "roleplug/assign_choices": which virtual switches and plugs can be assigned, given the
         answers so far, and why not (assign_choices.py).
+    "roleplug/dates_change": what new dates would do to Energy this season, to say so before
+        saving (season_energy.py).
     "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs, and
         those of the chosen virtual switches.
     "roleplug/add_switch": save a new virtual switch, after the same checks the forms use.
@@ -43,6 +45,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.device_registry import DeviceEntry
+from homeassistant.util import dt as dt_util
 
 from .assign_choices import assign_choices, describe_chains_above, only_existing
 from .device_contents import (
@@ -93,6 +96,7 @@ from .save_switch import (
     save_changes,
     settings_with,
 )
+from .season_dates import month_and_day
 from .settings_keys import (
     AREA,
     DEFAULT_SETTINGS,
@@ -131,6 +135,7 @@ LIST_SWITCHES = f"{DOMAIN}/switches"
 SWITCH_DETAILS = f"{DOMAIN}/switch"
 ADD_CHOICES = f"{DOMAIN}/add_choices"
 ASSIGN_CHOICES = f"{DOMAIN}/assign_choices"
+DATES_CHANGE = f"{DOMAIN}/dates_change"
 PLUG_POWER_SENSORS = f"{DOMAIN}/plug_power_sensors"
 ADD_SWITCH = f"{DOMAIN}/add_switch"
 UPDATE_SWITCH = f"{DOMAIN}/update_switch"
@@ -188,7 +193,7 @@ CHANGED_SETTINGS = vol.Schema(
 def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
-        list_switches, switch_details, add_choices, assign_choices_now, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
+        list_switches, switch_details, add_choices, assign_choices_now, dates_change, plug_power_sensors, add_switch, update_switch, delete_switch, texts,
         list_plugs, set_assignable, entity_id_changes, change_the_entity_ids,
     ):
         websocket_api.async_register_command(hass, command)
@@ -407,6 +412,34 @@ def assign_choices_now(
 ) -> None:
     virtual_switches = only_existing(hass, message[VIRTUAL_SWITCHES])
     connection.send_result(message["id"], assign_choices(hass, message.get("switch_id"), message[PLUGS], virtual_switches))
+
+
+def day_of_the_year(value: Any) -> str:
+    if month_and_day(value) is None:
+        raise vol.Invalid("not a day of the year")
+    return value
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): DATES_CHANGE,
+        vol.Required("switch_id"): str,
+        vol.Required(IN_SERVICE_FROM): vol.Any(None, day_of_the_year),
+        vol.Required(IN_SERVICE_UNTIL): vol.Any(None, day_of_the_year),
+    }
+)
+@websocket_api.require_admin
+@callback
+def dates_change(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    """None: nothing has been counted yet, so there's nothing to say."""
+    running = running_switch_of(hass, message["switch_id"])
+    counted = running is not None and running.season_energy.kilowatt_hours is not None
+    happens = running.season_energy.what_happens(
+        dt_util.now().date(), message[IN_SERVICE_FROM], message[IN_SERVICE_UNTIL]
+    ) if counted else None
+    connection.send_result(message["id"], {"energy_this_season": happens})
 
 
 @websocket_api.websocket_command(

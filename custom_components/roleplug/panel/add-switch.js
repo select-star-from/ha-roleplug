@@ -36,6 +36,7 @@ import { loadTexts, showText } from "./texts.js";
 
 const ADD_CHOICES = "roleplug/add_choices";
 const ASSIGN_CHOICES = "roleplug/assign_choices";
+const DATES_CHANGE = "roleplug/dates_change";
 const PLUG_POWER_SENSORS = "roleplug/plug_power_sensors";
 const ADD_SWITCH = "roleplug/add_switch";
 const UPDATE_SWITCH = "roleplug/update_switch";
@@ -57,6 +58,13 @@ const TYPING_QUESTIONS = ["name", "plugs", "pickSensor"];
 const ASSIGN_QUESTIONS = ["plugs", "switches"]; // these gray out what doesn't fit
 const SWITCHES_FIELD = "virtual_switches";
 // The power of the virtual switches in this one (group_power.py), when there are none.
+// By what the dates do to it (season_energy.py). used: "14.2 kWh"
+const SEASON_ENERGY = {
+  carries_on: (used) => `Energy this season carries on from ${used}.`,
+  stops: (used) => `Energy this season stays at ${used} until the next first day, then starts from zero.`,
+  starts_again: (used) => `Energy this season starts from zero again. It's at ${used} now.`,
+  is_removed: (used) => `This also removes Energy this season, now at ${used}. The energy total stays.`,
+};
 const NOTHING_FROM_SWITCHES = { sensors: [], in_service_sensors: [], energy_inside: [], energy_above: [] };
 
 const KINDS = {
@@ -652,6 +660,7 @@ export class GuidedAdd {
           dayField("from", "First day: goes in service", "seasonFrom", "seasonUsesFrom"),
           dayField("until", "Last day: out of service the day after", "seasonUntil", "seasonUsesUntil"),
         ]) : null,
+        this.seasonEnergyNote(),
       ],
     };
   }
@@ -660,6 +669,24 @@ export class GuidedAdd {
   redrawSeasonChoice() {
     const detail = this.element.querySelector("button.choice.chosen small");
     if (detail && this.answers.seasonOn) detail.textContent = this.seasonInWords();
+    this.element.querySelector(".season-energy")?.replaceWith(this.seasonEnergyNote());
+  }
+
+  // What the dates picked would do to Energy this season, said before saving. Nothing while they're
+  // the saved ones, or if there's no such count. Without an answer nothing is said: saving still works.
+  seasonEnergyNote() {
+    const note = make("div", { className: "season-energy", attributes: { role: "status" } });
+    const [starts, ends] = chosenDates(this.answers);
+    const { id, settings, entities } = this.editing?.details || {};
+    const state = this.hass.states[entities?.energy_this_season];
+    if (!state || ((settings.in_service_from || null) === starts && (settings.in_service_until || null) === ends)) return note;
+    const used = `${state.state} ${state.attributes.unit_of_measurement}`;
+    this.hass.callWS({ type: DATES_CHANGE, switch_id: id, in_service_from: starts, in_service_until: ends }).then((reply) => {
+      const text = SEASON_ENERGY[reply.energy_this_season]?.(used);
+      const harmless = reply.energy_this_season === "carries_on";
+      if (text) note.replaceChildren(make("p", { className: harmless ? "hint" : "note" }, [make("span", { text })]));
+    }, () => {});
+    return note;
   }
 
   seasonInWords() {
