@@ -113,7 +113,7 @@ checks it first, and only goes ahead while it's on:
   `switch.porch_lights_automatic_schedule` that only lets the message through when it's on.
 
 A virtual switch can control other virtual switches. Pausing one, such as Christmas, asks whether to
-pause the switches in it too, and remembers the answer. If it's never been asked, they're paused.
+pause its assigned switches too, and remembers the answer. If it's never been asked, they're paused.
 Each switch's Automatic schedule then shows off, so its automations stop. When Christmas is unpaused,
 each goes back to its own setting. You can turn one back on while Christmas is paused, and its page
 says so.

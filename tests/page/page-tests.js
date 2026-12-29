@@ -2,7 +2,8 @@
  * The page, clicked through in a real browser the way a person would.
  *
  * Home Assistant is a stand-in (stand-in.js) that answers with what RolePlug really says. The house:
- * Pump is on plug A, Pond on plug B, plug C is free, and Garden holds Pump and Pond. When a bug turns up in the page, add a test
+ * Pump is on plug A, Pond on plug B, plug C is free, and Garden holds Pump and Pond. The automation
+ * "Water the garden" uses Pump. When a bug turns up in the page, add a test
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
@@ -101,13 +102,13 @@ test("a switch in a group that tracks energy says so too", async ({ page }) => {
   await expect(page.getByText("Also counted in Garden. Add only one of them to the Energy dashboard.")).toBeVisible();
 });
 
-test("renaming a group saves at once and keeps its energy total", async ({ page }) => {
+test("changing a group's setup saves at once and keeps its energy total", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
-  await press(page, "Change Name");
-  await page.getByRole("textbox", { name: "Name" }).fill("Yard");
+  await press(page, "Change Counts as on");
+  await page.getByRole("radio", { name: /^Only when every plug is on/ }).click();
   await press(page, "Save");
   await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
-  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Garden renamed"]);
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Garden counts as on when all are"]);
 });
 
 test("taking every switch out of a group keeps its energy total", async ({ page }) => {
@@ -147,8 +148,55 @@ test("changing the name keeps every other setting", async ({ page }) => {
   await press(page, "Change Name");
   await page.getByRole("textbox", { name: "Name" }).fill("Garden Pump");
   await press(page, "Save");
+  await press(page, "Keep entity IDs");
   await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
-  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Pump renamed"]);
+  const sent = await messagesSent(page);
+  expect(sent).toContainEqual(MESSAGES["saved: Pump renamed"]);
+  expect(sent.map((message) => message.type)).not.toContain("roleplug/change_entity_ids");
+});
+
+async function renamePump(page, options) {
+  await openPage(page, PUMP_PAGE, options);
+  await press(page, "Change Name");
+  await page.getByRole("textbox", { name: "Name" }).fill("Garden Pump");
+  await press(page, "Save");
+}
+
+test("after a new name, it offers entity IDs that match and says what uses the old ones", async ({ page }) => {
+  await renamePump(page);
+  await expect(question(page)).toHaveText("Change the entity IDs to match the name?");
+  await expect(page.getByText("switch.pump becomes switch.garden_pump", { exact: true })).toBeVisible();
+  await expect(page.getByText("Water the garden")).toBeVisible();
+  await failNext(page, "roleplug/change_entity_ids");
+  await press(page, "Change entity IDs");
+  await expect(page.getByRole("alert")).toHaveText("Couldn't change the entity IDs: Connection lost.");
+  await press(page, "Change entity IDs");
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["Garden Pump: entity IDs changed to match"]);
+});
+
+test("an entity ID can be typed, and one that can't be used is refused in words", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Change Entity ID");
+  const box = page.getByRole("textbox", { name: "Entity ID" });
+  await expect(box).toHaveValue("pump");
+  await box.fill("back pump");
+  await press(page, "Change entity IDs");
+  await expect(page.getByRole("alert")).toContainText("switch.back pump can't be used");
+  await box.fill("pond");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await press(page, "Change entity IDs");
+  await expect(page.getByRole("alert")).toContainText("switch.pond is already used");
+  await box.fill("switch.Back_Pump"); // the whole ID, as someone might paste it
+  await expect(page.getByText("switch.pump_in_service becomes switch.back_pump_in_service", { exact: true })).toBeVisible();
+  await press(page, "Change entity IDs");
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["Garden Pump: entity IDs changed to typed ones"]);
+});
+
+test("when the entity IDs can't be looked up, the new name is still saved", async ({ page }) => {
+  await renamePump(page, { failing: "roleplug/entity_id_changes" });
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
 });
 
 test("a refused save goes back to the question it's about, and says why", async ({ page }) => {

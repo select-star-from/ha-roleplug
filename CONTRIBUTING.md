@@ -95,6 +95,7 @@ custom_components/roleplug/
     add-switch.js              the guided questions: adding a switch, or changing one setting
     setup-summary.js           the setup summary, shared by the Add and a switch's page
     switch-page.js             one switch: controls, plugs, power, where it's used, setup
+    entity-ids.js              the question that changes a switch's entity IDs
     texts.js                   the explanations from strings.json, and their bold / list formatting
     running-demo.js            the moving picture of "switched on" versus "running"
     page-parts.js              building blocks and the look
@@ -108,6 +109,7 @@ custom_components/roleplug/
   real_plugs.py              the real plugs a switch controls now; whether a plug leads back to it
   group_power.py             the power of the switches in a switch, and who counts the same energy
   switch_tree.py             virtual switches in virtual switches: loops, repeated plugs, chains (pure)
+  matching_entity_ids.py     a switch's entity ids: ones that match its name, or that the user typed
   assign_choices.py          which virtual switches and plugs can be assigned, and why not
   group_pausing.py           pausing a group pauses its switches: whose schedule is on, and why   (pure)
   saved_schedules.py         each Automatic schedule's own setting and the groups' saved answers
@@ -139,6 +141,7 @@ tests/
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
   test_translations.py       en.json is strings.json with the shared texts filled in
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
+  test_changed_entity_ids.py end to end: new entity ids for a virtual switch that's running
   test_season_dates.py                                       logic, no Home Assistant needed
   test_season_watch.py       end to end: a switch puts itself in and out of service by date
   test_code_rules.py         the rules on this page that a test can check, no Home Assistant needed

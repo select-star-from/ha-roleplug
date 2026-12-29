@@ -1,5 +1,11 @@
 {
   "states": {
+    "automation.water_the_garden": {
+      "state": "on",
+      "attributes": {
+        "friendly_name": "Water the garden"
+      }
+    },
     "binary_sensor.garden_partly_on": {
       "state": "off",
       "attributes": {
@@ -285,7 +291,14 @@
           }
         ]
       ],
-      "used_by": [],
+      "used_by": [
+        {
+          "entity_id": "automation.water_the_garden",
+          "name": "Water the garden",
+          "kind": "automation",
+          "edit_path": "/config/automation/edit/watering"
+        }
+      ],
       "schedule_checked_by": [],
       "node_red": false
     },
@@ -730,10 +743,62 @@
     "saved: Pump renamed": {
       "saved": true
     },
+    "Garden Pump: entity IDs that don't match": {
+      "suggested": "garden_pump",
+      "entities": [
+        {
+          "now": "switch.pump",
+          "ending": ""
+        },
+        {
+          "now": "switch.pump_in_service",
+          "ending": "_in_service"
+        },
+        {
+          "now": "switch.pump_automatic_schedule",
+          "ending": "_automatic_schedule"
+        },
+        {
+          "now": "binary_sensor.pump_running",
+          "ending": "_running"
+        },
+        {
+          "now": "sensor.pump_power",
+          "ending": "_power"
+        },
+        {
+          "now": "sensor.pump_energy",
+          "ending": "_energy"
+        }
+      ],
+      "used_by": [
+        {
+          "entity_id": "automation.water_the_garden",
+          "name": "Water the garden",
+          "kind": "automation",
+          "edit_path": "/config/automation/edit/watering"
+        }
+      ],
+      "node_red": false
+    },
+    "refused: an entity ID with a space": {
+      "problem": "not_valid",
+      "entity_id": "switch.back pump"
+    },
+    "refused: the entity ID of Pond": {
+      "problem": "taken",
+      "entity_id": "switch.pond"
+    },
+    "Garden Pump: entity IDs changed to match": {
+      "saved": true
+    },
+    "Garden Pump: entity IDs changed to typed ones": {
+      "saved": true
+    },
     "saved: Fountain added": {
       "switch_id": "id_of_New"
     },
-    "saved: Garden renamed": {
+    "saved: Garden counts as on when all are": {
       "saved": true
     },
     "saved: Garden emptied": {

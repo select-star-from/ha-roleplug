@@ -10,9 +10,11 @@ from http import HTTPStatus
 from pathlib import Path
 
 from homeassistant.components import frontend
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.roleplug.panel import (
     ICONS_FILE,
@@ -54,7 +56,13 @@ from custom_components.roleplug.settings_keys import (
 from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
 from .fake_plugs import POWER_SENSOR as FAKE_POWER_SENSOR
 from .plug_devices import register_plug_with_sensors
-from .roleplug_setup import create_switch, install_roleplug, roleplug_entry, settings_of
+from .roleplug_setup import (
+    change_switch,
+    create_switch,
+    install_roleplug,
+    roleplug_entry,
+    settings_of,
+)
 
 PORCH = "Porch Lights"
 DEHUMIDIFIER = "Dehumidifier"
@@ -95,8 +103,31 @@ async def test_installing_roleplug_adds_its_page_to_the_sidebar(hass: HomeAssist
 async def test_removing_roleplug_removes_its_page(hass: HomeAssistant):
     await start_web_server(hass)
     entry = await install_roleplug(hass)
-    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.config_entries.async_remove(entry.entry_id)
     assert not frontend.async_panel_exists(hass, PANEL_URL_PATH)
+
+
+async def test_disabling_roleplug_removes_its_page_and_enabling_brings_it_back(hass: HomeAssistant):
+    await start_web_server(hass)
+    entry = await install_roleplug(hass)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
+    assert not frontend.async_panel_exists(hass, PANEL_URL_PATH)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, None)
+    assert frontend.async_panel_exists(hass, PANEL_URL_PATH)
+
+
+async def test_saving_a_switch_never_takes_the_page_away(hass: HomeAssistant):
+    """Even for a moment: Home Assistant would send whoever is looking at it to their dashboard."""
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    await install_roleplug(hass)
+    changes_to_the_sidebar = async_capture_events(hass, frontend.EVENT_PANELS_UPDATED)
+    switch_id = await create_switch(hass, PORCH, [PLUG_A])
+    await change_switch(hass, switch_id, **{PLUGS: []})
+    hass.config_entries.async_remove_subentry(roleplug_entry(hass), switch_id)
+    await hass.async_block_till_done()
+    assert changes_to_the_sidebar == []
+    assert frontend.async_panel_exists(hass, PANEL_URL_PATH)
 
 
 async def test_the_sidebar_shows_roleplugs_own_icon(hass: HomeAssistant):

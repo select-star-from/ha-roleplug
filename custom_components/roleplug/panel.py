@@ -71,6 +71,9 @@ async def serve_panel_files(hass: HomeAssistant) -> None:
 
 
 async def add_panel(hass: HomeAssistant) -> None:
+    """After a restart for a saved change, the page is still there."""
+    if frontend.async_panel_exists(hass, PANEL_URL_PATH):
+        return
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=PANEL_URL_PATH,

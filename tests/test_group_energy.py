@@ -230,7 +230,7 @@ async def test_emptying_it_for_the_winter_keeps_its_total(hass: HomeAssistant, h
 async def test_the_edit_form_says_what_is_already_counted(hass: HomeAssistant):
     house = await christmas_house(hass, tree={TRACK_ENERGY: True})
     menu = await open_edit_setup(hass, house.christmas)
-    assert "the virtual switches in it" in menu["description_placeholders"]["power"]
+    assert "the assigned virtual switches" in menu["description_placeholders"]["power"]
     form = await open_section(hass, house.christmas, "power")
     assert "Already counted in Tree." in form["description_placeholders"]["already_counted"]
     form = await open_section(hass, house.tree, "power")
