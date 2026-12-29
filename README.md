@@ -218,6 +218,12 @@ those at the plugs first. Each switch's page lists the automations and scripts t
 
 To remove just one virtual switch, open it in the RolePlug list and choose **Delete** at the bottom of Setup.
 
+## Using plugs safely
+
+Every smart plug has a maximum load, and RolePlug doesn't know what it is or check it. You're
+responsible for following the manufacturer's instructions and limits for your plugs and for
+whatever you plug into them.
+
 ## Contributing
 
 Bug reports and ideas are welcome in [Issues](https://github.com/select-star-from/ha-roleplug/issues).
