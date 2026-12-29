@@ -80,10 +80,10 @@ export class ChangeEntityIds {
       this.list,
       make("div", { className: "explain" }, [
         ...(usedBy.length
-          ? [make("p", { text: "These use the current IDs, and will stop working until you choose the new ones in them:" }),
+          ? [make("p", { text: "Changing the entity IDs breaks the automations and scripts below until each has the new IDs:" }),
             make("ul", {}, usedBy.map((item) => make("li", { text: item.name })))]
-          : [make("p", { text: "No Home Assistant automations or scripts use the current IDs." })]),
-        make("p", { text: `Dashboards, groups and voice assistants can use them too, and can't be checked from here.${nodeRed ? " Neither can Node-RED flows." : ""}` }),
+          : [make("p", { text: "No Home Assistant automations or scripts use the current entity IDs." })]),
+        make("p", { text: `RolePlug can't check ${nodeRed ? "dashboards, groups, voice assistants or Node-RED flows" : "dashboards, groups or voice assistants"}, so look for the current entity IDs there too.` }),
       ]),
       this.problemPlace,
       make("div", { className: "buttons" }, [
@@ -113,7 +113,7 @@ export class ChangeEntityIds {
       ? make("ul", { className: "new-ids" }, changes.map(([now, wanted]) => make("li", {}, [
           make("code", { text: now }), document.createTextNode(" becomes "), make("code", { text: wanted }),
         ])))
-      : make("p", { className: "hint", text: "These are the IDs it has now. Type another to see what would change." }));
+      : make("p", { className: "hint", text: "No change yet. Type a new entity ID to see what changes." }));
   }
 
   async change() {
