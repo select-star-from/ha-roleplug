@@ -118,7 +118,7 @@ You can change the dates at any time. The page says what will happen to the numb
 |---|---|
 | today is still in the season | Carries on, whichever date you moved. It can't add or take away days that have passed. |
 | today isn't in the new dates | Stops and keeps its number. It starts from zero on the next first day. |
-| you put the old dates back during that season | Carries on. What was used in between isn't counted. |
+| you set the wrong dates by mistake, and correct them before the season is over | Carries on where it stopped. What was used while the wrong dates were set isn't counted. |
 | there's no first day any more | Is removed. Set a first day again within a week and it's back; after that, it starts from zero. |
 
 None of this touches *Energy*, the running total. To look back at earlier years, use that one in the Energy
