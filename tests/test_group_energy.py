@@ -4,6 +4,7 @@ Christmas holds Tree (plug A) and Porch (plug C)."""
 import pytest
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry
 
 from custom_components.roleplug.panel_api import (
     PLUG_POWER_SENSORS,
@@ -140,6 +141,19 @@ async def test_choosing_a_switchs_power_as_a_sensor_does_not_count_it_twice(hass
     assert float(state_of(hass, TREE_POWER)) == TREE_WATTS
     await change_switch(hass, house.christmas, **{POWER_SENSORS: [TREE_POWER]})
     assert watts_of(hass) == ALL_WATTS
+
+
+async def test_only_its_own_outlet_of_a_power_strip_counts(hass: HomeAssistant):
+    """The strip is one device; the switch in it uses one outlet and tracks nothing itself."""
+    house = await christmas_house(hass)
+    strip = entity_registry.async_get(hass).async_get(house.tree_plug)
+    for domain, name, device_class in (("switch", "tree_plug_2", None), ("sensor", "tree_plug_2_power", "power")):
+        entity_registry.async_get(hass).async_get_or_create(
+            domain, strip.platform, name, device_id=strip.device_id, suggested_object_id=name, original_device_class=device_class
+        )
+    await set_power(hass, "sensor.tree_plug_2_power", CHANGED_WATTS)
+    await change_switch(hass, house.christmas, **{VIRTUAL_SWITCHES: [house.tree]})
+    assert watts_of(hass) == TREE_WATTS
 
 
 # ── In and out of service ─────────────────────────────────────────────────
