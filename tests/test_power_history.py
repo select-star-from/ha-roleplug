@@ -69,8 +69,12 @@ async def test_the_chosen_sensors_are_added_up(roleplug, hass: HomeAssistant, ha
 
 async def test_it_says_why_there_is_no_suggestion(roleplug, hass: HomeAssistant, hass_ws_client):
     await keep_history(hass, OTHER_SENSOR, "10", "11")
-    assert await ask_for_a_suggestion(hass, hass_ws_client) == {"suggestion": None, "why_not": NOT_ENOUGH_HISTORY}
-    assert await ask_for_a_suggestion(hass, hass_ws_client, [OTHER_SENSOR]) == {"suggestion": None, "why_not": NO_CLEAR_GAP}
+    nothing = await ask_for_a_suggestion(hass, hass_ws_client)
+    assert (nothing["suggestion"], nothing["why_not"]) == (None, NOT_ENOUGH_HISTORY)
+    assert set(nothing["watts"]) == {None}
+    always_the_same = await ask_for_a_suggestion(hass, hass_ws_client, [OTHER_SENSOR])
+    assert (always_the_same["suggestion"], always_the_same["why_not"]) == (None, NO_CLEAR_GAP)
+    assert max(watts for watts in always_the_same["watts"] if watts is not None) == 11, "the graph still shows it"
 
 
 async def test_without_a_recorder_there_is_no_history(hass: HomeAssistant, hass_ws_client):

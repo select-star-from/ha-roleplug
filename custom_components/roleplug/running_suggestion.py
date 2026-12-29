@@ -10,6 +10,7 @@ WHAT THIS DOES
         Stopped for: pauses while it works are short, and between two uses long. If they differ
             clearly, it's a bit more than the longest short one.
         Running for: the same, for brief spikes on their own and real runs.
+    highest_watts: the readings in equal steps of time, for a graph.
     add_up_readings: several power sensors make one series, as in power_monitoring.py.
 READS
     Watt readings with their times (seconds). Each holds until the next one.
@@ -273,6 +274,20 @@ def suggest_running_for(working: list[Period], stopped_for: int, stretches: list
         joined.append((joined.pop()[0], end) if start in pauses else (start, end))
     spike = longest_short_one([end - start for start, end in joined], LONGEST_SPIKE, LONGER_THAN_A_SPIKE)
     return max(DEFAULT_RUNNING_FOR_SECONDS, with_margin(spike, ROUND_RUNNING_FOR))
+
+
+# ── For the graph ─────────────────────────────────────────────────────────
+def highest_watts(readings: list[Reading], start: float, end: float, steps: int) -> list[float | None]:
+    """The highest reading in each step, so short work still shows. None: no reading in it."""
+    highest: list[float | None] = [None] * steps
+    length = (end - start) / steps
+    for (time, watts), (until, _) in pairwise([*readings, (end, None)]):
+        if watts is None or until <= time:
+            continue
+        for step in range(max(0, int((time - start) / length)), min(steps, ceil((until - start) / length))):
+            before = highest[step]
+            highest[step] = watts if before is None else max(before, watts)
+    return highest
 
 
 # ── What it would have meant ──────────────────────────────────────────────

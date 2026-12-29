@@ -13,7 +13,8 @@ WHAT THIS DOES
     "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs, and
         those of the chosen virtual switches.
     "roleplug/suggest_running": when it counts as running, going by the past readings of the
-        chosen power sensors (power_history.py), or why there's no suggestion.
+        chosen power sensors (power_history.py), or why there's no suggestion; and those
+        readings, for a graph.
     "roleplug/add_switch": save a new virtual switch, after the same checks the forms use.
     "roleplug/delete_switch": delete a virtual switch and everything it made.
     "roleplug/texts": the explanations, word for word as Home Assistant's own forms show
@@ -92,10 +93,9 @@ from .power_history import (
     LONGEST_PERIOD_DAYS,
     SHORTEST_PERIOD_DAYS,
     USUAL_PERIOD_DAYS,
-    suggestion_from_history,
+    power_so_far,
 )
 from .real_plugs import every_plug, leads_back_to
-from .running_suggestion import Suggestion
 from .save_switch import (
     ADDING_A_NEW_SWITCH,
     CLEARABLE,
@@ -455,11 +455,7 @@ def plug_power_sensors(
 async def suggest_when_running(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
-    found = await suggestion_from_history(hass, message[POWER_SENSORS], message["days"])
-    if isinstance(found, Suggestion):
-        connection.send_result(message["id"], {"suggestion": asdict(found), "why_not": None})
-    else:
-        connection.send_result(message["id"], {"suggestion": None, "why_not": found})
+    connection.send_result(message["id"], asdict(await power_so_far(hass, message[POWER_SENSORS], message["days"])))
 
 
 @websocket_api.websocket_command(

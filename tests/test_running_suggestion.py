@@ -12,6 +12,7 @@ from custom_components.roleplug.running_suggestion import (
     NOT_ENOUGH_HISTORY,
     Suggestion,
     add_up_readings,
+    highest_watts,
     runs_by_the_rule,
     suggest_running,
 )
@@ -201,6 +202,12 @@ def test_several_sensors_are_added_up():
     assert add_up_readings([first, second]) == [(0, 10), (10, 15), (20, 7), (40, 37), (50, 30)]
     assert add_up_readings([[(0, 5), (10, None)]]) == [(0, 5), (10, None)]
     assert add_up_readings([]) == []
+
+
+def test_the_graph_shows_the_highest_power_in_each_step():
+    readings = [(5, 1), (12, 300), (13, 1), (30, None), (45, 7)]
+    assert highest_watts(readings, 0, 60, 6) == [1, 300, 1, None, 7, 7]
+    assert highest_watts([], 0, 60, 3) == [None, None, None]
 
 
 def test_a_long_history_does_not_take_long():

@@ -107,6 +107,7 @@ custom_components/roleplug/
     entity-ids.js              the question that changes a switch's entity IDs
     texts.js                   the explanations from strings.json, and their bold / list formatting
     running-demo.js            the moving picture of "switched on" versus "running"
+    running-history.js         an appliance's real power, and the numbers it suggests for Running
     page-parts.js              building blocks and the look
     roleplug-icons.js          the one-colour RolePlug icon for the sidebar, loaded on every page
 
