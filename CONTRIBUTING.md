@@ -138,6 +138,7 @@ tests/
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
   test_translations.py       en.json is strings.json with the shared texts filled in
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
+  test_changed_entity_ids.py end to end: new entity ids for a virtual switch that's running
   test_season_dates.py                                       logic, no Home Assistant needed
   test_season_watch.py       end to end: a switch puts itself in and out of service by date
   test_code_rules.py         the rules on this page that a test can check, no Home Assistant needed
