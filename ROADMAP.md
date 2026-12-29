@@ -27,17 +27,9 @@ promised; it's a list to choose from.
   Running can wait a while before it turns off, so a washing machine that pauses doesn't look finished.
   *Energy this season* says what a switch with dates used since its first day.
   The page of a switch with virtual switches in it lists every plug behind it, and the way to each.
+  RolePlug suggests when something counts as running, from a graph of its past power.
 
 ## Next
-
-### Suggest when something counts as running
-Few people know how many watts to fill in. Home Assistant usually has about 10 days of the power
-sensor's history, so RolePlug can often suggest it straight away.
-- **Show it, don't just suggest it:** the history as a graph with the proposed line, and what it would
-  have meant: "Idle about 3 W, working about 300 W. Above 40 W, it ran 4 times this week."
-- **No history, or no clear gap** between idle and working: say so, and offer to look again later.
-- **A plug that moved:** let people choose the period, as older history may be another appliance's.
-- Suggests how long before it counts as stopped too, from the pauses in it.
 
 ### Notice what the Energy dashboard counts twice
 Compare what's really in the Energy dashboard with what each switch counts, and warn only about real
@@ -89,6 +81,17 @@ switch put away in January would have stayed away in December without anyone kno
 
 **Before adding a rule here**, check that it can be guessed without reading about it. Otherwise, show
 what's happening on the page instead, and make it easy to change.
+
+### Running: where RolePlug stops
+*Running* says whether something is working and whether it's done, for anything on a plug. That's the
+line. **Decided against:** recognizing programs, time remaining and what each cycle used.
+[WashData](https://github.com/3dg1luk43/ha_washdata) does that well. RolePlug helps by giving
+it a Power sensor that stays the same when the plug is swapped (see the README). Still to do: try the
+two together on a real machine.
+
+The suggested numbers were tried on made-up appliances and on real recordings of 43 kinds, from the
+[tracebase data set](https://github.com/areinhardt/tracebase) (none of it is in RolePlug). Known limit:
+some dishwashers dry for half an hour drawing nothing, and then pump once more. That counts as two runs.
 
 ## Later
 

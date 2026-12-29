@@ -72,6 +72,9 @@
   "refused: the entity ID of Pond": { "type": "roleplug/change_entity_ids", "switch_id": "id_of_Pump", "chosen": "pond" },
   "Garden Pump: entity IDs changed to match": { "type": "roleplug/change_entity_ids", "switch_id": "id_of_Pump", "chosen": "garden_pump" },
   "Garden Pump: entity IDs changed to typed ones": { "type": "roleplug/change_entity_ids", "switch_id": "id_of_Pump", "chosen": "back_pump" },
+  "past power of plug A": { "type": "roleplug/suggest_running", "power_sensors": ["sensor.plug_a_power"], "days": 10 },
+  "past power of plug A, one day": { "type": "roleplug/suggest_running", "power_sensors": ["sensor.plug_a_power"], "days": 1 },
+  "past power of plug C": { "type": "roleplug/suggest_running", "power_sensors": ["sensor.plug_c_power"], "days": 10 },
   "saved: Fountain added": {
     "type": "roleplug/add_switch",
     "settings": {

@@ -459,5 +459,13 @@ export const STYLE = `
     .demo .label:not(:first-child) { margin-top: var(--ha-space-2); }
     .demo .now { min-height: 2lh; } /* its longest sentence, so nothing below it moves */
   }
+  .demo.history { margin-top: var(--ha-space-4); }
+  .demo.history .rest { margin-left: calc(-1 * var(--ha-space-3)); } /* its text lines up with the text above it */
+  .demo.history .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ha-space-2); margin-bottom: var(--ha-space-3); }
+  .demo.history .top b { font-weight: var(--ha-font-weight-medium); }
+  .demo.history select { width: auto; }
+  .demo.history .ends { display: flex; justify-content: space-between; }
+  .demo.history p { margin: var(--ha-space-2) 0 0; }
+  .demo.history p b { font-weight: var(--ha-font-weight-medium); }
   .demo .now b { font-weight: var(--ha-font-weight-medium); }
 `;
