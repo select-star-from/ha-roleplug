@@ -21,7 +21,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, goTo, infoButton, keepFocus, make, makeIcon } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, infoButton, keepFocus, make, makeIcon, problemBox } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -103,7 +103,7 @@ export class PlugList {
     this.list.classList.toggle("no-direct", !anyDirect);
     const shown = this.plugs.filter((plug) => FILTERS[this.filter].keep(plug) || this.justChanged.has(plug.entity_id)).filter((plug) =>
       !this.words || `${plug.name} ${plug.entity_id}`.toLowerCase().includes(this.words));
-    if (this.saveProblem) this.list.append(make("p", { className: "problem message", text: this.saveProblem, attributes: { role: "alert" } }));
+    if (this.saveProblem) this.list.append(problemBox(this.saveProblem));
     this.list.append(this.headings(anyDirect));
     if (this.explaining) this.list.append(make("div", { className: "explain column-help" }, [
       make("p", { text: "Assignable plugs are offered when choosing plugs for a virtual switch. Turning this off doesn't take the plug away from a switch it's already assigned to." }),

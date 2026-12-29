@@ -6,11 +6,13 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
+import { contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
 const PUMP_PAGE = "/switch/id_of_Pump";
 const LOOKUP = "roleplug/plug_power_sensors";
+const THEMES = ["light", "dark"];
+const READABLE = 4.5; // DESIGN.md
 const EVERY_VIEW = {
   "the list": (page) => openPage(page, ""),
   "the Plugs tab": (page) => openPage(page, "/plugs"),
@@ -22,8 +24,8 @@ const EVERY_VIEW = {
 const press = (page, name) => page.getByRole("button", { name, exact: true }).click();
 const question = (page) => page.getByRole("heading", { level: 2 });
 
-async function answerUpToThePlugs(page, name) {
-  await openPage(page, "/add");
+async function answerUpToThePlugs(page, name, options) {
+  await openPage(page, "/add", options);
   await page.getByRole("radio", { name: /^An appliance/ }).click();
   await press(page, "Next");
   await page.getByRole("textbox", { name: "Name" }).fill(name);
@@ -100,5 +102,24 @@ for (const [view, open] of Object.entries(EVERY_VIEW)) {
     const tooWide = await page.locator("html, main, .card").evaluateAll((boxes) =>
       boxes.filter((box) => box.scrollWidth > box.clientWidth).map((box) => `${box.localName}.${box.className}`));
     expect(tooWide).toEqual([]);
+  });
+}
+
+for (const theme of THEMES) {
+  test(`whatever is red can be read: ${theme}`, async ({ page }) => {
+    await answerUpToThePlugs(page, "Fountain", { theme });
+    await failNext(page, LOOKUP, "Connection lost");
+    await press(page, "Next");
+    expect.soft(await contrastOf(page.getByText(/^Couldn't look up/)), "error message").toBeGreaterThanOrEqual(READABLE);
+
+    await openPage(page, PUMP_PAGE, { theme });
+    await press(page, "Delete Pump");
+    const reallyDelete = page.getByRole("button", { name: "Delete Pump" });
+    expect.soft(await contrastOf(reallyDelete), "Delete, when asked to confirm").toBeGreaterThanOrEqual(READABLE);
+    await press(page, "Cancel");
+    expect.soft(await contrastOf(page.getByRole("button", { name: "Delete Pump" })), "Delete").toBeGreaterThanOrEqual(READABLE);
+
+    await openPage(page, "/plugs", { theme, changed: { "switch.plug_a": "unavailable" } });
+    expect.soft(await contrastOf(page.getByText("· Unavailable")), "Unavailable").toBeGreaterThanOrEqual(READABLE);
   });
 }

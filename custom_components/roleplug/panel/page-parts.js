@@ -31,6 +31,7 @@ export function goTo(path) {
 }
 
 const INFO_ICON = "mdi:information-outline";
+const PROBLEM_ICON = "mdi:alert-circle-outline";
 
 // A Material Design icon, such as "mdi:close".
 export function makeIcon(name) {
@@ -46,6 +47,11 @@ export function iconOnly(iconName, label, onClick, { className = "", attributes 
     attributes: { type: "button", "aria-label": label, ...attributes },
     on: { click: onClick },
   }, [makeIcon(iconName)]);
+}
+
+// Says what went wrong. Screen readers say it right away.
+export function problemBox(text) {
+  return make("div", { className: "problem", attributes: { role: "alert" } }, [makeIcon(PROBLEM_ICON), make("span", { text })]);
 }
 
 // The round button beside a label that opens its explanation. Home Assistant's own help icon,
@@ -93,7 +99,10 @@ export const STYLE = `
           --roleplug-hover-plain: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.06);
           --roleplug-hover-circle: var(--ha-space-8);        /* an icon button's hover circle: 32px inside its 40px target */
           --roleplug-warning-tint: rgba(var(--rgb-warning-color), 0.2);
-          --roleplug-error-tint: rgba(var(--rgb-error-color), 0.15); }
+          --roleplug-error-tint: rgba(var(--rgb-error-color), 0.15);
+          /* Home Assistant's red is too faint for small text. These lean toward the theme's text color, and toward black behind white text. */
+          --roleplug-error-text: color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color));
+          --roleplug-error-filled: color-mix(in srgb, var(--error-color) 90%, black); }
 
   :host { display: block; min-height: 100vh; background: var(--primary-background-color); color: var(--primary-text-color);
           font-family: var(--ha-font-family-body); font-size: var(--ha-font-size-m); line-height: var(--ha-line-height-normal); }
@@ -134,7 +143,11 @@ export const STYLE = `
   .card { background: var(--card-background-color); border-radius: var(--ha-border-radius-lg);
           border: var(--roleplug-line); overflow: hidden; }
   .hint { color: var(--secondary-text-color); }
-  .problem { color: var(--error-color); margin: var(--ha-space-2) 0 0; }
+  .problem { display: flex; align-items: flex-start; gap: var(--ha-space-3); margin: var(--ha-space-4) 0; padding: var(--ha-space-3) var(--ha-space-4);
+             background: var(--roleplug-error-tint); border-radius: var(--ha-border-radius-md); overflow-wrap: anywhere; }
+  .problem ha-icon { flex: 0 0 auto; --mdc-icon-size: var(--roleplug-small-icon); color: var(--error-color); }
+  .problem span { min-width: 0; }
+  .plug-table > .problem { margin: var(--ha-space-4); }
 
   /* The list of switches */
   .top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ha-space-4); margin-bottom: var(--ha-space-6); }
@@ -264,7 +277,7 @@ export const STYLE = `
   .two-lines { display: flex; flex-direction: column; min-width: 0; }
   .primary { display: flex; align-items: center; gap: var(--ha-space-2); color: var(--primary-text-color); }
   .secondary { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); overflow-wrap: anywhere; }
-  .secondary .needed { color: var(--error-color); }
+  .secondary .needed { color: var(--roleplug-error-text); }
   .stack { display: flex; flex-direction: column; }
   .switch-link { display: flex; align-items: center; gap: var(--ha-space-2); color: var(--primary-text-color); text-decoration: none;
                  min-height: var(--roleplug-target); }
@@ -355,9 +368,9 @@ export const STYLE = `
   .use a { flex: 1; display: flex; align-items: center; min-height: var(--roleplug-target); }
   .use small { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
   .section .summary { background: transparent; padding: 0; }
-  button.plain.danger { color: var(--error-color); }
+  button.plain.danger { color: var(--roleplug-error-text); }
   .section > .buttons > button.plain:first-child { margin-left: calc(-1 * var(--ha-space-4)); }
-  button.main.danger { background: var(--error-color); }
+  button.main.danger { background: var(--roleplug-error-filled); }
   .explain.danger { background: var(--roleplug-error-tint); }
   .buttons.tight { margin-top: var(--ha-space-2); }
 
