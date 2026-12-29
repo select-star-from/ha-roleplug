@@ -47,7 +47,8 @@ def check_shared_plugs(
 
 
 def check_power(track_running: bool, track_energy: bool, power_sensors: list[str] | None) -> dict[str, str]:
-    """Running and energy use both come from power sensors, so either one needs at least one chosen."""
+    """Running and energy use both come from power sensors, so either one needs at least one:
+    chosen here, or from the virtual switches in it."""
     if (track_running or track_energy) and not power_sensors:
         return {POWER_SENSORS: NO_POWER_SENSOR_CHOSEN}
     return {}

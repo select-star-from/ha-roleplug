@@ -7,6 +7,22 @@
         "device_class": "running"
       }
     },
+    "sensor.garden_energy": {
+      "state": "0.0",
+      "attributes": {
+        "friendly_name": "Garden Energy",
+        "device_class": "energy",
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.garden_power": {
+      "state": "80.0",
+      "attributes": {
+        "friendly_name": "Garden Power",
+        "device_class": "power",
+        "unit_of_measurement": "W"
+      }
+    },
     "sensor.plug_a_power": {
       "state": "40",
       "attributes": {
@@ -42,6 +58,18 @@
         "friendly_name": "Pump Power",
         "device_class": "power",
         "unit_of_measurement": "W"
+      }
+    },
+    "switch.garden": {
+      "state": "on",
+      "attributes": {
+        "friendly_name": "Garden"
+      }
+    },
+    "switch.garden_in_service": {
+      "state": "on",
+      "attributes": {
+        "friendly_name": "Garden In service"
       }
     },
     "switch.plug_a": {
@@ -127,6 +155,20 @@
           "device_id": "device_of_Pond",
           "track_running": false,
           "track_energy": false
+        },
+        {
+          "id": "id_of_Garden",
+          "name": "Garden",
+          "entity_id": "switch.garden",
+          "in_service_entity_id": "switch.garden_in_service",
+          "show_as": "switch",
+          "plugs": [],
+          "switch_count": 2,
+          "area": null,
+          "icon": null,
+          "device_id": "device_of_Garden",
+          "track_running": false,
+          "track_energy": true
         }
       ]
     },
@@ -214,7 +256,22 @@
         "area": "backyard"
       },
       "virtual_switches": [],
-      "groups_above": [],
+      "power_from_switches": {
+        "sensors": [],
+        "in_service_sensors": [],
+        "energy_inside": [],
+        "energy_above": [
+          "Garden"
+        ]
+      },
+      "groups_above": [
+        [
+          {
+            "id": "id_of_Garden",
+            "name": "Garden"
+          }
+        ]
+      ],
       "used_by": [],
       "schedule_checked_by": [],
       "node_red": false
@@ -245,11 +302,21 @@
       ],
       "names_taken": [
         "Pump",
-        "Pond"
+        "Pond",
+        "Garden"
       ]
     },
     "adding: what fits at first": {
       "virtual_switches": [
+        {
+          "id": "id_of_Garden",
+          "name": "Garden",
+          "entity_id": "switch.garden",
+          "icon": null,
+          "show_as": "switch",
+          "would_loop": false,
+          "repeats_plug": null
+        },
         {
           "id": "id_of_Pond",
           "name": "Pond",
@@ -274,6 +341,15 @@
     "adding: what fits with plug C": {
       "virtual_switches": [
         {
+          "id": "id_of_Garden",
+          "name": "Garden",
+          "entity_id": "switch.garden",
+          "icon": null,
+          "show_as": "switch",
+          "would_loop": false,
+          "repeats_plug": null
+        },
+        {
           "id": "id_of_Pond",
           "name": "Pond",
           "entity_id": "switch.pond",
@@ -297,7 +373,37 @@
     "adding: power sensors of plug C": {
       "sensors": [
         "sensor.plug_c_power"
-      ]
+      ],
+      "from_switches": {
+        "sensors": [],
+        "in_service_sensors": [],
+        "energy_inside": [],
+        "energy_above": []
+      }
+    },
+    "adding: power sensors of nothing": {
+      "sensors": [],
+      "from_switches": {
+        "sensors": [],
+        "in_service_sensors": [],
+        "energy_inside": [],
+        "energy_above": []
+      }
+    },
+    "adding: power sensors of Pump": {
+      "sensors": [],
+      "from_switches": {
+        "sensors": [
+          "sensor.plug_a_power"
+        ],
+        "in_service_sensors": [
+          "sensor.plug_a_power"
+        ],
+        "energy_inside": [
+          "Pump"
+        ],
+        "energy_above": []
+      }
     },
     "changing Pump: choices": {
       "plugs": [
@@ -325,11 +431,21 @@
       ],
       "names_taken": [
         "Pump",
-        "Pond"
+        "Pond",
+        "Garden"
       ]
     },
     "changing Pump: what fits": {
       "virtual_switches": [
+        {
+          "id": "id_of_Garden",
+          "name": "Garden",
+          "entity_id": "switch.garden",
+          "icon": null,
+          "show_as": "switch",
+          "would_loop": true,
+          "repeats_plug": null
+        },
         {
           "id": "id_of_Pond",
           "name": "Pond",
@@ -344,6 +460,18 @@
     },
     "changing Pump: what fits with plug B too": {
       "virtual_switches": [
+        {
+          "id": "id_of_Garden",
+          "name": "Garden",
+          "entity_id": "switch.garden",
+          "icon": null,
+          "show_as": "switch",
+          "would_loop": true,
+          "repeats_plug": {
+            "plug": "Plug B",
+            "already_in": "Pump"
+          }
+        },
         {
           "id": "id_of_Pond",
           "name": "Pond",
@@ -362,13 +490,216 @@
     "changing Pump: power sensors of plug A": {
       "sensors": [
         "sensor.plug_a_power"
-      ]
+      ],
+      "from_switches": {
+        "sensors": [],
+        "in_service_sensors": [],
+        "energy_inside": [],
+        "energy_above": [
+          "Garden"
+        ]
+      }
     },
     "changing Pump: power sensors of plugs A and B": {
       "sensors": [
         "sensor.plug_a_power",
         "sensor.plug_b_power"
+      ],
+      "from_switches": {
+        "sensors": [],
+        "in_service_sensors": [],
+        "energy_inside": [],
+        "energy_above": [
+          "Garden"
+        ]
+      }
+    },
+    "Garden's page": {
+      "id": "id_of_Garden",
+      "name": "Garden",
+      "entity_id": "switch.garden",
+      "in_service_entity_id": "switch.garden_in_service",
+      "show_as": "switch",
+      "plugs": [],
+      "switch_count": 2,
+      "area": null,
+      "icon": null,
+      "device_id": "device_of_Garden",
+      "track_running": false,
+      "track_energy": true,
+      "entities": {
+        "automatic_schedule": null,
+        "running": null,
+        "power": "sensor.garden_power",
+        "energy": "sensor.garden_energy"
+      },
+      "settings": {
+        "shows_on_when": "any",
+        "power_sensors": null,
+        "running_above_watts": 20,
+        "running_for_seconds": 5,
+        "schedule_switch": false,
+        "in_service_from": null,
+        "in_service_until": null,
+        "area": null
+      },
+      "virtual_switches": [
+        {
+          "id": "id_of_Pump",
+          "name": "Pump",
+          "entity_id": "switch.pump",
+          "in_service_entity_id": "switch.pump_in_service",
+          "show_as": "switch",
+          "plugs": [
+            "switch.plug_a"
+          ],
+          "switch_count": 0,
+          "area": "Backyard",
+          "icon": "mdi:pump",
+          "device_id": "device_of_Pump",
+          "track_running": true,
+          "track_energy": true
+        },
+        {
+          "id": "id_of_Pond",
+          "name": "Pond",
+          "entity_id": "switch.pond",
+          "in_service_entity_id": "switch.pond_in_service",
+          "show_as": "switch",
+          "plugs": [
+            "switch.plug_b"
+          ],
+          "switch_count": 0,
+          "area": null,
+          "icon": null,
+          "device_id": "device_of_Pond",
+          "track_running": false,
+          "track_energy": false
+        }
+      ],
+      "power_from_switches": {
+        "sensors": [
+          "sensor.plug_a_power",
+          "sensor.plug_b_power"
+        ],
+        "in_service_sensors": [
+          "sensor.plug_a_power",
+          "sensor.plug_b_power"
+        ],
+        "energy_inside": [
+          "Pump"
+        ],
+        "energy_above": []
+      },
+      "groups_above": [],
+      "used_by": [],
+      "schedule_checked_by": [],
+      "node_red": false
+    },
+    "changing Garden: choices": {
+      "plugs": [
+        {
+          "entity_id": "switch.plug_a",
+          "name": "Plug A",
+          "is_group": false
+        },
+        {
+          "entity_id": "switch.plug_b",
+          "name": "Plug B",
+          "is_group": false
+        },
+        {
+          "entity_id": "switch.plug_c",
+          "name": "Plug C",
+          "is_group": false
+        }
+      ],
+      "areas": [
+        {
+          "area_id": "backyard",
+          "name": "Backyard"
+        }
+      ],
+      "names_taken": [
+        "Pump",
+        "Pond",
+        "Garden"
       ]
+    },
+    "changing Garden: what fits with its switches": {
+      "virtual_switches": [
+        {
+          "id": "id_of_Pond",
+          "name": "Pond",
+          "entity_id": "switch.pond",
+          "icon": null,
+          "show_as": "switch",
+          "would_loop": false,
+          "repeats_plug": null
+        },
+        {
+          "id": "id_of_Pump",
+          "name": "Pump",
+          "entity_id": "switch.pump",
+          "icon": "mdi:pump",
+          "show_as": "switch",
+          "would_loop": false,
+          "repeats_plug": null
+        }
+      ],
+      "plugs_already_in": {
+        "switch.plug_a": "Pump",
+        "switch.plug_b": "Pond"
+      }
+    },
+    "changing Garden: power sensors of its switches": {
+      "sensors": [],
+      "from_switches": {
+        "sensors": [
+          "sensor.plug_a_power",
+          "sensor.plug_b_power"
+        ],
+        "in_service_sensors": [
+          "sensor.plug_a_power",
+          "sensor.plug_b_power"
+        ],
+        "energy_inside": [
+          "Pump"
+        ],
+        "energy_above": []
+      }
+    },
+    "changing Garden: what fits with nothing in it": {
+      "virtual_switches": [
+        {
+          "id": "id_of_Pond",
+          "name": "Pond",
+          "entity_id": "switch.pond",
+          "icon": null,
+          "show_as": "switch",
+          "would_loop": false,
+          "repeats_plug": null
+        },
+        {
+          "id": "id_of_Pump",
+          "name": "Pump",
+          "entity_id": "switch.pump",
+          "icon": "mdi:pump",
+          "show_as": "switch",
+          "would_loop": false,
+          "repeats_plug": null
+        }
+      ],
+      "plugs_already_in": {}
+    },
+    "changing Garden: power sensors of nothing in it": {
+      "sensors": [],
+      "from_switches": {
+        "sensors": [],
+        "in_service_sensors": [],
+        "energy_inside": [],
+        "energy_above": []
+      }
     },
     "refused: Pump with plug B, where Pond is in service": {
       "problems": {
@@ -386,6 +717,15 @@
       "saved": true
     },
     "saved: Fountain added": {
+      "switch_id": "id_of_New"
+    },
+    "saved: Garden renamed": {
+      "saved": true
+    },
+    "saved: Garden emptied": {
+      "saved": true
+    },
+    "saved: Terrace added": {
       "switch_id": "id_of_New"
     }
   }

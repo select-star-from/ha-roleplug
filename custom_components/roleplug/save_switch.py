@@ -23,6 +23,7 @@ from homeassistant.core import HomeAssistant
 from .assign_choices import check_tree, only_existing
 from .device import current_area_of_device, move_device_to_area
 from .group_members import plugs_for_sharing
+from .group_power import power_from_switches
 from .other_virtual_switches import (
     names_of_other_switches,
     roleplug_entries,
@@ -107,7 +108,11 @@ def problems_with(hass: HomeAssistant, changes: dict[str, Any], saved: ConfigSub
             problems[in_tree.field] = in_tree.problem
             words = in_tree.words
     if changes.keys() & {TRACK_RUNNING, TRACK_ENERGY, POWER_SENSORS}:
-        problems |= check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], settings.get(POWER_SENSORS))
+        sensors = settings.get(POWER_SENSORS) or power_from_switches(hass, switch_id, plugs, virtual_switches)["sensors"]
+        # A group that tracks the power of the switches in it keeps its total while it's empty.
+        had_none_of_its_own = (before.get(TRACK_RUNNING) or before.get(TRACK_ENERGY)) and not before.get(POWER_SENSORS)
+        if not had_none_of_its_own:
+            problems |= check_power(settings[TRACK_RUNNING], settings[TRACK_ENERGY], sensors)
     if changes.keys() & {IN_SERVICE_FROM, IN_SERVICE_UNTIL}:
         problems |= check_season(settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL))
     return Problems(problems, words)

@@ -28,6 +28,7 @@ from custom_components.roleplug.settings_keys import (
     SCHEDULE_SWITCH,
     TRACK_ENERGY,
     TRACK_RUNNING,
+    VIRTUAL_SWITCHES,
 )
 
 from .fake_plugs import set_power
@@ -40,7 +41,7 @@ MESSAGES = PAGE_TESTS / "messages.json"
 REPLIES = PAGE_TESTS / "replies.json"
 RECORD = "RECORD_REPLIES"
 
-PUMP, POND = "Pump", "Pond"
+PUMP, POND, GARDEN = "Pump", "Pond", "Garden"
 NEW_SWITCH = "New"
 PLUG_NAMES = {"plug_a": "Plug A", "plug_b": "Plug B", "plug_c": "Plug C"}
 PUMP_WATTS = 40
@@ -59,7 +60,7 @@ ATTRIBUTES_THE_PAGE_READS = ("friendly_name", "device_class", "unit_of_measureme
 
 
 async def set_up_the_house(hass: HomeAssistant) -> dict[str, str]:
-    """Pump on plug A, Pond on plug B, and plug C free. Returns {real id: the name for it in the files}."""
+    """Pump on plug A, Pond on plug B, both in Garden, and plug C free. Returns {real id: the name for it in the files}."""
     await start_web_server(hass)
     plugs, sensors = [], []
     for plug_name, shown_as in PLUG_NAMES.items():
@@ -73,8 +74,9 @@ async def set_up_the_house(hass: HomeAssistant) -> dict[str, str]:
         hass, PUMP, [plugs[0]], **PUMP_SETTINGS, **{AREA: backyard.id, POWER_SENSORS: [sensors[0]]}
     )
     pond = await create_switch(hass, POND, [plugs[1]])
+    garden = await create_switch(hass, GARDEN, [], **{VIRTUAL_SWITCHES: [pump, pond], TRACK_ENERGY: True})
     devices = {device.id: f"device_of_{device.name}" for device in device_registry.async_get(hass).devices}
-    return {pump: f"id_of_{PUMP}", pond: f"id_of_{POND}", **devices}
+    return {pump: f"id_of_{PUMP}", pond: f"id_of_{POND}", garden: f"id_of_{GARDEN}", **devices}
 
 
 def with_names(value, names: dict[str, str]):

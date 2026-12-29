@@ -19,16 +19,19 @@
  * READS
  *     "roleplug/add_choices"        the assignable plugs, areas and names already taken
  *     "roleplug/assign_choices"     which plugs and virtual switches fit, and why not
- *     "roleplug/plug_power_sensors" the chosen plugs' own power sensors
+ *     "roleplug/plug_power_sensors" the power sensors of the chosen plugs and virtual switches
  *     Live power readings straight from Home Assistant.
  * WRITES
  *     "roleplug/add_switch" or "roleplug/update_switch", checked again by Home
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { keepFocus, make, problemBox, whatFailed } from "./page-parts.js";
+import { keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
-import { DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, chosenDates, severalPlugs, showDates, summaryRows } from "./setup-summary.js";
+import {
+  DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, asksRunning, chosenDates, chosenSensors,
+  everySensor, hasPower, severalPlugs, showDates, summaryRows, tracksEnergy, tracksRunning,
+} from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
 const ADD_CHOICES = "roleplug/add_choices";
@@ -52,6 +55,8 @@ const TENTHS = 10;
 const TYPING_QUESTIONS = ["name", "plugs", "pickSensor"];
 const ASSIGN_QUESTIONS = ["plugs", "switches"]; // these gray out what doesn't fit
 const SWITCHES_FIELD = "virtual_switches";
+// The power of the virtual switches in this one (group_power.py), when there are none.
+const NOTHING_FROM_SWITCHES = { sensors: [], in_service_sensors: [], energy_inside: [], energy_above: [] };
 
 const KINDS = {
   [LIGHTS]: { title: "Lights or decorations", detail: "Shows as a light: lamps, string lights, a Christmas tree", showAs: "light", example: "Christmas Tree Lights" },
@@ -105,6 +110,9 @@ export function answersFrom(details) {
     showsOnWhen: s.shows_on_when || SHOWS_ON_WHEN_ANY,
     powerSensors: s.power_sensors || [], sensorChosenByHand: Boolean(s.power_sensors && s.power_sensors.length), wantsAnotherSensor: false,
     trackRunning: details.track_running, trackEnergy: details.track_energy,
+    wasRunning: details.track_running, fromSwitches: details.power_from_switches,
+    // It has no sensors of its own but tracks power: its total stays, even while it has no switches in it.
+    keepsTracking: (details.track_running || details.track_energy) && !(s.power_sensors || []).length,
     aboveWatts: s.running_above_watts ?? DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: s.running_for_seconds ?? DEFAULT_RUNNING_FOR_SECONDS,
     schedule: Boolean(s.schedule_switch),
     ...seasonAnswers(s.in_service_from, s.in_service_until),
@@ -137,7 +145,7 @@ export class GuidedAdd {
     this.answers = editing ? answersFrom(editing.details) : {
       kind: null, name: "", area: "", icon: "", plugs: [], virtualSwitches: [], showsOnWhen: SHOWS_ON_WHEN_ANY,
       powerSensors: [], sensorChosenByHand: false, wantsAnotherSensor: false,
-      trackRunning: null, trackEnergy: null,
+      trackRunning: null, trackEnergy: null, wasRunning: false, fromSwitches: NOTHING_FROM_SWITCHES, keepsTracking: false,
       aboveWatts: DEFAULT_RUNNING_ABOVE_WATTS, forSeconds: DEFAULT_RUNNING_FOR_SECONDS,
       schedule: null,
       ...seasonAnswers(null, null),
@@ -175,9 +183,10 @@ export class GuidedAdd {
       // Its own name isn't taken.
       const own = this.editing.details.name.trim().toLowerCase();
       this.choices.names_taken = this.choices.names_taken.filter((taken) => taken.trim().toLowerCase() !== own);
-      await this.lookUpPlugPowerSensors().catch(() => {}); // so the sensor question lists the plugs' own first
+      await this.lookUpPowerSensors().catch(() => {}); // so the sensor question lists the plugs' own first
     }
     await this.lookUpWhatFits();
+    if (this.editing) this.steps().forEach((step) => this.seen.add(step)); // now that the power is known
     this.draw();
   }
 
@@ -215,10 +224,8 @@ export class GuidedAdd {
     if (this.fit.virtual_switches.length || this.at === "switches") steps.push("switches");
     if (severalPlugs(a, (id) => this.isGroup(id))) steps.push("onWhen");
     if (a.wantsAnotherSensor) steps.push("pickSensor");
-    if (a.powerSensors.length) {
-      if (a.kind !== LIGHTS || (this.editing && a.trackRunning)) steps.push("running");
-      steps.push("energy");
-    }
+    if (asksRunning(a)) steps.push("running");
+    if (hasPower(a)) steps.push("energy");
     steps.push("schedule");
     if (a.wantsSeason) steps.push("season");
     steps.push("summary");
@@ -233,7 +240,7 @@ export class GuidedAdd {
       if (!name) return PROBLEMS.name_is_empty.message;
       if (this.choices.names_taken.some((taken) => taken.trim().toLowerCase() === name.toLowerCase())) return PROBLEMS.name_is_taken.message;
     }
-    if (step === "pickSensor" && !a.powerSensors.length) return "Choose at least one sensor, or go back.";
+    if (step === "pickSensor" && !hasPower(a)) return "Choose at least one sensor, or go back.";
     if (step === "running" && a.trackRunning === null) return "Pick Yes or No.";
     if (step === "energy" && a.trackEnergy === null) return "Pick Yes or No.";
     if (step === "schedule" && a.schedule === null) return "Pick Yes or No.";
@@ -244,7 +251,7 @@ export class GuidedAdd {
   async next() {
     this.problem = this.problemWith(this.at);
     if (this.problem) return this.draw();
-    if (this.at === "plugs") await this.findPowerSensors();
+    if (ASSIGN_QUESTIONS.includes(this.at)) await this.findPowerSensors();
     if (this.problem) return this.draw();
     this.seen.add(this.at);
     const steps = this.steps();
@@ -279,22 +286,25 @@ export class GuidedAdd {
     this.open(step);
   }
 
-  // After the plugs question: the power readings come from every plug's own sensor, unless picked by hand.
-  // Without an answer it stays at the plugs: carrying on would leave out the running and energy questions.
+  // After the plugs and the switches: the power readings come from every plug's own sensor, unless picked
+  // by hand, and from the switches. Without an answer it stays at the question: carrying on would leave out the running and energy questions.
   async findPowerSensors() {
     const a = this.answers;
     try {
-      await this.lookUpPlugPowerSensors();
+      await this.lookUpPowerSensors();
       if (!a.sensorChosenByHand) a.powerSensors = [...this.foundSensors];
     } catch (error) {
-      if (!a.sensorChosenByHand) this.problem = `${whatFailed("Couldn't look up the plugs' power sensors", error)} Try again.`;
+      if (!a.sensorChosenByHand || a.virtualSwitches.length) this.problem = `${whatFailed("Couldn't look up the plugs' power sensors", error)} Try again.`;
     }
   }
 
-  async lookUpPlugPowerSensors() {
+  async lookUpPowerSensors() {
+    const a = this.answers;
+    const about = this.editing ? { switch_id: this.editing.details.id } : {};
     this.foundSensors = [];
-    const reply = await this.hass.callWS({ type: PLUG_POWER_SENSORS, plugs: this.answers.plugs });
+    const reply = await this.hass.callWS({ type: PLUG_POWER_SENSORS, ...about, plugs: a.plugs, virtual_switches: a.virtualSwitches });
     this.foundSensors = reply.sensors;
+    a.fromSwitches = reply.from_switches;
   }
 
   // ── Drawing ────────────────────────────────────────────────────────────
@@ -566,8 +576,18 @@ export class GuidedAdd {
         this.yesOrNo(a.trackEnergy, (value) => { a.trackEnergy = value; },
           { title: "Yes, track energy use", detail: "Adds Energy, in kWh" },
           { title: "No, not needed", detail: "You can turn it on later in Setup" }),
+        ...(a.trackEnergy ? this.alsoCounted() : []),
       ],
     };
+  }
+
+  // The same electricity in two totals: only one of them belongs in the Energy dashboard.
+  alsoCounted() {
+    const { energy_inside: inside, energy_above: above } = this.answers.fromSwitches;
+    const notes = [];
+    if (inside.length) notes.push(`Already counted in ${listNames(inside)}. Add either ${this.name} or its switches to the Energy dashboard, not both.`);
+    if (above.length) notes.push(`Also counted in ${listNames(above)}. Add only one of them to the Energy dashboard.`);
+    return notes.map((text) => make("p", { className: "note" }, [make("span", { text })]));
   }
 
   ask_schedule() {
@@ -662,22 +682,21 @@ export class GuidedAdd {
   // ── Creating ───────────────────────────────────────────────────────────
   async create() {
     const a = this.answers;
-    const usesPower = Boolean(a.powerSensors.length && (a.trackRunning || a.trackEnergy));
     const settings = {
       name: a.name.trim(),
       show_as: KINDS[a.kind].showAs,
       plugs: a.plugs,
       virtual_switches: a.virtualSwitches,
       shows_on_when: a.showsOnWhen,
-      track_running: Boolean(usesPower && a.trackRunning && a.kind !== LIGHTS),
-      track_energy: Boolean(usesPower && a.trackEnergy),
+      track_running: tracksRunning(a),
+      track_energy: tracksEnergy(a),
       running_above_watts: a.aboveWatts,
       running_for_seconds: a.forSeconds,
       schedule_switch: Boolean(a.schedule),
     };
     if (a.area) settings.area = a.area;
     if (a.icon) settings.icon = a.icon;
-    if (usesPower) settings.power_sensors = a.powerSensors;
+    if (chosenSensors(a)) settings.power_sensors = chosenSensors(a);
     const [starts, ends] = chosenDates(a);
     if (starts) settings.in_service_from = starts;
     if (ends) settings.in_service_until = ends;
@@ -699,7 +718,6 @@ export class GuidedAdd {
   // Changing a saved switch: send every answer the questions cover. Show as never changes.
   async save() {
     const a = this.answers;
-    const usesPower = Boolean(a.powerSensors.length && (a.trackRunning || a.trackEnergy));
     const settings = {
       name: a.name.trim(),
       area: a.area || null,
@@ -707,9 +725,9 @@ export class GuidedAdd {
       plugs: a.plugs,
       virtual_switches: a.virtualSwitches,
       shows_on_when: a.showsOnWhen,
-      power_sensors: usesPower ? a.powerSensors : null,
-      track_running: Boolean(usesPower && a.trackRunning),
-      track_energy: Boolean(usesPower && a.trackEnergy),
+      power_sensors: chosenSensors(a),
+      track_running: tracksRunning(a),
+      track_energy: tracksEnergy(a),
       running_above_watts: a.aboveWatts,
       running_for_seconds: a.forSeconds,
       schedule_switch: Boolean(a.schedule),
@@ -818,9 +836,11 @@ export class GuidedAdd {
     return area ? area.name : "";
   }
 
+  // Its own sensors and those of the switches in it. Only what's in service is being counted now.
   // One sensor: its own reading. Several: the total of those with a reading, as RolePlug's Power will show it.
   wattsNow() {
-    const sensors = this.answers.powerSensors;
+    const a = this.answers;
+    const sensors = [...new Set([...a.powerSensors, ...a.fromSwitches.in_service_sensors])];
     if (sensors.length === ONE_SENSOR) return this.readingOf(sensors[0]);
     const readings = sensors.map((entityId) => Number(this.hass.states[entityId]?.state)).filter(Number.isFinite);
     if (!readings.length) return "no reading yet";
@@ -837,9 +857,11 @@ export class GuidedAdd {
 
   // "Power readings from Plug 04 power, Plug 05 power, now 2.4 W."
   powerSource() {
+    const sensors = everySensor(this.answers);
+    if (!sensors.length) return null;
     this.liveWatts = make("b", { text: this.wattsNow() });
     return make("p", { className: "source" }, [
-      document.createTextNode(`Power readings from ${this.answers.powerSensors.map((entityId) => this.friendlyName(entityId)).join(", ")}, now `),
+      document.createTextNode(`Power readings from ${sensors.map((entityId) => this.friendlyName(entityId)).join(", ")}, now `),
       this.liveWatts,
       document.createTextNode("."),
     ]);

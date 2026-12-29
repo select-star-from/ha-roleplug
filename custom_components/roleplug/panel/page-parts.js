@@ -6,6 +6,7 @@
  *         so a switch called "<b>Pump</b>" shows exactly that.
  *     iconOnly(), infoButton(): the round icon buttons.
  *     keepFocus(): redraws without losing a keyboard user's place.
+ *     listNames(): "Tree, Porch Lights and Garden".
  *     goTo(): moves to another Home Assistant page without reloading.
  *     STYLE: the look, from Home Assistant's own sizes and theme colours. The rules are in DESIGN.md.
  * READS / WRITES
@@ -25,11 +26,17 @@ export function make(tag, { className, text, attributes, on } = {}, children = [
   return element;
 }
 
+// "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden"
+export function listNames(names) {
+  return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
+}
+
 export function goTo(path) {
   history.pushState(null, "", path);
   window.dispatchEvent(new CustomEvent("location-changed"));
 }
 
+const ONE_NAME = 1;
 const INFO_ICON = "mdi:information-outline";
 const PROBLEM_ICON = "mdi:alert-circle-outline";
 
@@ -195,6 +202,7 @@ export const STYLE = `
   .step { font-size: var(--ha-font-size-s); color: var(--secondary-text-color); margin: 0 0 var(--ha-space-1); }
   .question h2 { font-size: var(--ha-font-size-xl); font-weight: var(--ha-font-weight-normal); line-height: var(--ha-line-height-condensed);
                  margin: 0 0 var(--ha-space-2); overflow-wrap: anywhere; }
+  .question > .note { margin: var(--ha-space-4) 0 0; }
   .question > .hint { margin: 0 0 var(--ha-space-4); }
   .choices { display: flex; flex-direction: column; gap: var(--ha-space-2); }
   .choice { display: flex; gap: var(--ha-space-3); align-items: center; text-align: left; width: 100%; min-height: var(--roleplug-row);

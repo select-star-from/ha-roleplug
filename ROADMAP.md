@@ -52,7 +52,7 @@ A group needn't be a new kind of thing. "Christmas" can be an ordinary virtual s
 other virtual switches assigned to it, beside or instead of plugs. One automation can then
 run them all, with the In service, dates and Automatic schedule every virtual switch has.
 
-Build order: choosing switches with on and off (built), then pausing (built), then the energy total, and In service
+Build order: choosing switches with on and off (built), then pausing (built), then the energy total (built), and In service
 last, as it has the most rules. Until then, taking "Christmas" out of service leaves its switches in
 service, and its page says so. Groups made before then keep working that way (saved as "no") until
 someone answers the question, so an update never puts anyone's switches away.
@@ -118,8 +118,10 @@ Groups can contain groups to any depth. A switch's page shows the whole chain ab
 "Christmas > Outdoor lights > Porch lights".
 
 **A group can have its own energy total**, so you can see what "Christmas" cost this year. It adds up
-the power of its own plugs and of the switches in it. Turning it on shows a note: "Already counted
-in Porch Lights and Tree. Add either Christmas or its switches to the Energy dashboard, not both."
+the power of its own plugs and of the switches in it, each sensor once, skipping those out of
+service. The switches in it needn't track energy themselves. Turning it on shows a note: "Already
+counted in Porch Lights and Tree. Add either Christmas or its switches to the Energy dashboard, not
+both." The total stays if the group is emptied for the winter.
 
 **A switch can be in several groups**, such as "Christmas" and "All downstairs", with both in service
 at once. The rule that only one can be in service stays for unrelated switches that share a plug.

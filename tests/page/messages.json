@@ -1,53 +1,255 @@
 {
-  "texts": { "type": "roleplug/texts", "language": "en" },
-  "list": { "type": "roleplug/switches" },
-  "plugs tab": { "type": "roleplug/plugs" },
-  "Pump's page": { "type": "roleplug/switch", "switch_id": "id_of_Pump" },
-
-  "adding: choices": { "type": "roleplug/add_choices" },
-  "adding: what fits at first": { "type": "roleplug/assign_choices", "plugs": [], "virtual_switches": [] },
-  "adding: what fits with plug C": { "type": "roleplug/assign_choices", "plugs": ["switch.plug_c"], "virtual_switches": [] },
-  "adding: power sensors of plug C": { "type": "roleplug/plug_power_sensors", "plugs": ["switch.plug_c"] },
-
-  "changing Pump: choices": { "type": "roleplug/add_choices", "switch_id": "id_of_Pump" },
+  "texts": {
+    "type": "roleplug/texts",
+    "language": "en"
+  },
+  "list": {
+    "type": "roleplug/switches"
+  },
+  "plugs tab": {
+    "type": "roleplug/plugs"
+  },
+  "Pump's page": {
+    "type": "roleplug/switch",
+    "switch_id": "id_of_Pump"
+  },
+  "adding: choices": {
+    "type": "roleplug/add_choices"
+  },
+  "adding: what fits at first": {
+    "type": "roleplug/assign_choices",
+    "plugs": [],
+    "virtual_switches": []
+  },
+  "adding: what fits with plug C": {
+    "type": "roleplug/assign_choices",
+    "plugs": [
+      "switch.plug_c"
+    ],
+    "virtual_switches": []
+  },
+  "adding: power sensors of plug C": {
+    "type": "roleplug/plug_power_sensors",
+    "plugs": [
+      "switch.plug_c"
+    ],
+    "virtual_switches": []
+  },
+  "adding: power sensors of nothing": {
+    "type": "roleplug/plug_power_sensors",
+    "plugs": [],
+    "virtual_switches": []
+  },
+  "adding: power sensors of Pump": {
+    "type": "roleplug/plug_power_sensors",
+    "plugs": [],
+    "virtual_switches": [
+      "id_of_Pump"
+    ]
+  },
+  "changing Pump: choices": {
+    "type": "roleplug/add_choices",
+    "switch_id": "id_of_Pump"
+  },
   "changing Pump: what fits": {
-    "type": "roleplug/assign_choices", "switch_id": "id_of_Pump", "plugs": ["switch.plug_a"], "virtual_switches": []
+    "type": "roleplug/assign_choices",
+    "switch_id": "id_of_Pump",
+    "plugs": [
+      "switch.plug_a"
+    ],
+    "virtual_switches": []
   },
   "changing Pump: what fits with plug B too": {
-    "type": "roleplug/assign_choices", "switch_id": "id_of_Pump", "plugs": ["switch.plug_a", "switch.plug_b"], "virtual_switches": []
+    "type": "roleplug/assign_choices",
+    "switch_id": "id_of_Pump",
+    "plugs": [
+      "switch.plug_a",
+      "switch.plug_b"
+    ],
+    "virtual_switches": []
   },
-  "changing Pump: power sensors of plug A": { "type": "roleplug/plug_power_sensors", "plugs": ["switch.plug_a"] },
-  "changing Pump: power sensors of plugs A and B": { "type": "roleplug/plug_power_sensors", "plugs": ["switch.plug_a", "switch.plug_b"] },
-
+  "changing Pump: power sensors of plug A": {
+    "type": "roleplug/plug_power_sensors",
+    "switch_id": "id_of_Pump",
+    "plugs": [
+      "switch.plug_a"
+    ],
+    "virtual_switches": []
+  },
+  "changing Pump: power sensors of plugs A and B": {
+    "type": "roleplug/plug_power_sensors",
+    "switch_id": "id_of_Pump",
+    "plugs": [
+      "switch.plug_a",
+      "switch.plug_b"
+    ],
+    "virtual_switches": []
+  },
+  "Garden's page": {
+    "type": "roleplug/switch",
+    "switch_id": "id_of_Garden"
+  },
+  "changing Garden: choices": {
+    "type": "roleplug/add_choices",
+    "switch_id": "id_of_Garden"
+  },
+  "changing Garden: what fits with its switches": {
+    "type": "roleplug/assign_choices",
+    "switch_id": "id_of_Garden",
+    "plugs": [],
+    "virtual_switches": [
+      "id_of_Pump",
+      "id_of_Pond"
+    ]
+  },
+  "changing Garden: power sensors of its switches": {
+    "type": "roleplug/plug_power_sensors",
+    "switch_id": "id_of_Garden",
+    "plugs": [],
+    "virtual_switches": [
+      "id_of_Pump",
+      "id_of_Pond"
+    ]
+  },
+  "changing Garden: what fits with nothing in it": {
+    "type": "roleplug/assign_choices",
+    "switch_id": "id_of_Garden",
+    "plugs": [],
+    "virtual_switches": []
+  },
+  "changing Garden: power sensors of nothing in it": {
+    "type": "roleplug/plug_power_sensors",
+    "switch_id": "id_of_Garden",
+    "plugs": [],
+    "virtual_switches": []
+  },
   "refused: Pump with plug B, where Pond is in service": {
     "type": "roleplug/update_switch",
     "switch_id": "id_of_Pump",
     "settings": {
-      "name": "Pump", "area": "backyard", "icon": "mdi:pump",
-      "plugs": ["switch.plug_a", "switch.plug_b"], "virtual_switches": [], "shows_on_when": "all",
-      "power_sensors": ["sensor.plug_a_power"], "track_running": true, "track_energy": true,
-      "running_above_watts": 35, "running_for_seconds": 10, "schedule_switch": true,
-      "in_service_from": "01-01", "in_service_until": "12-31"
+      "name": "Pump",
+      "area": "backyard",
+      "icon": "mdi:pump",
+      "plugs": [
+        "switch.plug_a",
+        "switch.plug_b"
+      ],
+      "virtual_switches": [],
+      "shows_on_when": "all",
+      "power_sensors": [
+        "sensor.plug_a_power"
+      ],
+      "track_running": true,
+      "track_energy": true,
+      "running_above_watts": 35,
+      "running_for_seconds": 10,
+      "schedule_switch": true,
+      "in_service_from": "01-01",
+      "in_service_until": "12-31"
     }
   },
   "saved: Pump renamed": {
     "type": "roleplug/update_switch",
     "switch_id": "id_of_Pump",
     "settings": {
-      "name": "Garden Pump", "area": "backyard", "icon": "mdi:pump",
-      "plugs": ["switch.plug_a"], "virtual_switches": [], "shows_on_when": "any",
-      "power_sensors": ["sensor.plug_a_power"], "track_running": true, "track_energy": true,
-      "running_above_watts": 35, "running_for_seconds": 10, "schedule_switch": true,
-      "in_service_from": "01-01", "in_service_until": "12-31"
+      "name": "Garden Pump",
+      "area": "backyard",
+      "icon": "mdi:pump",
+      "plugs": [
+        "switch.plug_a"
+      ],
+      "virtual_switches": [],
+      "shows_on_when": "any",
+      "power_sensors": [
+        "sensor.plug_a_power"
+      ],
+      "track_running": true,
+      "track_energy": true,
+      "running_above_watts": 35,
+      "running_for_seconds": 10,
+      "schedule_switch": true,
+      "in_service_from": "01-01",
+      "in_service_until": "12-31"
     }
   },
   "saved: Fountain added": {
     "type": "roleplug/add_switch",
     "settings": {
-      "name": "Fountain", "show_as": "switch",
-      "plugs": ["switch.plug_c"], "virtual_switches": [], "shows_on_when": "any",
-      "power_sensors": ["sensor.plug_c_power"], "track_running": true, "track_energy": true,
-      "running_above_watts": 20, "running_for_seconds": 5, "schedule_switch": false
+      "name": "Fountain",
+      "show_as": "switch",
+      "plugs": [
+        "switch.plug_c"
+      ],
+      "virtual_switches": [],
+      "shows_on_when": "any",
+      "power_sensors": [
+        "sensor.plug_c_power"
+      ],
+      "track_running": true,
+      "track_energy": true,
+      "running_above_watts": 20,
+      "running_for_seconds": 5,
+      "schedule_switch": false
+    }
+  },
+  "saved: Garden renamed": {
+    "type": "roleplug/update_switch",
+    "switch_id": "id_of_Garden",
+    "settings": {
+      "name": "Yard",
+      "area": null,
+      "icon": null,
+      "plugs": [],
+      "shows_on_when": "any",
+      "power_sensors": null,
+      "track_running": false,
+      "track_energy": true,
+      "running_above_watts": 20,
+      "running_for_seconds": 5,
+      "schedule_switch": false,
+      "in_service_from": null,
+      "in_service_until": null,
+      "virtual_switches": [
+        "id_of_Pump",
+        "id_of_Pond"
+      ]
+    }
+  },
+  "saved: Garden emptied": {
+    "type": "roleplug/update_switch",
+    "switch_id": "id_of_Garden",
+    "settings": {
+      "name": "Garden",
+      "area": null,
+      "icon": null,
+      "plugs": [],
+      "shows_on_when": "any",
+      "power_sensors": null,
+      "track_running": false,
+      "track_energy": true,
+      "running_above_watts": 20,
+      "running_for_seconds": 5,
+      "schedule_switch": false,
+      "in_service_from": null,
+      "in_service_until": null,
+      "virtual_switches": []
+    }
+  },
+  "saved: Terrace added": {
+    "type": "roleplug/add_switch",
+    "settings": {
+      "name": "Terrace",
+      "show_as": "switch",
+      "plugs": [],
+      "virtual_switches": [
+        "id_of_Pump"
+      ],
+      "shows_on_when": "any",
+      "track_running": false,
+      "track_energy": true,
+      "running_above_watts": 20,
+      "running_for_seconds": 5,
+      "schedule_switch": false
     }
   }
 }

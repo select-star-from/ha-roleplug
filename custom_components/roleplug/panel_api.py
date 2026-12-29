@@ -9,7 +9,8 @@ WHAT THIS DOES
     "roleplug/add_choices": what the guided Add can offer: plugs, areas, names taken.
     "roleplug/assign_choices": which virtual switches and plugs can be assigned, given the
         answers so far, and why not (assign_choices.py).
-    "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs.
+    "roleplug/plug_power_sensors": the power sensors that belong to the chosen plugs, and
+        those of the chosen virtual switches.
     "roleplug/add_switch": save a new virtual switch, after the same checks the forms use.
     "roleplug/delete_switch": delete a virtual switch and everything it made.
     "roleplug/texts": the explanations, word for word as Home Assistant's own forms show
@@ -54,6 +55,7 @@ from .device_contents import (
     platform_of_the_switch,
 )
 from .group_members import is_group, plugs_for_sharing
+from .group_power import power_from_switches
 from .node_red import node_red_is_set_up
 from .other_virtual_switches import (
     entity_id_of,
@@ -282,6 +284,9 @@ def describe_one_switch_fully(hass: HomeAssistant, saved) -> dict[str, Any]:
             described_switches[inside]
             for inside in only_existing(hass, settings.get(VIRTUAL_SWITCHES, []))
         ],
+        "power_from_switches": power_from_switches(
+            hass, switch_id, settings.get(PLUGS, []), settings.get(VIRTUAL_SWITCHES, [])
+        ),
         "groups_above": describe_chains_above(hass, switch_id),
         "used_by": automations_and_scripts_using(hass, described["entity_id"]) if described["entity_id"] else [],
         "schedule_checked_by": automations_and_scripts_using(hass, schedule) if schedule else [],
@@ -329,14 +334,25 @@ def assign_choices_now(
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): PLUG_POWER_SENSORS, vol.Required(PLUGS): [cv.entity_id]}
+    {
+        vol.Required("type"): PLUG_POWER_SENSORS,
+        vol.Optional("switch_id"): str,
+        vol.Required(PLUGS): [cv.entity_id],
+        vol.Optional(VIRTUAL_SWITCHES, default=[]): [str],
+    }
 )
 @websocket_api.require_admin
 @callback
 def plug_power_sensors(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
-    connection.send_result(message["id"], {"sensors": power_sensors_of_plugs(hass, message[PLUGS])})
+    connection.send_result(
+        message["id"],
+        {
+            "sensors": power_sensors_of_plugs(hass, message[PLUGS]),
+            "from_switches": power_from_switches(hass, message.get("switch_id"), message[PLUGS], message[VIRTUAL_SWITCHES]),
+        },
+    )
 
 
 @websocket_api.websocket_command(

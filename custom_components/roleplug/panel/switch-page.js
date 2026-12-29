@@ -25,14 +25,9 @@
  */
 
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
-import { NODE_RED_NOTE, goTo, iconOnly, infoButton, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { NODE_RED_NOTE, goTo, iconOnly, infoButton, keepFocus, listNames, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
-
-// "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden"
-function listNames(names) {
-  return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
-}
 
 function areOrIs(names) {
   return names.length > ONE_NAME ? "are" : "is";
