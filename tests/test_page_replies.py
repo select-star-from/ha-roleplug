@@ -82,7 +82,7 @@ async def set_up_the_house(hass: HomeAssistant) -> dict[str, str]:
         hass, PUMP, [plugs[0]], **PUMP_SETTINGS, **{AREA: backyard.id, POWER_SENSORS: [sensors[0]]}
     )
     pond = await create_switch(hass, POND, [plugs[1]])
-    garden = await create_switch(hass, GARDEN, [], **{VIRTUAL_SWITCHES: [pump, pond], TRACK_ENERGY: True})
+    garden = await create_switch(hass, GARDEN, [], **{VIRTUAL_SWITCHES: [pump, pond], TRACK_ENERGY: True, SCHEDULE_SWITCH: True})
     assert await async_setup_component(hass, "automation", {"automation": [WATERING]})
     await hass.async_block_till_done()
     devices = {device.id: f"device_of_{device.name}" for device in device_registry.async_get(hass).devices}

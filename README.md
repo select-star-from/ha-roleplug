@@ -114,11 +114,14 @@ checks it first, and only goes ahead while it's on:
 - **Node-RED:** before the action, add a *current state* node for
   `switch.porch_lights_automatic_schedule` that only lets the message through when it's on.
 
-A virtual switch can control other virtual switches. Pausing one, such as Christmas, asks whether to
-pause its assigned switches too, and remembers the answer. If it's never been asked, they're paused.
-Each switch's Automatic schedule then shows off, so its automations stop. When Christmas is unpaused,
-each goes back to its own setting. You can turn one back on while Christmas is paused, and its page
-says so.
+**Virtual switches in a virtual switch.** One virtual switch can control others. *Christmas* can hold
+*Tree*, *Porch Lights* and *Candles*, and works like the light switch for a room: **whatever you do to
+Christmas happens to everything in it.** Turn it on or off, take it out of service, or pause its
+Automatic schedule, and the others go along. The same goes for dates, automations and voice.
+
+You can still change *Tree* on its own at any time. It stays that way until the next time you change
+*Christmas*, whose page shows it meanwhile: "Partly in service: 2 of 3 virtual switches". The one
+exception: a switch stays out of service while another role has its plug in service.
 
 **When only some are on.** A virtual switch with several plugs, or with other virtual switches in it,
 also has a *Partly on* sensor: on while some of its plugs are on and some are off. Its attributes

@@ -218,7 +218,7 @@ test("a refused save goes back to the question it's about, and says why", async 
 const FAILURES = [
   ["switch.turn_off", "Pump on or off", "Couldn't turn off Pump"],
   ["switch.turn_off", "In service", "Couldn't take Pump out of service"],
-  ["roleplug/pause_question", "Automatic schedule", "Couldn't turn off Pump's Automatic schedule"],
+  ["switch.turn_off", "Automatic schedule", "Couldn't turn off Pump's Automatic schedule"],
   ["roleplug/update_switch", "Remove Plug A from Pump", "Couldn't remove Plug A from Pump"],
   ["roleplug/delete_switch", "Delete Pump", "Couldn't delete Pump"],
 ];
@@ -257,6 +257,66 @@ test("a plug that can't be removed says why in words, not in code", async ({ pag
   await answerNext(page, "roleplug/update_switch", "refused: Pump with plug B, where Pond is in service");
   await press(page, "Remove Plug A from Pump");
   await expect(page.getByRole("alert")).toContainText("Couldn't remove Plug A from Pump: Pond is in service on one of these plugs");
+});
+
+// ── Switches that go along ────────────────────────────────────────────────
+const OUT = "off";
+const theSwitch = (page, name) => page.getByRole("switch", { name, exact: true });
+const lastAction = async (page) => (await messagesSent(page)).at(-1);
+
+test("taking a group out of service says who goes along, and waits for a yes", async ({ page }) => {
+  await openPage(page, GARDEN_PAGE);
+  await theSwitch(page, "In service").click();
+  await expect(page.getByText("This also takes Pump and Pond out of service.")).toBeVisible();
+  await press(page, "Cancel");
+  await expect(page.getByText(/^This also takes/)).toHaveCount(0);
+  await theSwitch(page, "In service").click();
+  await press(page, "Take Garden out of service");
+  expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_off", data: { entity_id: "switch.garden_in_service" } });
+});
+
+test("putting a group in service says who comes along", async ({ page }) => {
+  await openPage(page, GARDEN_PAGE, { changed: { "switch.garden_in_service": OUT, "switch.pond_in_service": OUT, "switch.pump_in_service": OUT } });
+  await expect(page.getByText(/^Partly in service/)).toHaveCount(0);
+  await theSwitch(page, "In service").click();
+  await expect(page.getByText("This also puts Pump and Pond in service.")).toBeVisible();
+  await press(page, "Put Garden in service");
+  expect(await lastAction(page)).toEqual({ domain: "roleplug", service: "put_in_service", data: { entity_id: "switch.garden_in_service" } });
+});
+
+test("a switch with none in it goes out of service without a question", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await theSwitch(page, "In service").click();
+  expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_off", data: { entity_id: "switch.pump_in_service" } });
+});
+
+test("partly in service: the page says so, and can finish it either way", async ({ page }) => {
+  await openPage(page, "", { changed: { "switch.pond_in_service": OUT } });
+  await expect(page.getByText("1 of 2 virtual switches in service")).toBeVisible();
+
+  await openPage(page, GARDEN_PAGE, { changed: { "switch.pond_in_service": OUT } });
+  await expect(page.getByText("Partly in service: 1 of 2 virtual switches")).toBeVisible();
+  await press(page, "Put the rest in service");
+  expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_on", data: { entity_id: "switch.garden_in_service" } });
+
+  await openPage(page, GARDEN_PAGE, { changed: { "switch.garden_in_service": OUT, "switch.pond_in_service": OUT } });
+  await expect(page.getByText("Partly in service: 1 of 2 virtual switches")).toBeVisible();
+  await press(page, "Take the rest out of service");
+  expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_off", data: { entity_id: "switch.garden_in_service" } });
+});
+
+test("pausing a group says who is paused too, and who can't be", async ({ page }) => {
+  await openPage(page, GARDEN_PAGE);
+  await theSwitch(page, "Automatic schedule").click();
+  await expect(page.getByText("This also turns off the Automatic schedule of Pump.")).toBeVisible();
+  await expect(page.getByText("Pond has no Automatic schedule, so it can't be paused.")).toBeVisible();
+  await press(page, "Pause Garden");
+  expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_off", data: { entity_id: "switch.garden_automatic_schedule" } });
+
+  await openPage(page, GARDEN_PAGE, { changed: { "switch.pump_automatic_schedule": OUT } });
+  await expect(page.getByText("Partly on: 0 of 1 virtual switch")).toBeVisible();
+  await press(page, "Turn the rest on");
+  expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_on", data: { entity_id: "switch.garden_automatic_schedule" } });
 });
 
 test("virtual switches are in name order, with those out of service last", async ({ page }) => {
