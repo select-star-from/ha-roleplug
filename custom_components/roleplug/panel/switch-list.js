@@ -6,13 +6,14 @@
  *     unavailable. Those out of service are in a section of their own, below. Clicking one opens its own page (switch-page.js).
  *     "Add virtual switch" opens the guided Add.
  * READS
- *     "roleplug/switches" (panel_api.py) for the list, when the view opens.
+ *     "roleplug/switches" (panel_api.py) for the list, when the view opens, and which of them the
+ *     Energy dashboard counts twice. Their own pages say what to do about it.
  *     Live on/off state straight from Home Assistant, every time it changes.
  * WRITES
  *     Nothing.
  */
 
-import { goTo, inServiceFirst, isOutOfService, keepFocus, make, whatFailed } from "./page-parts.js";
+import { goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -35,6 +36,7 @@ export class SwitchList {
   constructor(hass, { onAdd }) {
     this.hass = hass;
     this.switches = null; // null until the list arrives
+    this.countedTwice = [];
     this.problem = null;
     this.list = make("div");
     this.element = make("div", {}, [
@@ -63,6 +65,7 @@ export class SwitchList {
 
   async load() {
     this.draw();
+    loadCountedTwice(this.hass).then((found) => { this.countedTwice = found.flatMap((each) => each.switch_ids); this.draw(); });
     try {
       const reply = await this.hass.callWS({ type: LIST_SWITCHES });
       this.switches = reply.switches;
@@ -119,7 +122,7 @@ export class SwitchList {
           make("b", { text: virtualSwitch.name }),
           make("span", { className: "entity", text: virtualSwitch.entity_id || "" }),
         ]),
-        make("span", { className: "detail", text: describe(virtualSwitch, this.hass.states) }),
+        make("span", { className: "detail", text: describe(virtualSwitch, this.hass.states, this.countedTwice.includes(virtualSwitch.id)) }),
         status ? make("span", { className: `chip ${status.look}`, text: status.label }) : null,
       ]
     );
@@ -143,7 +146,7 @@ function message(text) {
 
 // "Basement · 1 plug · running · energy", or "2 of 3 virtual switches in service" when some aren't
 // the way the switch itself is.
-function describe(virtualSwitch, states) {
+function describe(virtualSwitch, states, countedTwice) {
   const plugCount = virtualSwitch.plugs.length;
   const switchCount = virtualSwitch.switch_count;
   const inside = virtualSwitch.in_service_entity_ids_inside;
@@ -155,6 +158,6 @@ function describe(virtualSwitch, states) {
   else if (switchCount) parts.push(switchCount === ONE_SWITCH ? "1 virtual switch" : `${switchCount} virtual switches`);
   if (virtualSwitch.area) parts.unshift(virtualSwitch.area);
   if (virtualSwitch.track_running) parts.push("running");
-  if (virtualSwitch.track_energy) parts.push("energy");
+  if (virtualSwitch.track_energy) parts.push(countedTwice ? "energy counted twice" : "energy");
   return parts.join(" · ");
 }

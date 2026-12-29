@@ -3,6 +3,7 @@
   "name": "RolePlug",
   "after_dependencies": [
     "automation",
+    "energy",
     "hassio",
     "panel_custom",
     "script"

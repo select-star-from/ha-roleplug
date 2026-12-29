@@ -1,6 +1,7 @@
 {
   "texts": { "type": "roleplug/texts", "language": "en" },
   "list": { "type": "roleplug/switches" },
+  "energy counted twice": { "type": "roleplug/energy_counted_twice" },
   "plugs tab": { "type": "roleplug/plugs" },
   "Pump's page": { "type": "roleplug/switch", "switch_id": "id_of_Pump" },
 

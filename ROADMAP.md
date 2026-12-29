@@ -26,6 +26,7 @@ promised; it's a list to choose from.
   them, and one outlet of a power strip no longer counts the whole strip's power.
   Running can wait a while before it turns off, so a washing machine that pauses doesn't look finished.
   *Energy this season* says what a switch with dates used since its first day.
+  The page says when the Energy dashboard counts the same energy twice, and how to fix it.
   The page of a switch with virtual switches in it lists every plug behind it, and the way to each.
 
 ## Next
@@ -38,12 +39,6 @@ sensor's history, so RolePlug can often suggest it straight away.
 - **No history, or no clear gap** between idle and working: say so, and offer to look again later.
 - **A plug that moved:** let people choose the period, as older history may be another appliance's.
 - Suggests how long before it counts as stopped too, from the pauses in it.
-
-### Notice what the Energy dashboard counts twice
-Compare what's really in the Energy dashboard with what each switch counts, and warn only about real
-duplicates that have no upstream device. Beyond a switch and the group it's in, this covers:
-- two groups that share a switch, such as "Christmas" and "All downstairs", which nothing mentions today;
-- a plug's own energy sensor beside its virtual switch's, probably the most common one.
 
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,
