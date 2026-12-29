@@ -27,15 +27,6 @@ promised; it's a list to choose from.
 
 ## Next
 
-### Dashboards and the Energy dashboard, in words
-- **README:** how to show a card only while its switch is in service, with a visibility condition on
-  the In service switch. That's the handle for this, so there's no need for another. It works on
-  dashboards people build themselves; automatic ones still show the switch as unavailable.
-- **Upstream device:** the Energy dashboard can take both "Christmas" and "Tree", if Tree's *Upstream
-  device* is Christmas. The notes that say "not both" should say this instead. So no second,
-  "without its switches" total is needed. Two limits to mention: a device has only one upstream device,
-  and the numbers don't line up while Christmas is out of service and Tree isn't.
-
 ### Every plug behind a switch
 On a switch's page, a card with every real plug it controls, at any depth. Only when virtual switches
 are assigned to it.
@@ -169,8 +160,8 @@ Groups can contain groups to any depth. A switch's page shows the whole chain ab
 **A group can have its own energy total**, so you can see what "Christmas" cost this year. It adds up
 the power of its own plugs and of the switches in it, each sensor once, skipping those out of
 service. The switches in it needn't track energy themselves. Turning it on shows a note: "Already
-counted in Porch Lights and Tree. Add either Christmas or its switches to the Energy dashboard, not
-both." The total stays if the group is emptied for the winter.
+counted in Porch Lights and Tree", and how to set their *Upstream device* in the Energy dashboard, so
+nothing is added twice. The total stays if the group is emptied for the winter.
 
 **A switch can be in several groups**, such as "Christmas" and "All downstairs", with both in service
 at once. The rule that only one can be in service stays for unrelated switches that share a plug.

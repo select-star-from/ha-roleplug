@@ -89,7 +89,7 @@ test("a switch with only virtual switches in it can track their energy, and says
   await expect(page.getByText(/^Power readings from .*, now 40/)).toBeVisible();
   await expect(page.getByText(/^Already counted/)).toHaveCount(0);
   await page.getByRole("radio", { name: /^Yes/ }).click();
-  await expect(page.getByText("Already counted in Pump. Add either Terrace or its switches to the Energy dashboard, not both.")).toBeVisible();
+  await expect(page.getByText("Already counted in Pump. If you add both to the Energy dashboard, set Upstream device there to Terrace for its switches.")).toBeVisible();
   await press(page, "Next");
   await page.getByRole("radio", { name: /^No/ }).click();
   await press(page, "Next");
@@ -100,7 +100,7 @@ test("a switch with only virtual switches in it can track their energy, and says
 test("a switch in a group that tracks energy says so too", async ({ page }) => {
   await openPage(page, PUMP_PAGE);
   await press(page, "Change Energy use");
-  await expect(page.getByText("Also counted in Garden. Add only one of them to the Energy dashboard.")).toBeVisible();
+  await expect(page.getByText("Also counted in Garden. If you add both to the Energy dashboard, set Pump's Upstream device there to Garden.")).toBeVisible();
 });
 
 test("changing a group's setup saves at once and keeps its energy total", async ({ page }) => {

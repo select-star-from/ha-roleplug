@@ -144,6 +144,21 @@ visibility:
     state: "on"
 ```
 
+**Hiding a card while its switch is put away.** On a dashboard you build yourself, a card can show only
+while its virtual switch is in service. Edit the card, open *Visibility* and add an *Entity state* condition:
+*Christmas Lights In service* is *On*. In YAML:
+
+```yaml
+type: tile
+entity: light.christmas_lights
+visibility:
+  - condition: state
+    entity: switch.christmas_lights_in_service
+    state: "on"
+```
+
+Dashboards that Home Assistant fills in by itself still show the virtual switch, as unavailable.
+
 If you later remove the Automatic schedule switch, remove those conditions too: an automation that
 checks a switch that no longer exists will never go ahead.
 
@@ -187,6 +202,20 @@ Only the name and what the switch controls are needed to create it. The rest can
 | Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. On a power strip, check that it chose the right outlet's. |
 | Automatic schedule switch | Adds the switch your automations can check before they run. |
 | In service by date | A first day, a last day, or both, every year. |
+
+## In the Energy dashboard
+
+Add a virtual switch's *Energy* under **Individual electrical devices** in the Energy dashboard's settings.
+Some electricity can be in two totals, so tell the dashboard which one includes the other:
+
+- **A virtual switch in another one:** with both Christmas and Tree added, open Tree there and set its
+  **Upstream device** to Christmas. Tree's use then shows as part of Christmas and isn't added twice.
+- **A switch in several others:** a device can have only one upstream device. Add only one of the
+  switches it's in, or the same energy is counted twice.
+- **The plug's own energy sensor:** add either that or the virtual switch's, not both.
+
+While Christmas is out of service and Tree isn't, only Tree counts, so for that time Tree can show more
+than the Christmas it's part of.
 
 ## The Put in service action
 
