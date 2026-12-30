@@ -11,6 +11,7 @@ WRITES
     Nothing: the settings of the Energy dashboard are for people to change.
 """
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import Platform
@@ -31,16 +32,28 @@ STATISTIC: Final = "stat_consumption"
 UPSTREAM: Final = "included_in_stat"
 CUSTOM_NAME: Final = "name"
 
+DEVICES = "devices"
+"""Home Assistant 2027.1 and newer: one list, where each device says what it uses."""
+RESOURCE = "resource"
+ELECTRICITY = "electricity"
+ELECTRICAL_DEVICES = "device_consumption"
+"""Up to Home Assistant 2026.12: a list of only these. Gas and water have their own."""
+
 
 async def devices_in_energy_dashboard(hass: HomeAssistant) -> list[DeviceConsumption]:
-    """Empty if this Home Assistant has no Energy dashboard, or it isn't set up."""
+    """Only those that use electricity. Empty if this Home Assistant has no Energy dashboard, or it isn't set up."""
     if ENERGY_INTEGRATION not in hass.config.components:
         return []
     # Imported here: it loads the recorder too, which not every Home Assistant has.
     from homeassistant.components.energy.data import async_get_manager
 
     manager = await async_get_manager(hass)
-    return list(manager.data["device_consumption"]) if manager.data else []
+    if not manager.data:
+        return []
+    saved: Mapping[str, Any] = manager.data
+    if DEVICES in saved:
+        return [device for device in saved[DEVICES] if device[RESOURCE] == ELECTRICITY]
+    return list(saved[ELECTRICAL_DEVICES])
 
 
 async def energy_counted_twice(hass: HomeAssistant) -> list[dict[str, Any]]:
