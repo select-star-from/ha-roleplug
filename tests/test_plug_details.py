@@ -1,5 +1,6 @@
 """Tests for plug_details.py: maker, model, protocol and power monitoring of a plug."""
 
+import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.loader import async_get_integration
@@ -7,8 +8,11 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.roleplug.plug_details import describe_plug
 
-from .plug_devices import register_plug_with_sensors
+from .plug_devices import StripWithChildDevices, register_plug_with_sensors
 
+OUTLET = "outlet_1"
+DEPRECATION = "ChildDeviceEntry"
+"""Home Assistant's warning names this when something is asked of a child device that it doesn't have."""
 UNKNOWN_PLUG = "switch.not_registered"
 NOTHING_KNOWN = {
     "device_id": None, "manufacturer": None, "model": None, "model_id": None, "protocol": None, "measures_power": False,
@@ -56,3 +60,42 @@ async def test_an_integration_that_is_not_loaded_leaves_the_protocol_out(hass: H
 
 async def test_nothing_is_known_about_a_plug_without_a_device(hass: HomeAssistant):
     assert describe_plug(hass, UNKNOWN_PLUG) == NOTHING_KNOWN
+
+
+async def test_an_outlet_on_a_child_device_has_the_strips_maker_model_and_protocol(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+):
+    strip = StripWithChildDevices(hass, "zwave_js", manufacturer="Zooz", model="ZEN20", model_id="2000")
+    details = describe_plug(hass, strip.add("switch", OUTLET, outlet=OUTLET))
+    assert (details["manufacturer"], details["model"], details["model_id"]) == ("Zooz", "ZEN20", "2000")
+    assert details["protocol"] == "Z-Wave"
+    assert DEPRECATION not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("integration", "device_fields"),
+    [
+        ("some_hub", {"connections": {("zigbee", "00:15:8d:00:01:a2:b3:c4")}}),
+        ("mqtt", {"identifiers": {("mqtt", "zigbee2mqtt_0x00158d0001a2b3c4")}}),
+    ],
+)
+async def test_an_outlet_on_a_child_device_is_zigbee_if_its_strip_is(hass: HomeAssistant, integration, device_fields):
+    strip = StripWithChildDevices(hass, integration, **device_fields)
+    assert describe_plug(hass, strip.add("switch", OUTLET, outlet=OUTLET))["protocol"] == "Zigbee"
+
+
+async def test_an_outlet_on_a_child_device_keeps_its_own_device_page(hass: HomeAssistant):
+    strip = StripWithChildDevices(hass)
+    plug = strip.add("switch", OUTLET, outlet=OUTLET)
+    assert describe_plug(hass, plug)["device_id"] == strip.outlet_device(OUTLET).id
+
+
+async def test_an_outlet_on_a_child_device_measures_power_if_it_or_its_strip_does(hass: HomeAssistant):
+    strip = StripWithChildDevices(hass)
+    measured = strip.add("switch", "strip_1", outlet="1")
+    strip.add("sensor", "strip_1_power", outlet="1", measures="power")
+    unmeasured = strip.add("switch", "strip_2", outlet="2")
+    assert describe_plug(hass, measured)["measures_power"] is True
+    assert describe_plug(hass, unmeasured)["measures_power"] is False
+    strip.add("sensor", "strip_power", measures="power")
+    assert describe_plug(hass, unmeasured)["measures_power"] is True

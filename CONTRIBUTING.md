@@ -93,7 +93,7 @@ custom_components/roleplug/
   plug_overview.py           the Plugs tab: each plug's switches, what kind of plug it is, and who switches it directly
   plug_details.py            a plug's maker, model, protocol, and whether it measures power
   plug_protocol.py           Z-Wave, Zigbee, Wi-Fi...: worked out from its integration and IDs      (pure)
-  plug_power_sensors.py      finds the power sensor on a plug's own device
+  plug_power_sensors.py      finds the power sensor on a plug's own device, or on the strip it's part of
   outlet_power.py            which power sensor belongs to which outlet of a power strip         (pure)
   move_automations.py        points an automation at a virtual switch instead of its plugs       (pure)
   moved_automations.py       remembers how an automation was before RolePlug changed it, for Undo
@@ -221,7 +221,7 @@ tests/
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
   conftest.py                a stand-in for Home Assistant's web pages, which RolePlug needs
-  plug_devices.py            helper: a plug's device with its own power sensors
+  plug_devices.py            helpers: a plug's device with its own power sensors; a strip with child devices as outlets
   roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
 ```
 
