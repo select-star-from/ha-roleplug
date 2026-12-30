@@ -59,3 +59,12 @@ export async function changeSwitch(home, id, settings) {
 }
 
 export const stateOnceThere = (home, entityId) => home.stateOf(entityId).catch(() => "not there yet");
+
+export const numberOf = async (home, sensor) => Number(await home.stateOf(sensor));
+
+// {entity id: state} of everything RolePlug made, leaving out the plugs.
+export async function madeByRolePlug(home) {
+  const entries = await home.send({ type: "config/entity_registry/list" });
+  const states = new Map((await home.ask("GET", "/api/states")).map((each) => [each.entity_id, each.state]));
+  return Object.fromEntries(entries.filter((each) => each.platform === "roleplug").map((each) => [each.entity_id, states.get(each.entity_id)]));
+}

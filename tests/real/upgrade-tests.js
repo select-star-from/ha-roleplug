@@ -4,7 +4,7 @@
  */
 import { expect } from "@playwright/test";
 import { FIRST_RELEASE, newestRelease } from "./home-assistant.js";
-import { EVERYDAY, addSwitch, installRolePlug, stateOnceThere, test } from "./pretend-home.js";
+import { EVERYDAY, addSwitch, installRolePlug, madeByRolePlug, numberOf, stateOnceThere, test } from "./pretend-home.js";
 
 const PORCH = "light.porch_lights";
 const FOUNTAIN = "switch.fountain";
@@ -22,15 +22,6 @@ const FOUNTAIN_SETTINGS = {
 };
 // Came after the first release.
 const OUTSIDE_SETTINGS = { ...EVERYDAY, name: "Outside", show_as: "switch", stopped_for_seconds: 90, warn_offline_after: "8" };
-
-const number = async (home, sensor) => Number(await home.stateOf(sensor));
-
-// {entity id: state} of everything RolePlug made, leaving out the plugs.
-async function madeByRolePlug(home) {
-  const entries = await home.send({ type: "config/entity_registry/list" });
-  const states = new Map((await home.ask("GET", "/api/states")).map((each) => [each.entity_id, each.state]));
-  return Object.fromEntries(entries.filter((each) => each.platform === "roleplug").map((each) => [each.entity_id, states.get(each.entity_id)]));
-}
 
 // {name: settings} as RolePlug itself reads them. A setting it no longer finds would be the default here.
 async function settingsInUse(home) {
@@ -54,7 +45,7 @@ async function useIt(home) {
   await home.act("input_number.set_value", "input_number.inside_1_watts", { value: LOTS_OF_WATTS });
   await expect.poll(() => home.stateOf("binary_sensor.porch_lights_running")).toBe("on");
   await home.act("input_number.set_value", "input_number.inside_1_watts", { value: 0 });
-  await expect.poll(() => number(home, ENERGY)).toBeGreaterThan(0);
+  await expect.poll(() => numberOf(home, ENERGY)).toBeGreaterThan(0);
   await expect.poll(() => home.stateOf("binary_sensor.porch_lights_running")).toBe("off");
 }
 
