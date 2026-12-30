@@ -4,6 +4,8 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = "-p no:respx"  # its plugin loads httpx before Home Assistant can swap in its own
 pythonpath = ["."]
 testpaths = ["tests"]
+strict_markers = true  # a misspelled mark is a mistake, not a new mark
+markers = ["expect_in_log(*texts): this test causes these errors or warnings on purpose (tests/conftest.py)"]
 
 [tool.mypy]
 files = ["custom_components/roleplug"]  # every file: none is left out, and none ignores an error

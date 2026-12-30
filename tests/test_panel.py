@@ -335,6 +335,7 @@ async def test_page_refuses_running_without_a_power_sensor(hass: HomeAssistant, 
     assert reply["result"] == {"problems": {POWER_SENSORS: "no_power_sensor_chosen"}}
 
 
+@pytest.mark.expect_in_log("Unauthorized")
 async def test_only_admins_can_add_from_the_page(
     hass: HomeAssistant, hass_ws_client, hass_read_only_access_token
 ):
@@ -488,6 +489,7 @@ async def test_page_says_who_is_in_the_way_of_a_plug(hass: HomeAssistant, hass_w
     ]
 
 
+@pytest.mark.expect_in_log("not a valid option at 'settings.show_as'")
 async def test_page_cannot_change_show_as(hass: HomeAssistant, hass_ws_client):
     """Show as decides the entity id, which must never change."""
     await start_web_server(hass)
