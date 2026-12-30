@@ -43,7 +43,8 @@ Every number and fixed string has a name:
 
 New and changed Python is labeled with types: `def name_of(saved: ConfigSubentry) -> str`. Python ignores the
 labels when it runs, but they tell the reader what to expect. Ruff refuses a function in
-`custom_components/` without them. Use the real type; `Any` is for what Home Assistant passes on as it is.
+`custom_components/` without them, and mypy checks that they're true. Use the real type; `Any` is for what
+Home Assistant passes on as it is.
 
 ## How the code is organised
 
@@ -93,7 +94,7 @@ custom_components/roleplug/
   plug_overview.py           the Plugs tab: each plug's switches, what kind of plug it is, and who switches it directly
   plug_details.py            a plug's maker, model, protocol, and whether it measures power
   plug_protocol.py           Z-Wave, Zigbee, Wi-Fi...: worked out from its integration and IDs      (pure)
-  plug_power_sensors.py      finds the power sensor on a plug's own device
+  plug_power_sensors.py      finds the power sensor on a plug's own device, or on the strip it's part of
   outlet_power.py            which power sensor belongs to which outlet of a power strip         (pure)
   move_automations.py        points an automation at a virtual switch instead of its plugs       (pure)
   schedule_check.py          makes an automation check a virtual switch's Automatic schedule       (pure)
@@ -225,7 +226,7 @@ tests/
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
   conftest.py                a stand-in for Home Assistant's web pages, which RolePlug needs
-  plug_devices.py            helper: a plug's device with its own power sensors
+  plug_devices.py            helpers: a plug's device with its own power sensors; a strip with child devices as outlets
   roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
 ```
 
@@ -289,7 +290,7 @@ npm run test:real
 ## Checks that aren't tests
 
 Ruff checks the Python and ESLint checks the page's JavaScript, for likely mistakes rather than layout.
-They run on every push, like the tests. To run them yourself:
+mypy checks the Python's types. They run on every push, like the tests. To run Ruff and ESLint yourself:
 
 ```
 pip install -r requirements_lint.txt
@@ -300,6 +301,18 @@ npm run lint
 ```
 
 The packages in `package.json` are only for this and the page's tests; the page itself uses none.
+
+mypy checks that the types are true: that a function gets and returns what its labels say, and that
+"or None" is dealt with everywhere it can happen. It reads Home Assistant's own types, so it needs Home
+Assistant installed, with Python 3.14 (on Windows: WSL):
+
+```
+pip install -r requirements_test.txt -r requirements_lint.txt
+mypy
+```
+
+It's strict, for every file in `custom_components/roleplug/` (`pyproject.toml`). When it complains, first ask
+whether it's right. If the code is fine, give it a truer label, rather than `Any` or `# type: ignore`.
 
 `tests/test_code_rules.py` checks this project's own rules. When the same mistake turns up twice, add a
 rule there, with a message that says what to do instead.

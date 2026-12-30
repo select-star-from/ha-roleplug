@@ -10,6 +10,9 @@ WRITES
     Nothing.
 """
 
+from collections.abc import Mapping
+from typing import Any
+
 from .season_energy import has_seasons
 from .settings_keys import (
     IN_SERVICE_FROM,
@@ -46,7 +49,7 @@ ENTITY_PLATFORM_OF = {
 """The Home Assistant platform (entity file) that creates each entity. The switch itself depends on "show as"."""
 
 
-def platform_of_the_switch(settings: dict) -> str:
+def platform_of_the_switch(settings: Mapping[str, Any]) -> str:
     """The switch itself is a light or a switch, as chosen in Basics."""
     return "light" if settings.get(SHOW_AS) == SHOW_AS_LIGHT else "switch"
 
@@ -54,7 +57,7 @@ def platform_of_the_switch(settings: dict) -> str:
 ONE_PLUG = 1
 
 
-def entities_this_switch_needs(settings: dict, has_group: bool = False) -> dict[str, str]:
+def entities_this_switch_needs(settings: Mapping[str, Any], has_group: bool = False) -> dict[str, str]:
     """{entity key: platform} for every entity the device should hold right now.
     has_group: one of its plugs is a Home Assistant group, so there may be several plugs behind it."""
     needed = {

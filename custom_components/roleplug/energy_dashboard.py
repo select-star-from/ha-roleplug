@@ -11,7 +11,7 @@ WRITES
     Nothing: the settings of the Energy dashboard are for people to change.
 """
 
-from typing import Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -23,13 +23,16 @@ from .other_virtual_switches import entity_id_of, running_switches
 from .plug_power_sensors import power_sensors_beside_energy_sensor
 from .virtual_switch import VirtualSwitch
 
+if TYPE_CHECKING:
+    from homeassistant.components.energy.data import DeviceConsumption
+
 ENERGY_INTEGRATION = "energy"
-STATISTIC = "stat_consumption"
-UPSTREAM = "included_in_stat"
-CUSTOM_NAME = "name"
+STATISTIC: Final = "stat_consumption"
+UPSTREAM: Final = "included_in_stat"
+CUSTOM_NAME: Final = "name"
 
 
-async def devices_in_energy_dashboard(hass: HomeAssistant) -> list[dict[str, Any]]:
+async def devices_in_energy_dashboard(hass: HomeAssistant) -> list[DeviceConsumption]:
     """Empty if this Home Assistant has no Energy dashboard, or it isn't set up."""
     if ENERGY_INTEGRATION not in hass.config.components:
         return []

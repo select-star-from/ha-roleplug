@@ -84,6 +84,13 @@ class Stretch:
 
 
 @dataclass(frozen=True)
+class KnownStretch(Stretch):
+    """One with a reading."""
+
+    watts: float
+
+
+@dataclass(frozen=True)
 class Suggestion:
     running_above_watts: int
     running_for_seconds: int
@@ -114,7 +121,7 @@ def readings_as_keys(readings: list[Reading]) -> list[tuple[float, float]]:
 def suggest_running(readings: list[Reading], end: float) -> Suggestion | str:
     """end: until when the last reading holds. A text says why there's no suggestion."""
     stretches = [Stretch(time, until, watts) for (time, watts), (until, _) in pairwise([*readings, (end, None)]) if until > time]
-    known = [each for each in stretches if each.watts is not None]
+    known = [KnownStretch(each.start, each.end, each.watts) for each in stretches if each.watts is not None]
     if sum(each.seconds for each in known) < SHORTEST_HISTORY:
         return NOT_ENOUGH_HISTORY
     above = find_watts_between(stretches, known)
@@ -155,7 +162,7 @@ def step_reached(steps: list[int], seconds_at: dict[int, float], seconds: float)
     return steps[-1]
 
 
-def find_watts_between(stretches: list[Stretch], known: list[Stretch]) -> int | None:
+def find_watts_between(stretches: list[Stretch], known: list[KnownStretch]) -> int | None:
     """In the widest gap between resting and real work. None if there's no clear one."""
     seconds_at: dict[int, float] = defaultdict(float)
     for each in known:
@@ -198,13 +205,13 @@ def round_watts(low: float, high: float) -> int:
     return min(max(1, round(middle)), HIGHEST_RUNNING_ABOVE_WATTS)
 
 
-def is_real_work(working: list[Period], known: list[Stretch], above: int) -> bool:
+def is_real_work(working: list[Period], known: list[KnownStretch], above: int) -> bool:
     lengths = [end - start for start, end in working]
     idling = sum(each.seconds for each in known if each.watts <= above)
     return bool(lengths) and max(lengths) >= SHORTEST_STRETCH_OF_WORK and sum(lengths) >= SHORTEST_WORK and idling >= SHORTEST_WORK
 
 
-def typical_watts(stretches: list[Stretch]) -> float:
+def typical_watts(stretches: list[KnownStretch]) -> float:
     """Half of the time it draws less, half of the time more."""
     left = sum(each.seconds for each in stretches) / 2
     for each in sorted(stretches, key=lambda each: each.watts):

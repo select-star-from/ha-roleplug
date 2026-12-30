@@ -12,7 +12,7 @@ WRITES
     Nothing itself: Home Assistant adds the entities it's given.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import callback
@@ -62,7 +62,7 @@ class TheSwitchItself(VirtualSwitchEntity):
 def add_entities_for_each_switch(
     entry: ConfigEntry,
     add_entities: AddConfigEntryEntitiesCallback,
-    entities_for: Callable[[VirtualSwitch], list[Entity]],
+    entities_for: Callable[[VirtualSwitch], Sequence[Entity]],
 ) -> None:
     """Ask entities_for which entities each running switch needs on this platform, and add them
     to that switch's sub-entry."""

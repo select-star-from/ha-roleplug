@@ -10,6 +10,8 @@ WRITES
     Nothing. Returns the upgraded settings.
 """
 
+from typing import Any
+
 from .settings_keys import (
     OLD_POWER_MONITORING,
     OLD_POWER_SENSOR,
@@ -19,7 +21,7 @@ from .settings_keys import (
 )
 
 
-def split_power_monitoring(settings: dict) -> dict:
+def split_power_monitoring(settings: dict[str, Any]) -> dict[str, Any]:
     """"Power monitoring" used to turn on Running and Energy together. They're separate now;
     a switch that had it keeps both."""
     if OLD_POWER_MONITORING not in settings:
@@ -31,7 +33,7 @@ def split_power_monitoring(settings: dict) -> dict:
     return upgraded
 
 
-def list_power_sensors(settings: dict) -> dict:
+def list_power_sensors(settings: dict[str, Any]) -> dict[str, Any]:
     """There used to be one power sensor; now several can be added together. A switch that had
     one keeps it, as a list of one. A switch that had none has no list."""
     if OLD_POWER_SENSOR not in settings:
@@ -42,6 +44,6 @@ def list_power_sensors(settings: dict) -> dict:
     return upgraded
 
 
-def upgrade_settings(settings: dict) -> dict:
+def upgrade_settings(settings: dict[str, Any]) -> dict[str, Any]:
     """Every upgrade, oldest first. Each leaves settings that are already up to date alone."""
     return list_power_sensors(split_power_monitoring(settings))

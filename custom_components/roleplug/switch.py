@@ -44,7 +44,7 @@ async def async_setup_entry(
 def switch_entities_for(virtual_switch: VirtualSwitch) -> list[SwitchEntity]:
     """Whichever switch entities this virtual switch needs."""
     needed = entities_this_switch_needs(virtual_switch.settings)
-    entities = []
+    entities: list[SwitchEntity] = []
     if needed.get(THE_SWITCH) == THIS_PLATFORM:
         entities.append(TheVirtualSwitch(virtual_switch))
     if IN_SERVICE in needed:

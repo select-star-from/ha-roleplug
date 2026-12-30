@@ -44,6 +44,8 @@ is promised.
   Its dates are under In service, and are called *In service dates* under Setup.
   The list for choosing plugs shows and finds each plug's maker, protocol and whether it measures power, as the
   Plugs tab does. *Show entity IDs* shows the entity IDs in both.
+  An outlet of a power strip that Home Assistant shows as a device of its own, inside the strip's, has its
+  maker, protocol and power sensor again.
 
 ## Next
 

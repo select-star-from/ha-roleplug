@@ -39,6 +39,17 @@ jobs:
       - run: npm ci
       - run: npm run lint
 
+  types:
+    name: Types (mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements_test.txt -r requirements_lint.txt  # with Home Assistant, for its types
+      - run: mypy
+
   tests:
     name: Tests
     runs-on: ubuntu-latest

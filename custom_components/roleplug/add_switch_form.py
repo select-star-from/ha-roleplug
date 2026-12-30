@@ -9,7 +9,7 @@ WHAT THIS DOES
 
 from typing import Any
 
-from homeassistant.config_entries import SubentryFlowResult
+from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.util import slugify
 
 from .device_contents import AUTOMATIC_SCHEDULE, ENTITY_PLATFORM_OF
@@ -35,7 +35,7 @@ SCHEDULE_HELP = "step.schedule_switch.description"
 IN_SERVICE_HELP = "step.shared_plugs.data_description.in_service"
 """The explanations the Extras step shows together."""
 
-class AddSwitchSteps:
+class AddSwitchSteps(ConfigSubentryFlow):
     """The Add steps of the virtual switch form (config_flow.py puts it together)."""
 
     def __init__(self) -> None:

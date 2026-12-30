@@ -7,7 +7,9 @@ WHAT THIS DOES
     in strings.json, under the same names.
 """
 
-import voluptuous as vol
+from typing import Any
+
+import probatio as vol
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import UnitOfPower, UnitOfTime
 from homeassistant.helpers.selector import (
@@ -21,6 +23,7 @@ from homeassistant.helpers.selector import (
     NumberSelectorConfig,
     NumberSelectorMode,
     SelectOptionDict,
+    Selector,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -87,7 +90,7 @@ def choice_buttons(choices: list[str], translation_key: str) -> SelectSelector:
 def basics_section(can_choose_show_as: bool) -> vol.Schema:
     """Name, Switch or Light, Area, Icon. "Show as" is only offered when adding: changing it later
     would change the entity id and break automations."""
-    fields: dict = {vol.Required(NAME): TextSelector()}
+    fields: dict[vol.Marker, Selector[Any]] = {vol.Required(NAME): TextSelector()}
     if can_choose_show_as:
         fields[vol.Required(SHOW_AS)] = choice_buttons(SHOW_AS_CHOICES, SHOW_AS)
     fields[vol.Optional(AREA)] = AreaSelector()

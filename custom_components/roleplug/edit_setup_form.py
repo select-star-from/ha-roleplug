@@ -10,7 +10,11 @@ WHAT THIS DOES
 
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import ConfigSubentry, SubentryFlowResult
+from homeassistant.config_entries import (
+    ConfigSubentry,
+    ConfigSubentryFlow,
+    SubentryFlowResult,
+)
 from homeassistant.helpers import entity_registry
 
 from .assign_choices import only_existing, switches_that_fit
@@ -138,7 +142,7 @@ YEAR_AND_DASH = len(SHOWN_YEAR)
 """A date picker answers "2026-12-01"; only "12-01" is kept, so the year and its dash go."""
 
 
-class EditSetupSteps:
+class EditSetupSteps(ConfigSubentryFlow):
     """The Edit setup steps of the virtual switch form (config_flow.py puts it together)."""
 
     @property
@@ -223,17 +227,17 @@ class EditSetupSteps:
     @staticmethod
     def season_summary(settings: dict[str, Any]) -> str:
         """"Dec 1 to Jan 6", or "off"."""
-        starts, ends = settings.get(IN_SERVICE_FROM), settings.get(IN_SERVICE_UNTIL)
-        if not starts and not ends:
-            return SEASON_OFF
 
-        def shown(saved: str) -> str:
-            month, day = month_and_day(saved)
-            return f"{MONTH_NAMES[month - 1]} {day}"
+        def shown(saved: str | None) -> str | None:
+            found = month_and_day(saved)
+            return f"{MONTH_NAMES[found[0] - 1]} {found[1]}" if found else None
 
+        starts, ends = shown(settings.get(IN_SERVICE_FROM)), shown(settings.get(IN_SERVICE_UNTIL))
         if starts and ends:
-            return SEASON_SUMMARY.format(starts=shown(starts), ends=shown(ends))
-        return SEASON_FROM_ONLY.format(starts=shown(starts)) if starts else SEASON_UNTIL_ONLY.format(ends=shown(ends))
+            return SEASON_SUMMARY.format(starts=starts, ends=ends)
+        if starts:
+            return SEASON_FROM_ONLY.format(starts=starts)
+        return SEASON_UNTIL_ONLY.format(ends=ends) if ends else SEASON_OFF
 
     @staticmethod
     def power_summary(settings: dict[str, Any]) -> str:

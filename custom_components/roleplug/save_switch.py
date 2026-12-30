@@ -96,7 +96,7 @@ def problems_with(hass: HomeAssistant, changes: dict[str, Any], saved: ConfigSub
     # What it has already may clash if a group was edited; that mustn't stop another change being saved,
     # least of all removing a plug, which can't make it worse.
     if saved and plugs_added:
-        me = running_switch_of(hass, switch_id)
+        me = running_switch_of(hass, saved.subentry_id)
         problems |= check_shared_plugs(
             plugs_for_sharing(hass, plugs),
             bool(me and me.in_service),

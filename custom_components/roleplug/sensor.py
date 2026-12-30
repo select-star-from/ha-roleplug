@@ -11,6 +11,7 @@ WHAT THIS DOES
     dashboard, where it would count the same energy again.
 """
 
+from datetime import date
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -53,7 +54,7 @@ async def async_setup_entry(
 def sensor_entities_for(virtual_switch: VirtualSwitch) -> list[SensorEntity]:
     """Power and the energy counts, if power monitoring is on."""
     needed = entities_this_switch_needs(virtual_switch.settings)
-    entities = []
+    entities: list[SensorEntity] = []
     if POWER in needed:
         entities.append(PowerSensor(virtual_switch))
     if ENERGY in needed:
@@ -97,8 +98,9 @@ class EnergySensor(VirtualSwitchEntity, RestoreSensor):
         """Carry on from the total saved before the restart."""
         await super().async_added_to_hass()
         last_data = await self.async_get_last_sensor_data()
-        if last_data is not None and last_data.native_value is not None:
-            self.virtual_switch.energy.restore(float(last_data.native_value))
+        last_total = last_data.native_value if last_data else None
+        if last_total is not None and not isinstance(last_total, date):  # a sensor's value can be a date; a total never is
+            self.virtual_switch.energy.restore(float(last_total))
             self.async_write_ha_state()
 
     @property
