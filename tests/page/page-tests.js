@@ -589,10 +589,72 @@ test("pausing a group says who is paused too, and who can't be", async ({ page }
   expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_on", data: { entity_id: "switch.garden_automatic_schedule" } });
 });
 
+const WATERING_SETTINGS = "config/automation/config/watering";
+const { before: WATERING_BEFORE, after: WATERING_AFTER } = MESSAGES["check added: Water the garden"];
+const openCheck = async (page, answering = {}) => {
+  await openPage(page, "/switch/id_of_Pump", { answering });
+  await press(page, "Add schedule check to Water the garden");
+};
+const addCheck = async (page) => {
+  await openCheck(page);
+  await answerNext(page, "roleplug/moved_automations", "changed by RolePlug: Water the garden");
+  await press(page, "Change this automation");
+  await expect(page.getByText("Now checks Pump's Automatic schedule")).toBeVisible();
+};
+
+test("an automation that ignores the Automatic schedule can be made to check it, with Undo", async ({ page }) => {
+  await openCheck(page);
+  const preview = page.getByRole("region", { name: "Add Automatic schedule check to Water the garden" });
+  await expect(preview.getByText("While Automatic schedule is off, Water the garden would do nothing.")).toBeVisible();
+  await changeState(page, "switch.plug_a", "off"); // redrawn, and still open
+  await expect(preview).toBeVisible();
+  expect(await saved(page)).toEqual([]);
+  await answerNext(page, "roleplug/moved_automations", "changed by RolePlug: Water the garden");
+  await press(page, "Change this automation");
+  await expect(preview).toHaveCount(0);
+  await expect(page.getByText("Now checks Pump's Automatic schedule")).toBeVisible();
+  const sent = await messagesSent(page);
+  const remembered = sent.findIndex(({ type }) => type === "roleplug/remember_move");
+  expect(sent[remembered]).toEqual(MESSAGES["check added: Water the garden"]);
+  expect(sent[remembered + 1]).toEqual({ method: "POST", path: WATERING_SETTINGS, settings: WATERING_AFTER });
+  await press(page, "Undo Water the garden");
+  await expect(page.getByRole("region", { name: "Changed by RolePlug" })).toHaveCount(0);
+  expect(await saved(page)).toEqual([WATERING_AFTER, WATERING_BEFORE]);
+});
+
+test("an automation leaves the ignoring list once Home Assistant has reloaded it", async ({ page }) => {
+  await addCheck(page);
+  await answerNextWith(page, "roleplug/switch", "Pump's page", ({ schedule_ignored_by: ignoring }) => ({ schedule_checked_by: ignoring, schedule_ignored_by: [] }));
+  await expect(page.getByText("This one checks whether Automatic schedule is on:")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Add schedule check/ })).toHaveCount(0);
+});
+
+for (const [title, reply, text] of [
+  ["one action among others", { waits: "only_the_action", also: ["Fan"] }, "would no longer switch Pump. The rest of it carries on as now."],
+  ["other steps first", { waits: "from_there" }, "would stop just before it switches Pump. What comes before that carries on as now."],
+  ["a blueprint", { waits: null, why_not: "blueprint" }, "is made from a blueprint"],
+  ["checked meanwhile", { waits: null, why_not: "already_checks" }, "already checks Automatic schedule."],
+  ["changed meanwhile", { waits: null, why_not: "not_found" }, "no longer switches Pump."],
+]) {
+  test(`the schedule check says what would be skipped: ${title}`, async ({ page }) => {
+    await openCheck(page, { "roleplug/add_schedule_check": { ...REPLIES["adding the check: Water the garden"], also: [], ...reply } });
+    await expect(page.getByText(text)).toBeVisible();
+    await expect(page.getByText("It would also skip: Fan.")).toHaveCount(reply.also ? 1 : 0);
+    await expect(page.getByRole("button", { name: "Change this automation" })).toHaveCount(reply.waits ? 1 : 0);
+  });
+}
+
+test("the schedule check for one written by hand says what to add", async ({ page }) => {
+  await openPage(page, "/switch/id_of_Pump");
+  await failNext(page, `GET ${WATERING_SETTINGS}`, { status_code: 404 });
+  await press(page, "Add schedule check to Water the garden");
+  await expect(page.getByText("change it there: add a condition that Pump's Automatic schedule is on.")).toBeVisible();
+});
+
 test("automations that ignore the Automatic schedule are listed, apart from those that check it", async ({ page }) => {
   await openPage(page, PUMP_PAGE);
   await expect(page.getByText("No automations or scripts check whether Automatic schedule is on.")).toBeVisible();
-  const ignored = page.getByText("This one switches Pump even while Automatic schedule is off:");
+  const ignored = page.getByText("This one switches Pump even while Automatic schedule is off:").locator(".."); // with the list
   await expect(ignored.getByRole("link", { name: "Water the garden" })).toBeVisible();
 
   await openPage(page, GARDEN_PAGE); // nothing switches Garden

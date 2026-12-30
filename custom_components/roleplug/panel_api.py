@@ -32,6 +32,11 @@ WHAT THIS DOES
     "roleplug/energy_counted_twice": what the Energy dashboard counts twice, and what to do
         about it (energy_dashboard.py). On its own, so that the pages still work without it.
     "roleplug/set_assignable": whether a plug is offered when choosing plugs (plug_choices.py).
+    "roleplug/move_automation", "roleplug/add_schedule_check": an automation's settings, changed to use a virtual
+        switch instead of its plugs (move_automations.py), or to check its Automatic schedule
+        (schedule_check.py). The page saves them, through Home Assistant's own editor.
+    "roleplug/moved_automations", "roleplug/remember_move", "roleplug/forget_move": what RolePlug changed,
+        for Undo (moved_automations.py).
     Admins only, like the page itself.
 READS
     The saved switches, the entity, device and area registries, the plugs' states, the power
@@ -112,6 +117,7 @@ from .save_switch import (
     save_changes,
     settings_with,
 )
+from .schedule_check import add_check
 from .season_dates import month_and_day
 from .settings_keys import (
     AREA,
@@ -152,6 +158,7 @@ from .switch_usage import (
     SCRIPT,
     automations_and_scripts_using,
     checking_and_ignoring,
+    with_registry_id,
 )
 
 LIST_SWITCHES = f"{DOMAIN}/switches"
@@ -171,6 +178,7 @@ LIST_PLUGS = f"{DOMAIN}/plugs"
 ENERGY_COUNTED_TWICE = f"{DOMAIN}/energy_counted_twice"
 SET_ASSIGNABLE = f"{DOMAIN}/set_assignable"
 MOVE_AUTOMATION = f"{DOMAIN}/move_automation"
+ADD_SCHEDULE_CHECK = f"{DOMAIN}/add_schedule_check"
 MOVED_AUTOMATIONS = f"{DOMAIN}/moved_automations"
 REMEMBER_MOVE = f"{DOMAIN}/remember_move"
 FORGET_MOVE = f"{DOMAIN}/forget_move"
@@ -225,7 +233,7 @@ def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
         list_switches, switch_details, add_choices, assign_choices_now, dates_change, counted_twice_now, plug_power_sensors, suggest_when_running, add_switch, update_switch, delete_switch, texts,
-        list_plugs, set_assignable, move_automation, list_moved, remember_move, forget_move, entity_id_changes, change_the_entity_ids,
+        list_plugs, set_assignable, move_automation, add_schedule_check, list_moved, remember_move, forget_move, entity_id_changes, change_the_entity_ids,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -681,6 +689,34 @@ def move_automation(
     connection.send_result(message["id"], {"config": moved.config, "moves": moves, "still_used_in": moved.still_used_in})
 
 
+@websocket_api.websocket_command(
+    {vol.Required("type"): ADD_SCHEDULE_CHECK, vol.Required("switch_id"): str, vol.Required("config"): dict}
+)
+@websocket_api.require_admin
+@callback
+def add_schedule_check(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    """What would change if this automation or script checked the Automatic schedule. Changes nothing."""
+    [entity_id] = entity_ids_of_switches(hass, [message["switch_id"]]) or [None]
+    schedule = entity_id_of(hass, message["switch_id"], AUTOMATIC_SCHEDULE, ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE])
+    if entity_id is None or schedule is None:
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer has an Automatic schedule.")
+        return
+    added = add_check(message["config"], with_registry_id(hass, entity_id), with_registry_id(hass, schedule))
+    connection.send_result(message["id"], {
+        "config": added.config, "waits": added.waits, "why_not": added.why_not,
+        "also": sorted({name_of_what_it_does(hass, each) for each in added.also}, key=str.casefold),
+    })
+
+
+def name_of_what_it_does(hass: HomeAssistant, thing: str) -> str:
+    """An entity's name. An action, such as notify.phone, stays as it is."""
+    entity_id = entity_registry.async_resolve_entity_id(entity_registry.async_get(hass), thing) or thing
+    state = hass.states.get(entity_id)
+    return state.name if state else entity_id
+
+
 @websocket_api.websocket_command({vol.Required("type"): MOVED_AUTOMATIONS})
 @websocket_api.require_admin
 @callback
@@ -699,6 +735,7 @@ def list_moved(
         vol.Required("switch_name"): str,
         vol.Required("before"): dict,
         vol.Required("after"): dict,
+        vol.Optional("added_check", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -707,7 +744,8 @@ async def remember_move(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
     await moved_automations(hass).remember(
-        message["kind"], message["config_id"], message["name"], message["switch_name"], message["before"], message["after"]
+        message["kind"], message["config_id"], message["name"], message["switch_name"], message["before"], message["after"],
+        message["added_check"],
     )
     connection.send_result(message["id"], {"saved": True})
 

@@ -39,17 +39,15 @@ is promised.
 
 - **Not released yet:** on the Plugs tab, an automation or script that switches a plug directly can be
   changed to use its virtual switch instead, with a preview first and Undo afterwards.
-  A switch's page lists the automations that switch it without checking its Automatic schedule.
+  A switch's page lists the automations that switch it without checking its Automatic schedule, and can
+  add the check, with the same preview and Undo.
   Its dates are under In service, and are called *In service dates* under Setup.
   The list for choosing plugs shows and finds each plug's maker, protocol and whether it measures power, as the
   Plugs tab does. *Show entity IDs* shows the entity IDs in both.
 
 ## Next
 
-### Add the Automatic schedule check to an automation
-A switch's page lists the automations that switch it without checking its Automatic schedule. Beside each,
-offer to add the check, with the same preview and Undo as moving an automation from a plug to its virtual
-switch. Wait until moving has been tried on a real Home Assistant.
+Nothing planned right now.
 
 ## Later
 
@@ -64,8 +62,8 @@ switch. Wait until moving has been tried on a real Home Assistant.
 
 - **A simple schedule builder.** On a switch's page: "On at sunset, off at 23:00", which creates an ordinary Home
   Assistant automation that already checks the switch's Automatic schedule. Schedules differ too much for a simple
-  builder to cover, and Home Assistant's own editor already does it well, so for now that's left to you. Adding the
-  check with one click (see Next) gives most of the benefit, whatever the schedule. Revisit if people ask for it.
+  builder to cover, and Home Assistant's own editor already does it well, so for now that's left to you. *Add schedule
+  check* gives most of the benefit, whatever the schedule. Revisit if people ask for it.
 - **Notice switches with nothing plugged in.** It may not be worth the complexity.
   For plugs that measure power. If the Christmas lights are unplugged but the smart plug stays in
   the wall, as a repeater or because it's hard-wired, automations keep turning it on and off for

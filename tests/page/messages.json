@@ -16,6 +16,11 @@
   "changed by RolePlug: Pump off at night": {"type": "roleplug/moved_automations"},
   "refused: Pump off at night": {"type": "roleplug/forget_move", "kind": "automation", "config_id": "night", "only_last": true},
   "no undo for Pump off at night": {"type": "roleplug/forget_move", "kind": "automation", "config_id": "night"},
+  "adding the check: Water the garden": {"type": "roleplug/add_schedule_check", "switch_id": "id_of_Pump", "config": {"id": "watering", "alias": "Water the garden", "triggers": [{"trigger": "event", "event_type": "test_watering"}], "actions": [{"action": "switch.turn_on", "target": {"entity_id": "switch.pump"}}]}},
+  "check added: Water the garden": {"type": "roleplug/remember_move", "kind": "automation", "config_id": "watering", "name": "Water the garden", "switch_name": "Pump", "before": {"id": "watering", "alias": "Water the garden", "triggers": [{"trigger": "event", "event_type": "test_watering"}], "actions": [{"action": "switch.turn_on", "target": {"entity_id": "switch.pump"}}]}, "after": {"id": "watering", "alias": "Water the garden", "triggers": [{"trigger": "event", "event_type": "test_watering"}], "actions": [{"action": "switch.turn_on", "target": {"entity_id": "switch.pump"}}], "conditions": [{"condition": "state", "entity_id": "switch.pump_automatic_schedule", "state": "on"}]}, "added_check": true},
+  "changed by RolePlug: Water the garden": {"type": "roleplug/moved_automations"},
+  "check not added: Water the garden": {"type": "roleplug/forget_move", "kind": "automation", "config_id": "watering", "only_last": true},
+  "no undo for Water the garden": {"type": "roleplug/forget_move", "kind": "automation", "config_id": "watering"},
   "Pump's page": { "type": "roleplug/switch", "switch_id": "id_of_Pump" },
 
   "adding: choices": { "type": "roleplug/add_choices" },

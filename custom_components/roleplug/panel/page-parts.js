@@ -140,6 +140,17 @@ export function keepFocus(area, redraw) {
   if (again) again.focus({ preventScroll: true });
 }
 
+// Look until it shows, or for a few seconds at most: Home Assistant reloads an automation just after saving it.
+const LOOK_AGAIN_MS = 300;
+const LOOKS = 10;
+
+export async function lookUntil(shows) {
+  for (let look = 0; look < LOOKS; look += 1) {
+    if (await shows()) return;
+    await new Promise((resolve) => { setTimeout(resolve, LOOK_AGAIN_MS); });
+  }
+}
+
 // A list in a card: up to ten rows show, and with more it scrolls inside the card. Half of the next row
 // shows too, and the edges with more past them fade, so it's clear even where scrollbars are hidden. Rows differ in height (a
 // name can wrap, a plug can be shared), so the height is measured, and again when the width changes.
@@ -502,6 +513,10 @@ export const STYLE = `
   .line .what b { display: flex; align-items: center; font-weight: var(--ha-font-weight-medium); }
   .line .what small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
   .schedule-users ul.checked-by { list-style: none; margin: 0; padding: 0; }
+  .schedule-users .move-preview { margin: var(--ha-space-1) 0 var(--ha-space-2); }
+  .schedule-users .direct-use { font-size: var(--ha-font-size-s); }
+  .schedule-users .direct-use button { margin-left: auto; }
+  .schedule-users > :empty { display: none; }
   .schedule-users { display: grid; gap: var(--ha-space-2); padding-bottom: var(--ha-space-3); overflow-wrap: anywhere; }
   .schedule-users small { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
   .line .what small a, .schedule-users a, .use a, .explain a { color: var(--primary-color); text-decoration: none; }

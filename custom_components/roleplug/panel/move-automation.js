@@ -4,29 +4,25 @@
  * WHAT THIS DOES
  *     MoveAutomation: opened under an automation on the Plugs tab. Lists each action that would
  *     change, before and after, any other plugs that would then switch along, and what RolePlug
- *     leaves as it is. Saves it when asked. If someone changed the automation meanwhile, it shows
- *     the new version first.
- *     An automation written by hand in YAML can't be changed here, and it says so.
- *     MovedAutomations: the card above the plugs with everything RolePlug changed, each with Undo.
+ *     leaves as it is. Saving is in change-automation.js.
+ *     MovedAutomations: everything RolePlug changed, each with Undo: a card above the plugs, and on a
+ *     switch's page those that now check its Automatic schedule.
  *     Asks first if undoing would lose a later change. Keep takes it off the list.
- *     The way it was is stored before saving, so losing the connection can't lose the undo.
  * READS
  *     Home Assistant's own editor: the automation as saved ("config/automation/config/<id>").
  *     "roleplug/move_automation": what would change (move_automations.py).
  *     "roleplug/moved_automations": what RolePlug changed before (moved_automations.py).
  * WRITES
  *     The automation or script, through Home Assistant's own editor, which checks it and reloads it.
- *     "roleplug/remember_move", "roleplug/forget_move": the list of what can be undone.
+ *     "roleplug/forget_move": the list of what can be undone.
  */
 
-import { goTo, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { ChangeAutomation, FORGET_MOVE, NOT_FOUND, button, same, settingsPath, why } from "./change-automation.js";
+import { listNames, make, problemBox, whatFailed } from "./page-parts.js";
 
 const MOVE_AUTOMATION = "roleplug/move_automation";
 const MOVED_AUTOMATIONS = "roleplug/moved_automations";
-const REMEMBER_MOVE = "roleplug/remember_move";
-const FORGET_MOVE = "roleplug/forget_move";
-const EDITOR = "/edit/";
-const NOT_FOUND = 404;
+export const IN_A_CARD = "move-preview";
 const VERBS = { turn_on: "Turn on", turn_off: "Turn off", toggle: "Toggle" };
 const STAYS = {
   trigger: "is also used in a trigger",
@@ -46,45 +42,33 @@ function settingsInWords({ brightness_pct: percent, brightness, transition: seco
   return words.join(",");
 }
 
-const settingsPath = (kind, id) => `config/${kind}/config/${id}`;
-const why = (error) => error.body || error;
-const button = (text, click, className = "plain") => make("button", { className, text, attributes: { type: "button" }, on: { click } });
 
-// The same settings, whatever order they're in.
-function same(one, other) {
-  if (Array.isArray(one)) return Array.isArray(other) && one.length === other.length && one.every((each, i) => same(each, other[i]));
-  if (one === null || other === null || typeof one !== "object" || typeof other !== "object") return one === other;
-  const keys = Object.keys(one);
-  return !Array.isArray(other) && keys.length === Object.keys(other).length && keys.every((key) => key in other && same(one[key], other[key]));
-}
-
-export class MoveAutomation {
-  /* item: from the plug's used_by. owner: the virtual switch, {id, name}. onClose: called by Close. onSaved: called once it's changed. */
-  constructor(hass, { item, plug, owner, onClose, onSaved }) {
-    Object.assign(this, { hass, item, plug, owner, onClose, onSaved });
-    this.configId = item.edit_path.split(EDITOR)[1];
-    this.path = settingsPath(item.kind, this.configId);
-    this.element = make("div", { className: "move-preview", attributes: { role: "region", "aria-label": `Use ${owner.name} in ${item.name}` } },
-      [make("p", { className: "secondary", text: "Loading…" })]);
-    this.load();
+export class MoveAutomation extends ChangeAutomation {
+  /* Also needs plug: the one it switches now. */
+  get label() {
+    return `Use ${this.owner.name} in ${this.item.name}`;
   }
 
-  async load(note = "") {
-    try {
-      this.before = await this.hass.callApi("GET", this.path);
-      this.found = await this.hass.callWS({ type: MOVE_AUTOMATION, switch_id: this.owner.id, config: this.before });
-      this.show(note);
-    } catch (error) {
-      this.fill(error.status_code === NOT_FOUND
-        ? [make("p", { text: `${this.item.name} is written by hand in YAML, so change it there: use ${this.owner.name} instead of ${this.plug.name}.` })]
-        : [problemBox(whatFailed(`Couldn't read ${this.item.name}`, why(error)))]);
-    }
+  get title() {
+    return `Use ${this.owner.name} instead of ${this.plug.name}`;
   }
 
-  show(problem = "") {
+  get byHand() {
+    return `use ${this.owner.name} instead of ${this.plug.name}.`;
+  }
+
+  get canChange() {
+    return this.found.moves.length > 0;
+  }
+
+  whatWouldChange(config) {
+    return this.hass.callWS({ type: MOVE_AUTOMATION, switch_id: this.owner.id, config });
+  }
+
+  preview() {
     const { moves, still_used_in: stays } = this.found;
     const also = [...new Set(moves.flatMap((move) => move.also))];
-    this.fill([
+    return [
       moves.length
         ? make("ul", { className: "moves" }, moves.map((move) => make("li", {}, [
             make("span", { text: `${VERBS[move.verb]} ${listNames(move.plugs)}${settingsInWords(move.settings)}` }),
@@ -97,55 +81,23 @@ export class MoveAutomation {
         make("p", { text: "RolePlug leaves these as they are, so check them yourself:" }),
         make("ul", {}, stays.map((place) => make("li", { text: `${this.plug.name} ${STAYS[place]}.` }))),
       ]) : null,
-      problem ? problemBox(problem) : null,
-    ], moves.length ? button(`Change this ${this.item.kind}`, () => this.save(), "main") : null);
-  }
-
-  fill(parts, saveButton = null) {
-    this.element.replaceChildren(
-      make("h3", { text: `Use ${this.owner.name} instead of ${this.plug.name}` }),
-      ...parts.filter(Boolean),
-      make("div", { className: "buttons tight" }, [
-        button("Close", this.onClose),
-        button(`Open the ${this.item.kind}`, () => goTo(this.item.edit_path)),
-        saveButton ? make("span", { className: "space" }) : null,
-        saveButton,
-      ])
-    );
-  }
-
-  async save() {
-    if (this.saving) return; // pressed twice
-    this.saving = true;
-    try {
-      const now = await this.hass.callApi("GET", this.path);
-      if (!same(now, this.before)) return await this.load(`${this.item.name} was changed meanwhile. This is what would change now.`);
-      await this.hass.callWS({ type: REMEMBER_MOVE, kind: this.item.kind, config_id: this.configId, name: this.item.name,
-        switch_name: this.owner.name, before: this.before, after: this.found.config });
-      await this.write();
-      this.onSaved();
-    } catch (error) {
-      this.show(whatFailed(`Couldn't change ${this.item.name}`, why(error)));
-    } finally {
-      this.saving = false;
-    }
-  }
-
-  async write() {
-    try {
-      await this.hass.callApi("POST", this.path, this.found.config);
-    } catch (error) {
-      // Refused, so there's nothing to undo. Without an answer it may have been saved: then keep the undo.
-      if (error.status_code) await this.hass.callWS({ type: FORGET_MOVE, kind: this.item.kind, config_id: this.configId, only_last: true });
-      throw error;
-    }
+    ];
   }
 }
 
+// "Now uses Pump, and checks Pump's Automatic schedule"
+function whatItDoesNow({ switches, schedules }) {
+  return `Now ${[
+    switches.length ? `uses ${listNames(switches)}` : null,
+    schedules.length ? `checks ${listNames(schedules.map((name) => `${name}'s Automatic schedule`))}` : null,
+  ].filter(Boolean).join(", and ")}`;
+}
+
 export class MovedAutomations {
-  /* onChange: called when an automation was put back, with its record. */
-  constructor(hass, { onChange }) {
-    Object.assign(this, { hass, onChange });
+  /* onChange: called when an automation was put back, with its record. only: which records to show.
+   * className: "card moved", or IN_A_CARD. */
+  constructor(hass, { onChange, only = () => true, className = "card moved" }) {
+    Object.assign(this, { hass, onChange, only, className });
     this.moved = [];
     this.element = make("div");
     this.load();
@@ -153,7 +105,7 @@ export class MovedAutomations {
 
   async load() {
     try {
-      this.moved = (await this.hass.callWS({ type: MOVED_AUTOMATIONS })).moved;
+      this.moved = (await this.hass.callWS({ type: MOVED_AUTOMATIONS })).moved.filter(this.only);
       this.problem = "";
     } catch (error) {
       this.problem = whatFailed("Couldn't load what RolePlug changed", error);
@@ -164,8 +116,8 @@ export class MovedAutomations {
   draw() {
     this.element.replaceChildren();
     if (!this.moved.length && !this.problem) return;
-    this.element.append(make("div", { className: "card moved", attributes: { role: "region", "aria-label": "Changed by RolePlug" } }, [
-      make("h2", { text: "Changed by RolePlug" }),
+    this.element.append(make("div", { className: this.className, attributes: { role: "region", "aria-label": "Changed by RolePlug" } }, [
+      make(this.className === IN_A_CARD ? "h3" : "h2", { text: "Changed by RolePlug" }),
       this.problem ? problemBox(this.problem) : null,
       ...this.moved.map((each) => this.drawOne(each)),
     ]));
@@ -189,7 +141,7 @@ export class MovedAutomations {
     return make("div", { className: "moved-one" }, [
       make("span", { className: "two-lines" }, [
         make("span", { text: each.name }),
-        make("span", { className: "secondary", text: `Now uses ${listNames(each.switches)}` }),
+        make("span", { className: "secondary", text: whatItDoesNow(each) }),
       ]),
       make("span", {}, [named("Keep", () => this.forget(each)), named("Undo", () => this.undo(each))]),
     ]);

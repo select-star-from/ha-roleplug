@@ -6,7 +6,8 @@
  *     Note        only when there are no plugs (offline plugs show in Assigned plugs)
  *     Controls    the switch itself; its brightness, if a plug behind it can dim; In service, and its dates if it has
  *                 any; Automatic schedule (if it has one),
- *                 with which automations check it, and which switch this one without checking. The (i) button opens the full explanation,
+ *                 with which automations check it, and which switch this one without checking: those can be made to
+ *                 check it here (add-schedule-check.js), with Undo. The (i) button opens the full explanation,
  *                 the same words as everywhere else (texts.js).
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
  *     Every plug  only with virtual switches assigned: each real plug at any depth, once, and
@@ -31,12 +32,14 @@
  *     Other changes go through add-switch.js.
  */
 
+import { AddScheduleCheck } from "./add-schedule-check.js";
 import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
 import {
-  NODE_RED_NOTE, byName, canDim, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, make, makeIcon,
+  NODE_RED_NOTE, byName, canDim, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon,
   problemBox, scrollingList, whatFailed,
 } from "./page-parts.js";
+import { IN_A_CARD, MovedAutomations } from "./move-automation.js";
 import { iconOf, showDatesEveryYear, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
@@ -102,6 +105,8 @@ export class SwitchPage {
     this.watched = [];
     this.holdingBrightness = false; // the slider is being dragged: redrawing would let go of it
     this.brightnessAsked = null; // in percent, until Home Assistant has carried it out
+    this.addingCheck = null; // { item, preview }: the automation being made to check the schedule
+    this.madeToCheck = null; // MovedAutomations, once it has an Automatic schedule
     this.countedTwice = []; // in the Energy dashboard, this switch and another
     this.element = make("div", {}, [make("p", { className: "hint", text: "Loading…" })]);
     this.load();
@@ -135,7 +140,7 @@ export class SwitchPage {
     if (this.details.switches_inside.some((inside, index) => this.state(inside.in_service_entity_id) !== this.inServiceInside[index])) this.lookInsideAgain();
   }
 
-  // A switch somewhere inside went in or out of service, so other plugs are switched now.
+  // A switch somewhere inside went in or out of service, so other plugs are switched now. Or an automation was changed.
   async lookInsideAgain() {
     this.rememberInServiceInside();
     try {
@@ -370,7 +375,7 @@ export class SwitchPage {
       const scheduleOn = this.state(schedule) === STATE_ON;
       lines.push(this.line("Automatic schedule", null,
         this.slider(scheduleOn, "Automatic schedule", () => this.askAboutSchedule(!scheduleOn)),
-        { help: SCHEDULE_HELP, extra: this.partlyScheduled(), below: make("div", { className: "schedule-users" }, [this.checkedBy(), this.ignoredBy(), this.details.node_red ? make("small", { text: NODE_RED_NOTE }) : null]) }));
+        { help: SCHEDULE_HELP, extra: this.partlyScheduled(), below: make("div", { className: "schedule-users" }, [this.checkedBy(), this.changedToCheck(), this.ignoredBy(), this.details.node_red ? make("small", { text: NODE_RED_NOTE }) : null]) }));
       if (this.isAsking(ABOUT_SCHEDULE, scheduleOn)) lines.push(this.scheduleQuestion());
     }
     return this.section("Controls", lines);
@@ -516,9 +521,53 @@ export class SwitchPage {
   ignoredBy() {
     const { name, schedule_ignored_by: ignoring } = this.details;
     if (!ignoring.length) return null;
-    return this.usersUnder(ignoring.length === ONE_NAME
-      ? `This one switches ${name} even while Automatic schedule is off:`
-      : `These switch ${name} even while Automatic schedule is off:`, ignoring);
+    return make("div", {}, [
+      make("small", { text: ignoring.length === ONE_NAME
+        ? `This one switches ${name} even while Automatic schedule is off:`
+        : `These switch ${name} even while Automatic schedule is off:` }),
+      ...ignoring.flatMap((item) => [
+        make("div", { className: "direct-use" }, [make("span", {}, [this.link(item)]), item.edit_path ? this.addCheckButton(item) : null]),
+        this.addingCheck?.item.entity_id === item.entity_id ? this.addingCheck.preview.element : null,
+      ]),
+    ]);
+  }
+
+  addCheckButton(item) {
+    const isOpen = this.addingCheck?.item.entity_id === item.entity_id;
+    const close = () => { this.addingCheck = null; this.draw(); };
+    return make("button", {
+      className: "plain", text: "Add schedule check",
+      attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": `Add schedule check to ${item.name}` },
+      on: { click: () => {
+        if (isOpen) return close();
+        const owner = { id: this.switchId, name: this.details.name };
+        this.addingCheck = { item, preview: new AddScheduleCheck(this.hass, { item, owner, onClose: close, onSaved: () => this.checkWasAdded(item) }) };
+        this.draw();
+      } },
+    });
+  }
+
+  // What RolePlug made check this schedule, with Undo.
+  changedToCheck() {
+    this.madeToCheck ||= new MovedAutomations(this.hass, {
+      className: IN_A_CARD,
+      only: (each) => each.schedules.includes(this.details.name),
+      onChange: (each) => this.lookAgainUntil(() => this.details.schedule_ignored_by.some((item) => item.name === each.name)),
+    });
+    return this.madeToCheck.element;
+  }
+
+  async checkWasAdded(item) {
+    this.addingCheck = null;
+    await this.madeToCheck.load();
+    await this.lookAgainUntil(() => !this.details.schedule_ignored_by.some((each) => each.entity_id === item.entity_id));
+  }
+
+  lookAgainUntil(shows) {
+    return lookUntil(async () => {
+      await this.lookInsideAgain();
+      return shows();
+    });
   }
 
   usersUnder(heading, users) {
