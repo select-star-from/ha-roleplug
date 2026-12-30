@@ -9,7 +9,7 @@
  *         the virtual switches it's assigned to, one per line, those out of service last;
  *         whether automations or scripts switch it directly (a column shown only when any do);
  *         whether it's assignable.
- *         Switched directly   an automation or script that names the plug itself
+ *         Switched directly   an automation or script that switches the plug itself
  *                             goes around its virtual switch: In service doesn't
  *                             stop it. Flagged ⚠; the row opens to list them, and shows what
  *                             changes if one uses the virtual switch instead, saves that, and
@@ -114,11 +114,11 @@ export class PlugList {
     }
   }
 
-  async wasMoved(plug, item, stillUsed) {
+  async wasMoved(plug, item) {
     this.moving = null;
     await this.moved.load();
-    const uses = () => this.plugs.find((each) => each.entity_id === plug.entity_id)?.used_by.some((each) => each.entity_id === item.entity_id);
-    await this.loadUntil(() => stillUsed || !uses());
+    const switches = () => this.plugs.find((each) => each.entity_id === plug.entity_id)?.used_by.some((each) => each.entity_id === item.entity_id);
+    await this.loadUntil(() => !switches());
   }
 
   // ── Drawing ────────────────────────────────────────────────────────────
@@ -280,7 +280,7 @@ export class PlugList {
       attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": `Use ${owner.name} instead of ${plug.name} in ${item.name}` },
       on: { click: () => {
         if (isOpen) return close();
-        this.moving = { key, preview: new MoveAutomation(this.hass, { item, plug, owner, onClose: close, onSaved: (stillUsed) => this.wasMoved(plug, item, stillUsed) }) };
+        this.moving = { key, preview: new MoveAutomation(this.hass, { item, plug, owner, onClose: close, onSaved: () => this.wasMoved(plug, item) }) };
         this.draw();
       } },
     });

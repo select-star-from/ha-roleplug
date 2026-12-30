@@ -22,7 +22,7 @@ from .other_virtual_switches import entity_id_of, name_of, saved_switches
 from .plug_choices import every_plug, name_of_plug, unassignable_plugs
 from .plug_details import describe_plug
 from .settings_keys import ICON, PLUGS, SHOW_AS, SHOW_AS_SWITCH
-from .switch_usage import automations_and_scripts_using
+from .switch_usage import automations_and_scripts_switching
 
 
 def describe_every_plug(hass: HomeAssistant) -> list[dict[str, Any]]:
@@ -36,7 +36,7 @@ def describe_every_plug(hass: HomeAssistant) -> list[dict[str, Any]]:
             "name": name_of_plug(hass, plug),
             "assignable": plug not in unassignable,
             "switches": owners.get(plug, []),
-            "used_by": automations_and_scripts_using(hass, plug),
+            "used_by": automations_and_scripts_switching(hass, plug),
             **describe_plug(hass, plug),
         }
         for plug in plugs

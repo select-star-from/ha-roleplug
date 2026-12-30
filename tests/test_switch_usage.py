@@ -19,7 +19,10 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.roleplug.node_red import looks_like_node_red, node_red_is_set_up
 from custom_components.roleplug.settings_keys import SCHEDULE_SWITCH
-from custom_components.roleplug.switch_usage import automations_and_scripts_using
+from custom_components.roleplug.switch_usage import (
+    automations_and_scripts_switching,
+    automations_and_scripts_using,
+)
 
 from .fake_plugs import PLUG_A, add_fake_plugs
 from .plug_devices import register_plug_with_sensors
@@ -131,4 +134,37 @@ async def test_a_plug_picked_as_a_device_counts_too(hass: HomeAssistant):
     automations = [by_device("Picks the plug", plug), by_device("Picks its sensor", power_sensor)]
     assert await async_setup_component(hass, "automation", {"automation": automations})
     await hass.async_block_till_done()
-    assert [each["name"] for each in automations_and_scripts_using(hass, plug)] == ["Picks the plug"]
+    assert [each["name"] for each in automations_and_scripts_switching(hass, plug)] == ["Picks the plug"]
+
+
+async def test_a_blueprint_counts_by_what_it_does_with_the_plug(hass: HomeAssistant, tmp_path):
+    await add_fake_plugs(hass, PLUG_A)
+    blueprints = tmp_path / "blueprints" / "automation"
+    blueprints.mkdir(parents=True)
+    (blueprints / "follow.yaml").write_text(
+        """
+blueprint:
+  name: Follow
+  domain: automation
+  input:
+    watched: {}
+    switched: {}
+triggers:
+  - trigger: state
+    entity_id: !input watched
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: !input switched
+"""
+    )
+    hass.config.config_dir = str(tmp_path)
+
+    def follow(name: str, watched: str, switched: str) -> dict:
+        return {"id": name, "alias": name, "use_blueprint": {"path": "follow.yaml", "input": {"watched": watched, "switched": switched}}}
+
+    automations = [follow("Watches it", PLUG_A, "switch.fan"), follow("Switches it", "switch.fan", PLUG_A)]
+    assert await async_setup_component(hass, "automation", {"automation": automations})
+    await hass.async_block_till_done()
+    assert len(automations_and_scripts_using(hass, PLUG_A)) == 2
+    assert [each["name"] for each in automations_and_scripts_switching(hass, PLUG_A)] == ["Switches it"]

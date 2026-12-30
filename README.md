@@ -232,6 +232,8 @@ flag and choose **Use Porch Lights instead** to see what would change, then **Ch
 
 - **Only on, off and toggle change.** Triggers, conditions, templates, blueprints and actions with settings,
   such as a brightness, stay as they are. RolePlug lists them so you can check them.
+- **Only automations that switch the plug are flagged.** One that just reads it, such as "when Plug 7 turns on",
+  isn't, but still needs changing by hand when you swap the plug.
 - **Undo** puts the automation back as it was. It's at the top of the Plugs tab until you choose **Keep**. If
   you've edited the automation since, it asks first, as undoing would lose your edit.
 - **Automations written by hand in YAML** and Node-RED flows can't be changed from here.

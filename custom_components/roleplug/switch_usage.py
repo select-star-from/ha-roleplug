@@ -6,6 +6,7 @@ WHAT THIS DOES
     editor. Used twice: for the switch itself ("used by"), and for its Automatic
     schedule toggle ("checked by"). Home Assistant's own "Related" lists come from
     the same place.
+    For the Plugs tab: only those that switch the plug, not those that just read it.
 READS
     Home Assistant's automations and scripts, and their states (for names and ids).
 WRITES
@@ -17,6 +18,9 @@ Node-RED flows aren't here: they live inside Node-RED. See node_red.py.
 from homeassistant.components.automation import automations_with_entity
 from homeassistant.components.script import scripts_with_entity
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry
+
+from .move_automations import switches_a_plug
 
 AUTOMATION = "automation"
 SCRIPT = "script"
@@ -36,6 +40,20 @@ def automations_and_scripts_using(hass: HomeAssistant, entity_id: str) -> list[d
         return str(item["name"]).casefold()
 
     return sorted(automations, key=by_name) + sorted(scripts, key=by_name)
+
+
+def automations_and_scripts_switching(hass: HomeAssistant, plug: str) -> list[dict[str, str | None]]:
+    """Without those that only have it in a trigger or a condition."""
+    registered = entity_registry.async_get(hass).async_get(plug)
+    plugs = {plug: registered.id if registered else None}
+
+    def switches_it(user: dict[str, str | None]) -> bool:
+        component = hass.data.get(user["kind"])
+        entity = component.get_entity(user["entity_id"]) if component else None
+        settings = getattr(entity, "raw_config", None)
+        return not settings or switches_a_plug(settings, plugs)  # can't tell: better to say so
+
+    return [user for user in automations_and_scripts_using(hass, plug) if switches_it(user)]
 
 
 def describe(hass: HomeAssistant, entity_id: str, kind: str) -> dict[str, str | None]:

@@ -48,8 +48,7 @@ function same(one, other) {
 }
 
 export class MoveAutomation {
-  /* item: from the plug's used_by. owner: the virtual switch, {id, name}. onClose: called by Close.
-   * onSaved: called with whether the plug is still used in it. */
+  /* item: from the plug's used_by. owner: the virtual switch, {id, name}. onClose: called by Close. onSaved: called once it's changed. */
   constructor(hass, { item, plug, owner, onClose, onSaved }) {
     Object.assign(this, { hass, item, plug, owner, onClose, onSaved });
     this.configId = item.edit_path.split(EDITOR)[1];
@@ -113,7 +112,7 @@ export class MoveAutomation {
       await this.hass.callWS({ type: REMEMBER_MOVE, kind: this.item.kind, config_id: this.configId, name: this.item.name,
         switch_name: this.owner.name, before: this.before, after: this.found.config });
       await this.write();
-      this.onSaved(this.found.still_used_in.length > 0);
+      this.onSaved();
     } catch (error) {
       this.show(whatFailed(`Couldn't change ${this.item.name}`, why(error)));
     } finally {

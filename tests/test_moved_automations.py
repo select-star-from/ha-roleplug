@@ -14,7 +14,7 @@ from custom_components.roleplug.panel_api import (
     MOVED_AUTOMATIONS,
     REMEMBER_MOVE,
 )
-from custom_components.roleplug.switch_usage import automations_and_scripts_using
+from custom_components.roleplug.switch_usage import automations_and_scripts_switching
 
 from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
 from .roleplug_setup import create_switch, roleplug_entry
@@ -29,8 +29,9 @@ IN_THE_FILES = {
   alias: Dusk
   description: ''
   triggers:
-  - trigger: event
-    event_type: test_dusk
+  - trigger: state
+    entity_id: {PLUG_A}
+    to: 'on'
   conditions: []
   actions:
   - action: switch.turn_on
@@ -94,14 +95,14 @@ async def test_change_it_and_put_it_back(hass: HomeAssistant, hass_ws_client, ed
     found = await answer_to(hass, hass_ws_client, MOVE_AUTOMATION, switch_id=editor.porch, config=before)
     await answer_to(hass, hass_ws_client, REMEMBER_MOVE, kind=kind, config_id=config_id, name="It", switch_name="Porch", before=before, after=found["config"])
     await editor(kind, config_id, found["config"])
-    assert kind not in [each["kind"] for each in automations_and_scripts_using(hass, PLUG_A)]
-    assert kind in [each["kind"] for each in automations_and_scripts_using(hass, PORCH)]
+    assert kind not in [each["kind"] for each in automations_and_scripts_switching(hass, PLUG_A)]
+    assert kind in [each["kind"] for each in automations_and_scripts_switching(hass, PORCH)]
 
     [record] = (await answer_to(hass, hass_ws_client, MOVED_AUTOMATIONS))["moved"]
     assert await editor(kind, config_id) == record["after"], "or Undo would think someone changed it"
     await editor(kind, config_id, record["before"])
     assert await editor(kind, config_id) == before
-    assert kind in [each["kind"] for each in automations_and_scripts_using(hass, PLUG_A)]
+    assert kind in [each["kind"] for each in automations_and_scripts_switching(hass, PLUG_A)]
     await answer_to(hass, hass_ws_client, FORGET_MOVE, kind=kind, config_id=config_id)
     assert (await answer_to(hass, hass_ws_client, MOVED_AUTOMATIONS))["moved"] == []
 

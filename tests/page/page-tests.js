@@ -122,6 +122,16 @@ test("changing an automation stores how it was first, and Undo puts it back", as
   expect(await saved(page)).toEqual([NIGHT_AFTER, NIGHT_BEFORE]);
 });
 
+test("a changed automation is no longer flagged, as soon as Home Assistant has reloaded it", async ({ page }) => {
+  await useItInstead(page);
+  await answerNext(page, "roleplug/moved_automations", CHANGED);
+  await press(page, "Change this automation");
+  await expect(page.getByText("Now uses Pump")).toBeVisible();
+  // Until now the recorded answer still had it, as just before the reload. This is the next one.
+  await answerNextWith(page, "roleplug/plugs", "plugs tab", ({ plugs }) => ({ plugs: plugs.map((plug) => ({ ...plug, used_by: [] })) }));
+  await expect(page.getByRole("button", { name: /switch Plug A directly/ })).toHaveCount(0);
+});
+
 test("Keep takes the change off the list and leaves the automation alone", async ({ page }) => {
   await changeIt(page);
   await press(page, "Keep Pump off at night");

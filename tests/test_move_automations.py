@@ -4,7 +4,11 @@ from copy import deepcopy
 
 import pytest
 
-from custom_components.roleplug.move_automations import Move, point_at_switch
+from custom_components.roleplug.move_automations import (
+    Move,
+    point_at_switch,
+    switches_a_plug,
+)
 
 PLUG_A, PLUG_B, LAMP = "switch.plug_a", "switch.plug_b", "light.lamp"
 KNOWN_AS = "0123abcd"
@@ -100,3 +104,43 @@ def test_another_action_that_would_reach_the_whole_area_stays():
 def test_similar_names_and_descriptions_do_not_count():
     config = {"alias": "switch.plug_a at dusk", "triggers": [{"entity_id": "switch.plug_a_led"}, {"entity_id": "sensor.plug_a"}]}
     assert point_at_switch(config, PLUGS, PORCH).still_used_in == []
+
+
+READS_IT = {"triggers": [{"trigger": "state", "entity_id": PLUG_A}], "conditions": [{"condition": "state", "entity_id": PLUG_A, "state": "on"}]}
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        turn("turn_on", PORCH),
+        {"action": "notify.phone", "data": {"message": "{{ states('switch.plug_a') }}"}},
+        {"action": "homeassistant.update_entity", "target": {"entity_id": PLUG_A}},
+        {"wait_for_trigger": [{"trigger": "state", "entity_id": PLUG_A}]},
+        {"if": [{"condition": "state", "entity_id": PLUG_A, "state": "on"}], "then": [turn("turn_on", "switch.fan")]},
+    ],
+)
+def test_only_reading_the_plug_is_not_switching_it(action):
+    assert not switches_a_plug({**READS_IT, "actions": [action]}, PLUGS)
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        turn("turn_on", PLUG_A),
+        {"service": "switch.turn_on", "data": {"entity_id": [PLUG_A]}},
+        {"service": "switch.turn_on", "data_template": {"entity_id": "{{ 'switch.plug_a' }}"}},
+        {**turn("turn_on", PLUG_A, "light"), "data": {"brightness_pct": 40}},
+        turn("set_percentage", PLUG_A, "fan"),
+        {"action": "switch.turn_{{ 'on' }}", "target": {"entity_id": PLUG_A}},
+        {"device_id": "d1", "domain": "switch", "type": "turn_off", "entity_id": KNOWN_AS},
+        {"choose": [{"conditions": [], "sequence": [{"repeat": {"count": 2, "sequence": [turn("toggle", PLUG_A)]}}]}]},
+    ],
+)
+def test_every_way_to_switch_the_plug_counts(action):
+    assert switches_a_plug({"actions": [action]}, PLUGS)
+
+
+def test_once_moved_it_no_longer_switches_the_plug():
+    config = {**READS_IT, "actions": [turn("turn_on", PLUG_A)]}
+    assert switches_a_plug(config, PLUGS)
+    assert not switches_a_plug(point_at_switch(config, PLUGS, PORCH).config, PLUGS)

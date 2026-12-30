@@ -7,6 +7,7 @@ WHAT THIS DOES
     Only plain on, off and toggle. Triggers and conditions stay as they are: an automation that
     starts when someone presses the plug's button should keep doing that. So do templates, actions
     with settings such as a brightness, and blueprints. What stays is listed, to check by hand.
+    Also says whether an automation switches a plug at all, or only reads it.
 READS
     The automation or script passed in. It isn't changed.
 WRITES
@@ -14,9 +15,12 @@ WRITES
 """
 
 import re
+from collections.abc import Iterable, Iterator
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any
+
+from .settings_keys import SWITCHABLE_PLUG_DOMAINS
 
 VERBS = ("turn_on", "turn_off", "toggle")
 ANY_DOMAIN = "homeassistant"
@@ -26,7 +30,8 @@ ACTION_KEYS = ("action", "service")
 """New and old name for the same thing. Home Assistant accepts both."""
 STEPS_IN = ("actions", "action", "sequence", "then", "else", "default", "parallel", "choose", "repeat")
 """Where steps are found inside an automation, a script or another step."""
-TARGET, DATA, ENTITY_ID = "target", "data", "entity_id"
+TARGET, DATA, DATA_TEMPLATE, ENTITY_ID = "target", "data", "data_template", "entity_id"
+TEMPLATE = "{"
 DEVICE_ID, DOMAIN, TYPE = "device_id", "domain", "type"
 DEVICE_STEP = {DEVICE_ID, DOMAIN, ENTITY_ID, TYPE}
 KEPT_FROM_A_DEVICE_STEP = ("alias", "enabled", "continue_on_error")
@@ -61,10 +66,46 @@ class Moved:
 def point_at_switch(config: dict[str, Any], plugs: dict[str, str | None], switch: str) -> Moved:
     """plugs: {entity id: its id in the entity registry}, which actions picked by device use instead."""
     moved = Moved(deepcopy(config))
-    names = {**{plug: plug for plug in plugs}, **{known_as: plug for plug, known_as in plugs.items() if known_as}}
+    names = every_name(plugs)
     change_steps(moved.config, names, switch, moved.moves)
     moved.still_used_in = places_naming(moved.config, set(names))
     return moved
+
+
+def every_name(plugs: dict[str, str | None]) -> dict[str, str]:
+    """{entity id or registry id: entity id}"""
+    return {**{plug: plug for plug in plugs}, **{known_as: plug for plug, known_as in plugs.items() if known_as}}
+
+
+# ── Switching a plug, or only reading it ──────────────────────────────────
+def switches_a_plug(config: dict[str, Any], plugs: dict[str, str | None]) -> bool:
+    """Whether an action does something to one of the plugs. Not when it's only in a trigger, a condition or
+    a message. When in doubt, such as with a template, it counts."""
+    named = pattern_of(every_name(plugs))
+    return any(named.search(str(entities)) for step in every_step(config) for entities in entities_acted_on(step))
+
+
+def every_step(holder: Any) -> Iterator[dict[str, Any]]:
+    if isinstance(holder, list):
+        for each in holder:
+            yield from every_step(each)
+    elif isinstance(holder, dict):
+        yield holder
+        for key, inside in holder.items():
+            if key in STEPS_IN:
+                yield from every_step(inside)
+
+
+def entities_acted_on(step: dict[str, Any]) -> list[Any]:
+    """What the step names as its target, if it's an action that can switch a plug."""
+    action = next((step[key] for key in ACTION_KEYS if isinstance(step.get(key), str)), None)
+    if action is None:
+        return [step[ENTITY_ID]] if set(step) >= DEVICE_STEP and step[TYPE] in VERBS else []
+    domain, _, verb = action.partition(".")
+    if domain not in SWITCHABLE_PLUG_DOMAINS and verb not in VERBS and TEMPLATE not in action:
+        return []  # e.g. notify, or homeassistant.update_entity
+    parts = [step, *(step.get(key) for key in (TARGET, DATA, DATA_TEMPLATE))]
+    return [part[ENTITY_ID] if isinstance(part, dict) else part for part in parts if isinstance(part, str) or (isinstance(part, dict) and ENTITY_ID in part)]
 
 
 # ── Changing the actions ──────────────────────────────────────────────────
@@ -127,7 +168,7 @@ def holder_of_entities(step: dict[str, Any]) -> dict[str, Any] | None:
 def passes_on_settings(step: dict[str, Any]) -> bool:
     """E.g. a brightness: a virtual switch only knows on and off."""
     data = step.get(DATA)
-    return bool(step.get("data_template")) or (bool(data) and (not isinstance(data, dict) or set(data) != {ENTITY_ID}))
+    return bool(step.get(DATA_TEMPLATE)) or (bool(data) and (not isinstance(data, dict) or set(data) != {ENTITY_ID}))
 
 
 def as_list(entities: Any) -> list[str]:
@@ -151,7 +192,7 @@ def domain_for(action: str, entities: list[str]) -> str:
 
 # ── What stays ────────────────────────────────────────────────────────────
 def places_naming(config: dict[str, Any], names: set[str]) -> list[str]:
-    named = re.compile(rf"(?<!\w)(?:{'|'.join(map(re.escape, sorted(names)))})(?!\w)")
+    named = pattern_of(names)
     found: dict[str, None] = {}
 
     def look(value: Any, place: str) -> None:
@@ -169,3 +210,8 @@ def places_naming(config: dict[str, Any], names: set[str]) -> list[str]:
 
     look(config, IN_ACTION)
     return list(found)
+
+
+def pattern_of(names: Iterable[str]) -> re.Pattern[str]:
+    """Any of the names on its own, not as a part of a longer one."""
+    return re.compile(rf"(?<!\w)(?:{'|'.join(map(re.escape, sorted(names)))})(?!\w)")
