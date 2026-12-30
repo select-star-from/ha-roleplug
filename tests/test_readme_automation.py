@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 import yaml
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import async_fire_time_changed, async_mock_service
 
@@ -74,7 +75,21 @@ async def test_still_works_after_swapping_the_plug(hass: HomeAssistant, notified
     assert len(notified) == 1
 
 
-async def test_tells_again_after_a_restart_if_it_is_still_offline(hass: HomeAssistant, notified, pass_minutes):
+async def test_tells_again_when_home_assistant_restarts_with_the_plug_offline(hass: HomeAssistant, notified, pass_minutes):
+    """Automations only listen once Home Assistant has started, so the sensor may not turn on before that."""
+    hass.set_state(CoreState.starting)
+    await unplug(hass, PLUG_A)
+    await create_switch(hass, "Sump Pump", [PLUG_A])
+    assert hass.states.get("binary_sensor.sump_pump_plug_offline").state == "unknown"
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.sump_pump_plug_offline").state == ON
+    await pass_minutes(5)
+    assert len(notified) == 1
+
+
+async def test_tells_again_after_a_change_to_the_switch_if_it_is_still_offline(hass: HomeAssistant, notified, pass_minutes):
     pump = await create_switch(hass, "Sump Pump", [PLUG_A])
     await unplug(hass, PLUG_A)
     await pass_minutes(5)

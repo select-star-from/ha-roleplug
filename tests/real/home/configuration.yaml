@@ -2,6 +2,7 @@
 frontend:
 config:
 history:
+notify:
 http:
   server_port: !env_var ROLEPLUG_TEST_PORT
   server_host: 127.0.0.1
@@ -12,12 +13,12 @@ script: !include scripts.yaml
 automation by hand: !include by_hand.yaml
 
 # The pretend plugs: what's behind each one remembers whether it's on, and whether it's plugged in.
-# "power" has no initial value, so a plug that was on is still on after a restart, like a real one.
+# They have no initial value, so a plug that was on, or unplugged, still is after a restart.
 input_boolean:
   inside_1_power: { name: "Inside plug 1: power" }
-  inside_1_plugged_in: { name: "Inside plug 1: plugged in", initial: true }
+  inside_1_unplugged: { name: "Inside plug 1: unplugged" }
   inside_2_power: { name: "Inside plug 2: power" }
-  inside_2_plugged_in: { name: "Inside plug 2: plugged in", initial: true }
+  inside_2_unplugged: { name: "Inside plug 2: unplugged" }
   inside_3_power: { name: "Inside plug 3: power" }
 
 input_number:
@@ -29,13 +30,13 @@ template:
       - name: Plug 1
         unique_id: plug_1
         state: "{{ is_state('input_boolean.inside_1_power', 'on') }}"
-        availability: "{{ is_state('input_boolean.inside_1_plugged_in', 'on') }}"
+        availability: "{{ is_state('input_boolean.inside_1_unplugged', 'off') }}"
         turn_on: { action: input_boolean.turn_on, target: { entity_id: input_boolean.inside_1_power } }
         turn_off: { action: input_boolean.turn_off, target: { entity_id: input_boolean.inside_1_power } }
       - name: Plug 2
         unique_id: plug_2
         state: "{{ is_state('input_boolean.inside_2_power', 'on') }}"
-        availability: "{{ is_state('input_boolean.inside_2_plugged_in', 'on') }}"
+        availability: "{{ is_state('input_boolean.inside_2_unplugged', 'off') }}"
         turn_on: { action: input_boolean.turn_on, target: { entity_id: input_boolean.inside_2_power } }
         turn_off: { action: input_boolean.turn_off, target: { entity_id: input_boolean.inside_2_power } }
   - light:

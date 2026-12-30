@@ -8,7 +8,7 @@
  * On a failure, the screenshot and Home Assistant's log are in test-results/.
  */
 import { expect } from "@playwright/test";
-import { openPlugs, press, test } from "./pretend-home.js";
+import { EVERYDAY, addSwitch, installRolePlug, openPlugs, press, stateOnceThere, test } from "./pretend-home.js";
 
 const PLUG = "switch.plug_1";
 const PORCH = "switch.porch_lights";
@@ -21,8 +21,7 @@ test("move an automation from a plug to its virtual switch, restart, and undo it
   const before = home.savedAutomations();
 
   await test.step("install RolePlug and add Porch Lights on plug 1", async () => {
-    const added = await home.ask("POST", "/api/config/config_entries/flow", { handler: "roleplug" });
-    expect(added.type).toBe("create_entry");
+    await installRolePlug(home);
     await page.goto(`${home.address}/roleplug/add`);
     await page.getByRole("radio", { name: /^Something else/ }).click();
     await press(page, "Next");
@@ -33,7 +32,7 @@ test("move an automation from a plug to its virtual switch, restart, and undo it
     await page.getByRole("radio", { name: /^No/ }).click(); // no schedule
     await press(page, "Next");
     await press(page, "Create Porch Lights");
-    await expect.poll(() => home.stateOf(PORCH).catch(() => "not there yet")).toBe("off");
+    await expect.poll(() => stateOnceThere(home, PORCH)).toBe("off");
   });
 
   await test.step("the Plugs tab tells switching from watching", async () => {
@@ -88,11 +87,8 @@ test("move an automation from a plug to its virtual switch, restart, and undo it
 });
 
 test("a brightness goes along to a virtual light", async ({ page, home }) => {
-  await home.ask("POST", "/api/config/config_entries/flow", { handler: "roleplug" });
-  await home.send({ type: "roleplug/add_switch", settings: {
-    name: "Desk Lamp", show_as: "light", plugs: ["light.plug_3"], virtual_switches: [], shows_on_when: "any",
-    track_running: false, track_energy: false, schedule_switch: false,
-  } });
+  await installRolePlug(home);
+  await addSwitch(home, { ...EVERYDAY, name: "Desk Lamp", show_as: "light", plugs: ["light.plug_3"] });
   const brightness = async (light) => (await home.ask("GET", `/api/states/${light}`)).attributes.brightness;
   await openPlugs(page, home);
   await page.getByRole("button", { name: /switch Plug 3 directly/ }).click();

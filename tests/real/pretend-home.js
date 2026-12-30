@@ -5,7 +5,7 @@
  *     test: Playwright's test, with `home`. test.use({ startsWith: "v0.3.0" }) installs that release of
  *     RolePlug first, instead of the code in this folder; home.upgradeRolePlug() then swaps it.
  *     Afterwards, any error from RolePlug in Home Assistant's log fails the test.
- *     press, openPlugs: steps that several tests share.
+ *     The rest are steps that several tests share.
  * WRITES
  *     On a failure, Home Assistant's log to test-results/, beside the screenshot.
  */
@@ -34,3 +34,28 @@ export const openPlugs = async (page, home) => {
   await page.goto(`${home.address}/roleplug/plugs`);
   await expect(page.getByText("switch.plug_1", { exact: true })).toBeVisible();
 };
+
+// The usual answers when adding a virtual switch. Each test adds what matters to it.
+export const EVERYDAY = { show_as: "switch", shows_on_when: "any", track_running: false, track_energy: false, schedule_switch: false };
+
+export async function installRolePlug(home) {
+  const added = await home.ask("POST", "/api/config/config_entries/flow", { handler: "roleplug" });
+  expect(added.type).toBe("create_entry");
+}
+
+// Returns its id.
+export async function addSwitch(home, settings) {
+  const answer = await home.send({ type: "roleplug/add_switch", settings });
+  expect(answer).toEqual({ switch_id: expect.any(String) });
+  return answer.switch_id;
+}
+
+// settings: all of them, as when adding it.
+export async function changeSwitch(home, id, settings) {
+  const changeable = { ...settings };
+  delete changeable.show_as; // fixed once it's made
+  const answer = await home.send({ type: "roleplug/update_switch", switch_id: id, settings: changeable });
+  expect(answer).not.toHaveProperty("problems");
+}
+
+export const stateOnceThere = (home, entityId) => home.stateOf(entityId).catch(() => "not there yet");
