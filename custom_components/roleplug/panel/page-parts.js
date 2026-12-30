@@ -62,7 +62,7 @@ export function canDim(states, entityId) {
   return (states[entityId]?.attributes.supported_color_modes || []).some((mode) => !CANNOT_DIM.includes(mode));
 }
 
-export const CAN_DIM = "Can dim";
+export const DIMMABLE = "Dimmable";
 const DIM_ICON = "mdi:brightness-6";
 
 // One fact about a plug. Without an icon, its name shows on a narrow page too.
@@ -70,8 +70,8 @@ export function feature(name, iconName) {
   return make("span", { className: "feature", attributes: { title: name } }, [iconName ? makeIcon(iconName) : null, make("span", { text: name })]);
 }
 
-export function canDimFeature() {
-  return feature(CAN_DIM, DIM_ICON);
+export function dimmableFeature() {
+  return feature(DIMMABLE, DIM_ICON);
 }
 
 const ONE_NAME = 1;

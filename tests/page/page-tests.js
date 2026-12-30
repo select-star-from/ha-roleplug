@@ -532,7 +532,7 @@ test("a dimmer in a virtual switch that shows as a switch: no slider, and it say
 
 test("the Plugs tab says which plugs can dim, and finds them", async ({ page }) => {
   await openPage(page, "/plugs", { changed: { "switch.plug_b": dimmer("Plug B") } });
-  await expect(page.getByText("Can dim", { exact: true })).toHaveCount(1);
+  await expect(page.getByText("Dimmable", { exact: true })).toHaveCount(1);
   await page.getByRole("searchbox", { name: "Search plugs" }).fill("dim");
   await expect(page.getByText("Plug B", { exact: true })).toBeVisible();
   await expect(page.getByText("Plug C", { exact: true })).toHaveCount(0);
@@ -540,7 +540,7 @@ test("the Plugs tab says which plugs can dim, and finds them", async ({ page }) 
 
 test("choosing a dimmer for something that shows as a switch says it won't dim", async ({ page }) => {
   await answerUpToThePlugs(page, "Fountain", { changed: { "switch.plug_c": dimmer("Plug C") } });
-  await expect(page.getByRole("checkbox", { name: /^Plug C Can dim/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /^Plug C Dimmable/ })).toBeChecked();
   const warning = page.getByText("Plug C can dim, but Fountain shows as a switch, so it only turns on and off. To dim, go back and choose Lights or decorations.");
   await expect(warning).toBeVisible();
   await page.getByRole("checkbox", { name: /^Plug C/ }).uncheck();

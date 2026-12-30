@@ -25,7 +25,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { CAN_DIM, NODE_RED_NOTE, byName, canDim, canDimFeature, feature, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { DIMMABLE, NODE_RED_NOTE, byName, canDim, dimmableFeature, feature, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -197,7 +197,7 @@ export class PlugList {
     return make("span", { className: "secondary features" }, [
       plug.protocol ? feature(plug.protocol, PROTOCOL_ICONS[plug.protocol]) : make("span"),
       plug.measures_power ? feature(MEASURES_POWER, POWER_ICON) : make("span"),
-      dims ? canDimFeature() : null,
+      dims ? dimmableFeature() : null,
     ]);
   }
 
@@ -269,7 +269,7 @@ export class PlugList {
 
 // Every word typed has to be somewhere in what's known about the plug.
 function matches(plug, dims, words) {
-  const known = [plug.name, plug.entity_id, plug.manufacturer, plug.model, plug.model_id, plug.protocol, plug.measures_power ? MEASURES_POWER : "", dims ? CAN_DIM : ""]
+  const known = [plug.name, plug.entity_id, plug.manufacturer, plug.model, plug.model_id, plug.protocol, plug.measures_power ? MEASURES_POWER : "", dims ? DIMMABLE : ""]
     .join(" ").toLowerCase();
   return words.split(/\s+/).every((word) => known.includes(word));
 }

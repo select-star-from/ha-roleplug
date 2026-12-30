@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { byName, canDim, canDimFeature, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { byName, canDim, dimmableFeature, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
 import {
@@ -452,7 +452,7 @@ export class GuidedAdd {
           } },
         }),
         document.createTextNode(plug.name),
-        canDim(this.hass.states, plug.entity_id) ? canDimFeature() : null,
+        canDim(this.hass.states, plug.entity_id) ? dimmableFeature() : null,
         make("small", { text: plug.entity_id }),
         whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
       ])) : [make("p", { className: "message", text: "Nothing matches." })]));
