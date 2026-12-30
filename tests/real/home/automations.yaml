@@ -1,0 +1,47 @@
+- id: dusk
+  alias: On at dusk
+  description: Switches the plug itself
+  triggers:
+  - trigger: event
+    event_type: test_dusk
+  conditions: []
+  actions:
+  - action: switch.turn_on
+    metadata: {}
+    data: {}
+    target:
+      entity_id: switch.plug_1
+  mode: single
+- id: tell_me
+  alias: Tell me
+  description: Only watches the plug
+  triggers:
+  - trigger: state
+    entity_id: switch.plug_1
+    to: 'on'
+  conditions: []
+  actions:
+  - event: test_told
+  mode: single
+- id: from_a_blueprint
+  alias: From a blueprint
+  description: ''
+  use_blueprint:
+    path: roleplug/turn_on.yaml
+    input:
+      plug: switch.plug_1
+- id: reading
+  alias: Reading light
+  description: Dims the plug
+  triggers:
+  - trigger: event
+    event_type: test_reading
+  conditions: []
+  actions:
+  - action: light.turn_on
+    metadata: {}
+    data:
+      brightness_pct: 40
+    target:
+      entity_id: light.plug_3
+  mode: single

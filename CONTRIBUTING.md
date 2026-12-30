@@ -194,6 +194,10 @@ tests/
     page-tests.js              adding and changing a switch, dimming, failures and refusals, phone width
     stand-in.js                stands in for Home Assistant, answering from replies.json
     theme.js                   Home Assistant's standard colors and sizes, light and dark
+  real/                      whole journeys in a real, running Home Assistant (npm run test:real)
+    real-tests.js              move an automation to its virtual switch, restart, undo; a brightness goes along
+    home-assistant.js          starts and stops that Home Assistant, and signs in
+    home/                      its pretend home: three plugs, one that dims, and a few automations
   test_diagnostics.py        the diagnostics file to attach to a bug report
   test_plugs_offline_log.py  what the log says when every plug is offline, and when one is back
   test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
@@ -244,6 +248,28 @@ edit `messages.json` and record the replies again (on Linux):
 ```
 RECORD_REPLIES=1 pytest tests/test_page_replies.py
 ```
+
+### In a real Home Assistant
+
+`tests/real/` starts a real Home Assistant with a pretend home and uses RolePlug in a real browser. On
+GitHub it's a workflow of its own, *Real Home Assistant*. To run it yourself (Linux or Mac), in a virtual
+environment:
+
+```
+pip install -r tests/real/requirements.txt
+npm ci
+npx playwright install chromium
+npm run test:real
+```
+
+- It's extra. Every detail still needs a quick test in `tests/` or `tests/page/`, so this folder can be
+  switched off or removed without leaving a gap.
+- Add a journey only when the quick tests can't show it, such as saving through Home Assistant and restarting.
+- Wait for something to happen, never for a number of seconds.
+- If it fails, the screenshot and Home Assistant's log are in `test-results/real/`, and on GitHub under
+  *Artifacts* on the run's page.
+- If it fails when nothing is wrong, switch it off until it's fixed: **Actions > Real Home Assistant >
+  ... > Disable workflow**.
 
 ## Checks that aren't tests
 

@@ -1,0 +1,15 @@
+blueprint:
+  name: Turn on a plug
+  domain: automation
+  input:
+    plug:
+      name: Plug
+      selector:
+        entity: {}
+triggers:
+  - trigger: event
+    event_type: test_blueprint
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: !input plug
