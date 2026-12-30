@@ -32,7 +32,24 @@ promised; it's a list to choose from.
   Turning off a whole area no longer takes its switches out of service or pauses them, and one outlet
   of a power strip no longer counts the whole strip's power.
 
+- **Not released yet:** a virtual light can dim, and fade, if a plug behind it can. The Plugs tab and the list for
+  choosing plugs show which ones can.
+
 ## Next
+
+### White temperature, color and effects
+Dimming is built. A plug can't color an ordinary lamp, as it only controls the power. But RolePlug accepts any
+light as a plug, so color bulbs, LED strips and permanent LEDs can be behind a virtual light, and for now it
+passes on only their brightness.
+
+**The rule stays:** a virtual light can do what the plugs behind it can do, without a setting.
+
+- **First, white temperature and color,** using Home Assistant's own light group as the example. The page
+  leaves choosing colors to Home Assistant's own light window.
+- **Then effects** (Home Assistant's word for animations). Harder, as each maker has its own list. Offer an
+  effect if any plug has it, and send it only to the plugs that do.
+- **Scenes** need nothing of their own: a Home Assistant scene saves a light's brightness and color. Scenes
+  stored in a device, such as a WLED preset, are separate from its light, and stay outside RolePlug.
 
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,
@@ -105,6 +122,12 @@ some dishwashers dry for half an hour drawing nothing, and then pump once more. 
   the words beside its name. When a plug has two or more, one small heading above them could say it
   once, sitting close to the roles below it. With only one, the words stay beside the name.
   Decide after using the Plugs tab for a while.
+- **Each role remembers its own brightness** (to discuss). Turned on without a brightness, a light leaves the
+  level to the plug. So if Christmas leaves shared LEDs at 30%, Valentine's comes on at 30% too, unless its
+  automation sets one. RolePlug could remember the last level per virtual light and send that. It fits
+  "automate the role, not the plug", and the level would survive a plug swap.
+  Open concerns: it overrides a dimmer that's set to always come on at a fixed level, and it needs a rule for
+  whether the plug's own button changes what's remembered. Revisit if it bothers someone.
 - **Dashboard card:** one card per virtual switch, with its state, In service and Automatic
   schedule.
 - **Plug details when choosing plugs** (to discuss). The Plugs tab shows each plug's maker and model,

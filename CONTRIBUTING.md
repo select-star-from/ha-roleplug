@@ -128,6 +128,8 @@ custom_components/roleplug/
   put_in_service_action.py   the "Put in service" action for automations
   switch_state.py            on / off / unavailable from the plugs, "any" or "all", and In service  (pure)
   plug_commands.py           turns plugs on or off using each plug's own type (switch, light, fan)
+  dimming.py                 what brightness to show: the one asked for, or what the plugs really are (pure)
+  plug_lights.py             reads whether each plug can dim or fade, and how bright it is
   season_dates.py            in service by date: which day changes what                          (pure)
   season_watch.py            in service by date: makes those changes at midnight, and after a restart
   offline_plugs.py           which offline plugs are worth a warning, and which were ignored       (pure)
@@ -142,7 +144,7 @@ custom_components/roleplug/
   ENTITIES
   entity.py*                 the base every entity on a device shares; how each one is added
   switch.py*                 the switch, In service, Automatic schedule
-  light.py*                  the switch when shown as a light
+  light.py*                  the switch when shown as a light, which can dim if a plug behind it can
   binary_sensor.py*          Running, Partly on
   sensor.py*                 Power, Energy, Energy this season
   diagnostics.py*            "Download diagnostics": settings and plug states, for debugging
@@ -154,6 +156,8 @@ tests/
   fake_plugs.py              offline fake plugs and power sensors the Home Assistant tests use
   test_switch_state.py  test_power_monitoring.py  test_setup_checks.py
   test_plug_commands.py  test_device_contents.py  test_plug_sharing.py   logic, no Home Assistant needed
+  test_dimming.py                                            logic, no Home Assistant needed
+  test_dimming_plugs.py      end to end: a virtual light with dimmers behind it
   test_add_switch_form.py  test_edit_setup_form.py           the forms, driven like the UI does
   test_translations.py       en.json is strings.json with the shared texts filled in
   test_whole_switch.py       end to end: switch, unplug, swap a plug, out of service, restart
@@ -184,7 +188,7 @@ tests/
   test_panel.py              the sidebar page: added, removed, served, its list and the guided Add's commands
   test_page_replies.py       records what RolePlug answers the page, and checks the page's tests still use it
   page/                      the page's own tests, in a real browser (npm test)
-    page-tests.js              adding and changing a switch, failures and refusals, phone width
+    page-tests.js              adding and changing a switch, dimming, failures and refusals, phone width
     stand-in.js                stands in for Home Assistant, answering from replies.json
     theme.js                   Home Assistant's standard colors and sizes, light and dark
   test_diagnostics.py        the diagnostics file to attach to a bug report
@@ -206,7 +210,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in a few seconds:
 
 ```
-pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_running_suggestion.py tests/test_offline_plugs.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
+pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_running_suggestion.py tests/test_offline_plugs.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_dimming.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):
