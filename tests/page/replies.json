@@ -484,7 +484,16 @@
           "edit_path": "/config/automation/edit/watering"
         }
       ],
+      "schedule_used_by": [],
       "schedule_checked_by": [],
+      "schedule_ignored_by": [
+        {
+          "entity_id": "automation.water_the_garden",
+          "name": "Water the garden",
+          "kind": "automation",
+          "edit_path": "/config/automation/edit/watering"
+        }
+      ],
       "node_red": false
     },
     "adding: choices": {
@@ -854,7 +863,9 @@
       },
       "groups_above": [],
       "used_by": [],
+      "schedule_used_by": [],
       "schedule_checked_by": [],
+      "schedule_ignored_by": [],
       "node_red": false
     },
     "changing Garden: choices": {

@@ -157,7 +157,7 @@ def schedule_switch_section() -> vol.Schema:
 
 
 def season_section() -> vol.Schema:
-    """In service by date: on or off, and the two dates. Only the month and day are kept."""
+    """In service dates: on or off, and the two dates. Only the month and day are kept."""
     return vol.Schema(
         {
             vol.Required(IN_SERVICE_BY_DATE): BooleanSelector(),

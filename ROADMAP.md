@@ -38,6 +38,8 @@ promised; it's a list to choose from.
 
 - **Not released yet:** on the Plugs tab, an automation or script that switches a plug directly can be
   changed to use its virtual switch instead, with a preview first and Undo afterwards.
+  A switch's page lists the automations that switch it without checking its Automatic schedule.
+  Its dates are under In service, and are called *In service dates* under Setup.
 
 ## Next
 
@@ -46,18 +48,13 @@ On a switch's page: "On at sunset, off at 23:00". It creates an ordinary Home As
 automation that already checks the switch's Automatic schedule, so pausing the schedule
 works straight away.
 
-### Clearer name for the Automatic schedule switch
-Something like **Pause automations**. The switch is only a handle that automations check, so
-its name shouldn't promise more than that. Put the two questions (In service: is this role in
-use at all? Automatic schedule: should automations run it right now?) at the top of each
-switch's ⓘ explanation.
+### Add the Automatic schedule check to an automation
+A switch's page lists the automations that switch it without checking its Automatic schedule. Beside each,
+offer to add the check, with the same preview and Undo as moving an automation from a plug to its virtual
+switch. Wait until moving has been tried on a real Home Assistant.
 
-### Automations that ignore the Automatic schedule
-On a switch's page: "These automations switch Christmas Lights but don't check its Automatic
-schedule", so pausing wouldn't stop them. Perhaps one click adds the check to an automation.
-Open concern: changing someone's automation is risky, so it would need a clear preview of the
-change and an easy way to undo it. Both exist now, for moving an automation from a plug to its virtual
-switch, and can be used here too.
+**Decided:** the name *Automatic schedule* stays. On has to mean that automations run, so *Pause automations*
+is backwards, and *Allow automations* promises too much, as only those that check it stop.
 
 ### Groups: one rule
 Built, and meant to stay this simple. A group is an ordinary virtual switch with other virtual

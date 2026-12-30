@@ -81,7 +81,7 @@ WARN_OFFLINE_CHOICES = ["1", "8", "24", NEVER]
 DEFAULT_WARN_OFFLINE_AFTER = "24"
 """Long enough for a router update, a power cut, or borrowing the plug for an afternoon."""
 
-# ── In service by date ────────────────────────────────────────────────────
+# ── In service dates ────────────────────────────────────────────────────
 IN_SERVICE_FROM = "in_service_from"
 IN_SERVICE_UNTIL = "in_service_until"
 """Optional, both or neither: "MM-DD", every year (season_dates.py). Missing means In service

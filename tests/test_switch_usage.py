@@ -21,6 +21,7 @@ from custom_components.roleplug.node_red import looks_like_node_red, node_red_is
 from custom_components.roleplug.settings_keys import SCHEDULE_SWITCH
 from custom_components.roleplug.switch_usage import (
     automations_and_scripts_using,
+    checking_and_ignoring,
     switching_and_watching,
 )
 
@@ -169,3 +170,30 @@ actions:
     switching, watching = switching_and_watching(hass, PLUG_A)
     assert [each["name"] for each in switching] == ["Switches it"]
     assert [each["name"] for each in watching] == ["Watches it"]
+
+
+async def test_those_that_switch_it_without_checking_the_schedule_are_listed_apart(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    await create_switch(hass, PORCH, [PLUG_A], **{SCHEDULE_SWITCH: True})
+
+    def automation(alias: str, actions: list, conditions: list | None = None) -> dict:
+        return {"id": alias, "alias": alias, "triggers": [{"trigger": "event", "event_type": DUSK}],
+                "conditions": conditions or [], "actions": actions}
+
+    def turn_off(entity_id: str) -> dict:
+        return {"action": "switch.turn_off", "target": {"entity_id": entity_id}}
+
+    automations = [
+        AT_DUSK,
+        automation("Checks in a template", [turn_off(PORCH_SWITCH)], [f"{{{{ is_state('{PORCH_SCHEDULE}', 'on') }}}}"]),
+        automation("Off when we leave", [turn_off(PORCH_SWITCH), turn_off(PORCH_SCHEDULE)]),
+        automation("Only pauses it", [turn_off(PORCH_SCHEDULE)]),
+        automation("Only reads the switch", [{"event": "test_told"}], [{"condition": "state", "entity_id": PORCH_SWITCH, "state": "on"}]),
+        UNRELATED,
+    ]
+    assert await async_setup_component(hass, "automation", {"automation": automations})
+    assert await async_setup_component(hass, "script", {"script": GOODNIGHT_SCRIPT})
+    await hass.async_block_till_done()
+    checking, ignoring = checking_and_ignoring(hass, PORCH_SWITCH, PORCH_SCHEDULE)
+    assert [each["name"] for each in checking] == ["Checks in a template", "Porch lights at dusk"]
+    assert [each["name"] for each in ignoring] == ["Off when we leave", "Goodnight"]

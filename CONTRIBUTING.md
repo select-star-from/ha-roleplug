@@ -97,7 +97,7 @@ custom_components/roleplug/
   outlet_power.py            which power sensor belongs to which outlet of a power strip         (pure)
   move_automations.py        points an automation at a virtual switch instead of its plugs       (pure)
   moved_automations.py       remembers how an automation was before RolePlug changed it, for Undo
-  switch_usage.py            the automations and scripts that use an entity
+  switch_usage.py            the automations and scripts that use an entity, or ignore its Automatic schedule
   node_red.py                whether Node-RED is set up (its flows can't be seen)
   panel/                     the page itself: plain JavaScript, no build step
     roleplug-panel.js          title bar, tabs, and which view shows (/roleplug, /roleplug/plugs, ...)
@@ -133,8 +133,8 @@ custom_components/roleplug/
   plug_commands.py           turns plugs on or off using each plug's own type (switch, light, fan)
   dimming.py                 what brightness to show: the one asked for, or what the plugs really are (pure)
   plug_lights.py             reads whether each plug can dim or fade, and how bright it is
-  season_dates.py            in service by date: which day changes what                          (pure)
-  season_watch.py            in service by date: makes those changes at midnight, and after a restart
+  season_dates.py            in service dates: which day changes what                          (pure)
+  season_watch.py            in service dates: makes those changes at midnight, and after a restart
   offline_plugs.py           which offline plugs are worth a warning, and which were ignored       (pure)
   offline_watch.py           shows those warnings in Home Assistant's Repairs, and takes them away
   season_energy.py           Energy this season: when it starts from zero, and when it counts      (pure)

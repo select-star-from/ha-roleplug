@@ -1,4 +1,4 @@
-"""End-to-end tests for In service by date: the switch puts itself in and out of service."""
+"""End-to-end tests for In service dates: the switch puts itself in and out of service."""
 
 from datetime import datetime
 

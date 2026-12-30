@@ -72,7 +72,7 @@
         },
         "reconfigure": {
           "title": "Edit setup: {name}",
-          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service by date:** {season}\n**Offline plugs:** {offline}",
+          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service dates:** {season}\n**Offline plugs:** {offline}",
           "menu_options": {
             "basics": "Basics: name and area",
             "plugs": "Plugs",
@@ -80,7 +80,7 @@
             "power": "Running and energy use",
             "schedule_switch": "Schedule switch",
             "shared_plugs": "Shared plugs: which one is in service",
-            "season": "In service by date",
+            "season": "In service dates",
             "offline": "Offline plugs: when to warn"
           }
         },
@@ -150,7 +150,7 @@
           "data_description": {
             "schedule_switch": "Adds the Automatic schedule switch. Removing it later makes automations that check it stop at that check, so remove those conditions too."
           },
-          "description": "**On its own, the Automatic schedule switch does nothing.** It's a handle for your automations: an automation that checks it only runs while it's on.\n\n- **Off:** every automation that checks it pauses, while you're away for example, without editing them.\n- Automations that don't check it carry on as normal.\n\nTo make an automation check it:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only passes the message on while it's on.\n\nEven when the Automatic schedule is off, {name} still works by hand, from dashboards and by voice.\n\nTurning it off or on does the same to the Automatic schedule of any virtual switches assigned to {name}."
+          "description": "**Should your automations run {name} right now?**\n\n**On its own, the Automatic schedule switch does nothing.** It's a handle for your automations: an automation that checks it only runs while it's on.\n\n- **Off:** every automation that checks it pauses, while you're away for example, without editing them.\n- Automations that don't check it carry on as normal.\n\nTo make an automation check it:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only passes the message on while it's on.\n\nEven when the Automatic schedule is off, {name} still works by hand, from dashboards and by voice.\n\nTurning it off or on does the same to the Automatic schedule of any virtual switches assigned to {name}."
         },
         "shared_plugs": {
           "title": "Shared plugs",
@@ -170,10 +170,10 @@
           }
         },
         "season": {
-          "title": "In service by date",
+          "title": "In service dates",
           "description": "A first day, a last day, or both, every year. On the first day {name} goes in service, and switches sharing its plugs go out. The day after the last day, {name} goes out of service. Virtual switches assigned to it go in and out with it. In between, In service can still be changed by hand.\n\nIf {name} tracks energy, a first day also adds Energy this season, which starts from zero each year. Changing the dates during a season keeps its count. Removing the first day removes it.",
           "data": {
-            "in_service_by_date": "In service by date",
+            "in_service_by_date": "In service dates",
             "in_service_from": "First day (optional)",
             "in_service_until": "Last day (optional)"
           },
