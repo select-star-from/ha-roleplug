@@ -245,7 +245,8 @@ export class SwitchPage {
   }
 
   // One control: label (and its help button), a line saying what it does, and the toggle.
-  line(label, explanation, control, { help = null, extra = null } = {}) {
+  // below: at full width under the control, for what isn't about its current state.
+  line(label, explanation, control, { help = null, extra = null, below = null } = {}) {
     const open = help && this.helpOpen === help;
     return make("div", { className: "line-block" }, [
       make("div", { className: "line" }, [
@@ -257,6 +258,7 @@ export class SwitchPage {
         control,
       ]),
       open ? make("div", { className: "explain" }, this.helpText(help)) : null,
+      below,
     ]);
   }
 
@@ -369,7 +371,7 @@ export class SwitchPage {
       const scheduleOn = this.state(schedule) === STATE_ON;
       lines.push(this.line("Automatic schedule", null,
         this.slider(scheduleOn, "Automatic schedule", () => this.askAboutSchedule(!scheduleOn)),
-        { help: SCHEDULE_HELP, extra: make("div", { className: "schedule-users" }, [this.partlyScheduled(), this.checkedBy(), this.ignoredBy(), this.details.node_red ? make("small", { text: NODE_RED_NOTE }) : null]) }));
+        { help: SCHEDULE_HELP, extra: this.partlyScheduled(), below: make("div", { className: "schedule-users" }, [this.checkedBy(), this.ignoredBy(), this.details.node_red ? make("small", { text: NODE_RED_NOTE }) : null]) }));
       if (this.isAsking(ABOUT_SCHEDULE, scheduleOn)) lines.push(this.scheduleQuestion());
     }
     return this.section("Controls", lines);
@@ -509,11 +511,13 @@ export class SwitchPage {
     ]);
   }
 
-  // Which automations and scripts check the Automatic schedule: "Checked by:" then one per line.
+  // Which automations and scripts check the Automatic schedule, one per line.
   checkedBy() {
     const checks = this.details.schedule_checked_by;
-    if (!checks.length) return make("small", { text: "Not currently checked by any automations or scripts." });
-    return this.usersUnder("Checked by:", checks);
+    if (!checks.length) return make("small", { text: "No automations or scripts check whether this is on." });
+    return this.usersUnder(checks.length === ONE_NAME
+      ? "This one checks whether Automatic schedule is on:"
+      : "These check whether Automatic schedule is on:", checks);
   }
 
   // Which switch it without checking. Not a warning: "everything off when we leave" is right to ignore it.
@@ -521,8 +525,8 @@ export class SwitchPage {
     const { name, schedule_ignored_by: ignoring } = this.details;
     if (!ignoring.length) return null;
     return this.usersUnder(ignoring.length === ONE_NAME
-      ? `This one switches ${name} without checking, so it runs even while Automatic schedule is off:`
-      : `These switch ${name} without checking, so they run even while Automatic schedule is off:`, ignoring);
+      ? `This one switches ${name} even while Automatic schedule is off:`
+      : `These switch ${name} even while Automatic schedule is off:`, ignoring);
   }
 
   usersUnder(heading, users) {

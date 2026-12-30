@@ -591,13 +591,13 @@ test("pausing a group says who is paused too, and who can't be", async ({ page }
 
 test("automations that ignore the Automatic schedule are listed, apart from those that check it", async ({ page }) => {
   await openPage(page, PUMP_PAGE);
-  await expect(page.getByText("Not currently checked by any automations or scripts.")).toBeVisible();
-  const ignored = page.getByText("This one switches Pump without checking, so it runs even while Automatic schedule is off:");
+  await expect(page.getByText("No automations or scripts check whether this is on.")).toBeVisible();
+  const ignored = page.getByText("This one switches Pump even while Automatic schedule is off:");
   await expect(ignored.getByRole("link", { name: "Water the garden" })).toBeVisible();
 
   await openPage(page, GARDEN_PAGE); // nothing switches Garden
-  await expect(page.getByText("Not currently checked by any automations or scripts.")).toBeVisible();
-  await expect(page.getByText("without checking")).toHaveCount(0);
+  await expect(page.getByText("No automations or scripts check whether this is on.")).toBeVisible();
+  await expect(page.getByText("even while Automatic schedule")).toHaveCount(0);
 });
 
 test("virtual switches are in name order, with those out of service last", async ({ page }) => {
