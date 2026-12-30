@@ -15,7 +15,9 @@
  *     Used by     Home Assistant automations and scripts that use the switch
  *     Setup       the same summary as the guided Add; Change opens that question.
  *                 Delete, after asking.
- *     Two columns: Controls and Used by on the left; plugs, Power and Setup on the right.
+ *     Two columns: on the left what it does (Controls, Power, Used by); on the right what it's
+ *     connected to (plugs, virtual switches, Every plug, Part of). Setup is as long as a column by
+ *     itself, so it goes below them at full width, or one side would be far longer than the other.
  *     Putting it in service while another switch has a shared plug in service asks
  *     first, then swaps them in one step (the roleplug.put_in_service action).
  *     In service and Automatic schedule take the virtual switches in this one along: it says who
@@ -174,9 +176,10 @@ export class SwitchPage {
       this.fightingNote(),
       this.problem ? problemBox(this.problem) : null,
       make("div", { className: "page-columns" }, [
-        make("div", { className: "column" }, [this.controls(), this.partOf(), this.usedBy()].filter(Boolean)),
-        make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.virtual_switches.length ? this.everyPlug() : null, d.entities.power ? this.power() : null, this.setup()]),
+        make("div", { className: "column" }, [this.controls(), d.entities.power ? this.power() : null, this.usedBy()].filter(Boolean)),
+        make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.virtual_switches.length ? this.everyPlug() : null, this.partOf()].filter(Boolean)),
       ]),
+      this.setup(),
     ].filter(Boolean)));
   }
 

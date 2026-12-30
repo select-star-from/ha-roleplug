@@ -401,7 +401,7 @@ export const STYLE = `
   .note span { flex: 1; }
   .note.counted-twice { flex-direction: column; align-items: flex-start; margin-top: var(--ha-space-3); }
   .counted-twice p { margin: 0 0 var(--ha-space-2); }
-  .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; }
+  .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; margin-bottom: var(--ha-space-4); }
   .page-columns .column { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: var(--ha-space-4); }
   .section { padding: var(--ha-space-4); }
   .section h3 { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: 0 0 var(--ha-space-1); }
@@ -447,7 +447,11 @@ export const STYLE = `
   .use:first-child { border-top: 0; }
   .use a { flex: 1; display: flex; align-items: center; min-height: var(--roleplug-target); }
   .use small { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
-  .section .summary { background: transparent; padding: 0; }
+  /* Two columns of rows where they fit, read down and then across. Every row has a line above it;
+     the clip hides the one at the top of each column. */
+  .section .summary { background: transparent; border-radius: 0; padding: 0; columns: 2 340px; column-gap: var(--ha-space-8);
+                      clip-path: inset(var(--ha-border-width-md) calc(-1 * var(--ha-space-4)) calc(-1 * var(--ha-space-4))); }
+  .section .summary div { break-inside: avoid; border-top: var(--roleplug-line); }
   button.plain.danger { color: var(--roleplug-error-text); }
   .section > .buttons > button.plain:first-child { margin-left: calc(-1 * var(--ha-space-4)); }
   button.main.danger { background: var(--roleplug-error-filled); }
