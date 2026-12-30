@@ -5,7 +5,7 @@
  *     One row per plug:
  *         its icon and name (a link to its device page), and Unavailable when it's offline (red when
  *         a virtual switch depends on it); maker and model, or the entity ID when neither is known;
- *         protocol and whether it measures power (icons alone on a narrow page);
+ *         protocol, whether it measures power and whether it can dim (icons alone on a narrow page);
  *         the virtual switches it's assigned to, one per line, those out of service last;
  *         whether automations or scripts switch it directly (a column shown only when any do);
  *         whether it's assignable.
@@ -15,7 +15,7 @@
  *         Assignable          whether the plug is offered when choosing plugs for a
  *                             virtual switch. Turning it off never takes a plug away
  *                             from a switch it's already assigned to.
- *     Search: names, entity IDs, makers, models, protocols and power, words in any order ("z-wave power").
+ *     Search: names, entity IDs, makers, models, protocols, power and dimming, words in any order ("z-wave dim").
  *     Filters: Assignable (first shown), Not assigned, Switched directly, Not assignable, All.
  *     A plug changed with its toggle stays in view until the filter changes, so rows don't jump away.
  *     When Node-RED is set up, says its flows can't be shown.
@@ -25,7 +25,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { DIMMABLE, NODE_RED_NOTE, byName, canDim, dimmableFeature, feature, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -110,7 +110,7 @@ export class PlugList {
     const anyDirect = this.plugs.some((plug) => plug.used_by.length > 0);
     this.list.classList.toggle("no-direct", !anyDirect);
     const shown = this.plugs.filter((plug) => FILTERS[this.filter].keep(plug) || this.justChanged.has(plug.entity_id))
-      .filter((plug) => matches(plug, this.words));
+      .filter((plug) => matches(plug, canDim(this.hass.states, plug.entity_id), this.words));
     if (this.saveProblem) this.list.append(problemBox(this.saveProblem));
     this.list.append(this.headings(anyDirect));
     if (this.explaining) this.list.append(make("div", { className: "explain column-help" }, [
@@ -190,12 +190,14 @@ export class PlugList {
     ]);
   }
 
-  // Protocol, then whether it measures power, each in its own place so they line up from row to row.
+  // Protocol, whether it measures power, whether it can dim: each in its own place so they line up from row to row.
   features(plug) {
-    if (!plug.protocol && !plug.measures_power) return null;
+    const dims = canDim(this.hass.states, plug.entity_id);
+    if (!plug.protocol && !plug.measures_power && !dims) return null;
     return make("span", { className: "secondary features" }, [
       plug.protocol ? feature(plug.protocol, PROTOCOL_ICONS[plug.protocol]) : make("span"),
-      plug.measures_power ? feature(MEASURES_POWER, POWER_ICON) : null,
+      plug.measures_power ? feature(MEASURES_POWER, POWER_ICON) : make("span"),
+      dims ? dimmableFeature() : null,
     ]);
   }
 
@@ -265,14 +267,9 @@ export class PlugList {
   }
 }
 
-// One fact about a plug. Without an icon, its name shows on a narrow page too.
-function feature(name, iconName) {
-  return make("span", { className: "feature", attributes: { title: name } }, [iconName ? makeIcon(iconName) : null, make("span", { text: name })]);
-}
-
 // Every word typed has to be somewhere in what's known about the plug.
-function matches(plug, words) {
-  const known = [plug.name, plug.entity_id, plug.manufacturer, plug.model, plug.model_id, plug.protocol, plug.measures_power ? MEASURES_POWER : ""]
+function matches(plug, dims, words) {
+  const known = [plug.name, plug.entity_id, plug.manufacturer, plug.model, plug.model_id, plug.protocol, plug.measures_power ? MEASURES_POWER : "", dims ? DIMMABLE : ""]
     .join(" ").toLowerCase();
   return words.split(/\s+/).every((word) => known.includes(word));
 }

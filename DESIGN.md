@@ -44,6 +44,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Hover:** a faint tint of the button's own color (Material's state layer), not the gray surface color.
 - **Icons:** Material Design Icons through `ha-icon`, never text symbols such as ⓘ, ⚠ or ×.
 - **Toggles:** apply immediately, with no Save button.
+- **Brightness slider:** applies when let go. Don't redraw while it's being dragged. The percentage is beside its label.
 - **Confirmations:** ask in place, next to the control. Ask only before deleting or when another switch is affected.
 - **Problems:** use `problemBox()`: normal text and an icon on a faint red background, right where the problem is.
 - **Help:** one short line at most. Put longer explanations behind the info button, using the text in `strings.json`.

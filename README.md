@@ -50,12 +50,30 @@ The link works both ways, so the two always agree:
 |---|---|
 | Turn the virtual switch on or off (from an automation, a dashboard or a voice assistant) | Every plug assigned to it turns on or off |
 | Press the button on one of the plugs | The virtual switch updates to match |
+| Dim a virtual light | Every plug that can dim goes to that brightness. The others just turn on. [More about dimming](#dimming) |
 | A plug goes offline | The virtual switch carries on with the plugs that are still online. If the plug stays offline, [you get a warning](#when-a-plug-stays-offline) |
 | You swap a plug for a new one | Change the plug in the switch's settings; nothing else needs to change |
 
 A plug can even belong to several switches, such as permanent LEDs used by *Christmas Lights*
 in December and *Valentine's Lights* in February. Only one of them can be in service at a time,
 so they never fight over the plug.
+
+## Dimming
+
+A virtual light can dim if at least one plug behind it can. There's nothing to set up: change the plugs, and
+what the light can do changes with them.
+
+- **It shows the brightness you asked for.** If a plug is then dimmed on its own, with its button or its maker's
+  app, it shows what the plugs really are: with several, the average of the dimmable ones that are on.
+- **Turning on without a brightness** leaves the level to each plug. Many come back at their last one, also when
+  another virtual switch set it. If the level matters, set the brightness in your automation.
+- **Fades** (*transition* in an automation) work with plugs that can fade.
+- **Only for a virtual switch that shows as a light.** One that shows as a switch only turns a dimmer on and off.
+- **Swapping a dimmer for a plug that can't dim:** an automation that asks for 40% then turns it on at full. The
+  page says so before you save.
+
+The Plugs tab, and the list for choosing plugs, show which ones can dim. Color, white temperature and effects
+aren't passed on yet.
 
 ## Putting a switch away, and pausing a schedule
 
@@ -231,7 +249,7 @@ Only the name and what the switch controls are needed to create it. The rest can
 | Setting | What it does |
 |---|---|
 | Name | What you see in dashboards and say to voice assistants. Renaming a switch keeps its entity ID. |
-| Shows as | Light suits lamps and decorations; Switch suits everything else. It can't be changed after the switch is created. |
+| Shows as | Light suits lamps and decorations, and can [dim](#dimming); Switch suits everything else. It can't be changed after the switch is created. |
 | Area | Where the switch appears in Home Assistant. |
 | Icon | Leave it empty for Home Assistant's standard switch or light icon. |
 | Plugs | The switches, lights, fans, toggles or groups of them that turn on and off together. With none, the virtual switch is unavailable. |
@@ -371,6 +389,8 @@ To remove just one virtual switch, open it in the RolePlug list and choose **Del
 Every smart plug has a maximum load, and RolePlug doesn't know what it is or check it. You're
 responsible for following the manufacturer's instructions and limits for your plugs and for
 whatever you plug into them.
+
+A dimmer plug is for lamps that can be dimmed. Don't use one for a motor, a pump or any other appliance.
 
 ## Contributing
 

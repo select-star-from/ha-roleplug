@@ -54,6 +54,26 @@ export function inServiceFirst(switches, states) {
     isOutOfService(first, states) - isOutOfService(second, states) || byName(first.name, second.name));
 }
 
+// Whether a light says it can dim. Every way it can be lit but these two has a brightness. Home Assistant
+// keeps this while the light is offline, and for a group it's whether anything in it can.
+const CANNOT_DIM = ["onoff", "unknown"];
+
+export function canDim(states, entityId) {
+  return (states[entityId]?.attributes.supported_color_modes || []).some((mode) => !CANNOT_DIM.includes(mode));
+}
+
+export const DIMMABLE = "Dimmable";
+const DIM_ICON = "mdi:brightness-6";
+
+// One fact about a plug. Without an icon, its name shows on a narrow page too.
+export function feature(name, iconName) {
+  return make("span", { className: "feature", attributes: { title: name } }, [iconName ? makeIcon(iconName) : null, make("span", { text: name })]);
+}
+
+export function dimmableFeature() {
+  return feature(DIMMABLE, DIM_ICON);
+}
+
 const ONE_NAME = 1;
 const INFO_ICON = "mdi:information-outline";
 const PROBLEM_ICON = "mdi:alert-circle-outline";
@@ -190,6 +210,7 @@ export const STYLE = `
           --roleplug-toggle-knob: calc(var(--roleplug-toggle-height) - 2 * var(--roleplug-toggle-edge));
           --roleplug-toggle-reach: calc((var(--roleplug-toggle-height) - var(--roleplug-target)) / 2);
           --roleplug-protocol: 84px;                     /* room for a protocol, so what follows lines up */
+          --roleplug-measures: 116px;                    /* room for "Measures power", so what follows lines up */
           --roleplug-line: var(--ha-border-width-sm) solid var(--divider-color);
           --roleplug-primary-tint: rgba(var(--rgb-primary-color), 0.15);
           /* Hover, as Material's state layer: the button's own color, faint. */
@@ -328,6 +349,8 @@ export const STYLE = `
   .line .what b a.icon-only ha-icon { --mdc-icon-size: var(--ha-space-4); }
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
   .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
+  .plug-list + .hint:not(:empty) { margin: var(--ha-space-2) 0 0; }
+  .plug-list .feature { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
   .plug-list p.group { margin: 0; padding: var(--ha-space-2) var(--ha-space-3); font-size: var(--ha-font-size-s); font-weight: var(--ha-font-weight-medium);
                        color: var(--secondary-text-color); background: var(--secondary-background-color); }
   .plug-list p.group + label { border-top: 0; }
@@ -388,7 +411,7 @@ export const STYLE = `
   .primary { display: flex; align-items: baseline; gap: var(--ha-space-2); color: var(--primary-text-color); }
   .secondary { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); overflow-wrap: anywhere; }
   .secondary.needed { color: var(--roleplug-error-text); }
-  .features { display: grid; grid-template-columns: minmax(var(--roleplug-protocol), auto) auto; justify-content: start; }
+  .features { display: grid; grid-template-columns: minmax(var(--roleplug-protocol), auto) minmax(var(--roleplug-measures), auto) auto; justify-content: start; }
   .feature { display: inline-flex; align-items: center; gap: var(--ha-space-1); min-height: var(--ha-space-5); margin-right: var(--ha-space-3); }
   .feature ha-icon { --mdc-icon-size: var(--ha-space-4); color: inherit; }
   .stack { display: flex; flex-direction: column; }
@@ -422,7 +445,7 @@ export const STYLE = `
     .plug-row .c-direct { grid-area: direct; padding-left: var(--ha-space-10); }
     .plug-row .empty-cell { display: none; }
     /* Icons only; the names stay for screen readers. */
-    .features { grid-template-columns: minmax(var(--ha-space-8), auto) auto; }
+    .features { grid-template-columns: minmax(var(--ha-space-8), auto) minmax(var(--ha-space-8), auto) auto; }
     .feature ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
     .feature ha-icon + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* Only the help for Assignable stays of the headings. */
@@ -488,6 +511,20 @@ export const STYLE = `
   button.slider.is-on { background: var(--primary-color); }
   button.slider.is-on .knob { margin-left: calc(var(--roleplug-toggle-width) - var(--roleplug-toggle-height)); }
   button.slider:disabled { opacity: 0.4; cursor: default; }
+  .brightness { padding: var(--ha-space-2) 0; }
+  .brightness label { display: flex; justify-content: space-between; gap: var(--ha-space-3); }
+  .brightness b { font-weight: var(--ha-font-weight-medium); }
+  .brightness output { color: var(--secondary-text-color); }
+  .brightness input { --roleplug-brightness-track: linear-gradient(to right, var(--primary-color) var(--filled), var(--disabled-color) var(--filled));
+                      display: block; width: 100%; height: var(--roleplug-target); margin: 0; cursor: pointer;
+                      appearance: none; background: none; border-radius: var(--ha-border-radius-pill); }
+  /* The browser's own track is nearly black in a light theme. Chromium and Safari, then Firefox: they refuse each other's names. */
+  .brightness input::-webkit-slider-runnable-track { height: var(--ha-space-1); border-radius: var(--ha-border-radius-pill); background: var(--roleplug-brightness-track); }
+  .brightness input::-moz-range-track { height: var(--ha-space-1); border-radius: var(--ha-border-radius-pill); background: var(--roleplug-brightness-track); }
+  .brightness input::-webkit-slider-thumb { appearance: none; width: var(--ha-space-5); height: var(--ha-space-5); margin-top: calc((var(--ha-space-1) - var(--ha-space-5)) / 2);
+                                            border-radius: var(--ha-border-radius-circle); background: var(--primary-color); }
+  .brightness input::-moz-range-thumb { width: var(--ha-space-5); height: var(--ha-space-5); border: 0; border-radius: var(--ha-border-radius-circle); background: var(--primary-color); }
+  .brightness input:disabled { opacity: 0.4; cursor: default; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--ha-space-2); margin-top: var(--ha-space-2); }
   .tile { background: var(--secondary-background-color); border-radius: var(--ha-border-radius-md); padding: var(--ha-space-3) var(--ha-space-4); }
   .tile small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
