@@ -14,9 +14,10 @@ from custom_components.roleplug.panel_api import (
     MOVED_AUTOMATIONS,
     REMEMBER_MOVE,
 )
+from custom_components.roleplug.settings_keys import SHOW_AS, SHOW_AS_LIGHT
 from custom_components.roleplug.switch_usage import switching_and_watching
 
-from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
+from .fake_plugs import DIMMER, PLUG_A, PLUG_B, add_fake_dimmers, add_fake_plugs
 from .roleplug_setup import create_switch, roleplug_entry
 from .test_panel import ask, start_web_server
 
@@ -142,3 +143,16 @@ async def test_undo_survives_a_restart_but_not_removing_roleplug(hass: HomeAssis
     await hass.config_entries.async_remove(roleplug_entry(hass).entry_id)
     assert moved_automations(hass).everything() == []
     assert "roleplug.moved_automations" not in hass_storage
+
+
+async def test_a_brightness_goes_along_only_if_the_virtual_switch_can_dim(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    await add_fake_dimmers(hass, DIMMER)
+    dimmed = {"action": "light.turn_on", "target": {"entity_id": DIMMER}, "data": {"brightness_pct": 40}}
+    lamp = await create_switch(hass, "Lamp", [DIMMER], **{SHOW_AS: SHOW_AS_LIGHT})
+    found = await answer_to(hass, hass_ws_client, MOVE_AUTOMATION, switch_id=lamp, config={"actions": [dimmed]})
+    assert found["config"] == {"actions": [{**dimmed, "target": {"entity_id": "light.lamp"}}]}
+    assert found["moves"][0]["settings"] == {"brightness_pct": 40}
+    plain = await create_switch(hass, "Plain", [DIMMER])
+    found = await answer_to(hass, hass_ws_client, MOVE_AUTOMATION, switch_id=plain, config={"actions": [dimmed]})
+    assert (found["moves"], found["still_used_in"]) == ([], ["action"])

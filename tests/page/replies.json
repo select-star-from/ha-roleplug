@@ -333,6 +333,7 @@
       "moves": [
         {
           "verb": "turn_off",
+          "settings": {},
           "plugs": [
             "Plug A"
           ],

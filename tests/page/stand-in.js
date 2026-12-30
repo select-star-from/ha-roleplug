@@ -56,7 +56,7 @@ function startHomeAssistant({ answers, automations, states, failing, answering, 
     delete window.failing[kind];
     if (failure) throw failure; // Home Assistant's own errors aren't Error objects either
   };
-  const hass = {
+  let hass = {
     language: "en",
     config: { components: [] },
     states,
@@ -89,8 +89,9 @@ function startHomeAssistant({ answers, automations, states, failing, answering, 
   page.narrow = innerWidth < narrowBelow;
   page.hass = hass;
   window.changeState = (entityId, state) => {
-    hass.states = { ...hass.states, [entityId]: { ...hass.states[entityId], state } };
-    page.hass = { ...hass };
+    // A new object each time, as Home Assistant does: the page compares it with the one before.
+    hass = { ...hass, states: { ...hass.states, [entityId]: { ...hass.states[entityId], state } } };
+    page.hass = hass;
   };
   window.changeAutomation = (path, changes) => { automations[path] = { ...automations[path], ...changes }; };
   showAddress();

@@ -72,7 +72,7 @@ NIGHT = "moving: Pump off at night uses plug A"
 """The message with that automation's settings, as the page gets them from Home Assistant's editor."""
 WHEN_RECORDED = {"start": 1_700_000_000, "end": 1_700_864_000}
 """Instead of the last ten days, which are others every time."""
-ATTRIBUTES_THE_PAGE_READS = ("friendly_name", "device_class", "unit_of_measurement", "plugs_on", "plugs_off", COUNTED_FROM)
+ATTRIBUTES_THE_PAGE_READS = ("friendly_name", "device_class", "unit_of_measurement", "supported_color_modes", "brightness", "plugs_on", "plugs_off", COUNTED_FROM)
 
 
 async def set_up_the_house(hass: HomeAssistant) -> dict[str, str]:
