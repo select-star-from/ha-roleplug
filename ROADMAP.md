@@ -32,8 +32,9 @@ promised; it's a list to choose from.
   Turning off a whole area no longer takes its switches out of service or pauses them, and one outlet
   of a power strip no longer counts the whole strip's power.
 
-- **Not released yet:** a virtual light can dim, and fade, if a plug behind it can. The Plugs tab and the list for
-  choosing plugs show which ones can.
+- **0.6.1:** a virtual light can dim, and fade, if a plug behind it can. The Plugs tab and the list for
+  choosing plugs show which ones can. The two columns of a switch's page are closer in length, and long
+  lists of plugs or virtual switches scroll inside their card.
 
 ## Next
 
