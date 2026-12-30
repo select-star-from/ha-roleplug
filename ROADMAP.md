@@ -37,7 +37,7 @@ is promised.
   choosing plugs show which ones can. The two columns of a switch's page are closer in length, and long
   lists of plugs or virtual switches scroll inside their card.
 
-- **Not released yet:** on the Plugs tab, an automation or script that switches a plug directly can be
+- **0.7.0:** on the Plugs tab, an automation or script that switches a plug directly can be
   changed to use its virtual switch instead, with a preview first and Undo afterwards.
   A switch's page lists the automations that switch it without checking its Automatic schedule, and can
   add the check, with the same preview and Undo.
