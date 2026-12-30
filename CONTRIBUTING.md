@@ -198,6 +198,7 @@ tests/
     real-tests.js              move an automation to its virtual switch, restart, undo; a brightness goes along
     upgrade-tests.js           from the first and the newest release: nothing set up or counted is lost
     offline-tests.js           a plug goes offline, and the README's sump pump automation says so
+    sharing-tests.js           two switches on one plug: who may switch it, and who gets its energy
     pretend-home.js            gives each test its own Home Assistant, and checks its log for errors
     home-assistant.js          starts and stops that Home Assistant, and signs in
     home/                      its pretend home: three plugs, one that dims, and a few automations
