@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { byName, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { byName, canDim, canDimFeature, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
 import {
@@ -433,6 +433,9 @@ export class GuidedAdd {
     const list = make("div", { className: "plug-list" });
     // A ticked one can always be unticked.
     const whyNot = (plug) => (this.fit.plugs_already_in[plug] && !a.plugs.includes(plug) ? `Already in ${this.fit.plugs_already_in[plug]}` : "");
+    const dimming = make("p", { className: "hint", attributes: { role: "status" } });
+    const sayDimming = () => { dimming.textContent = this.aboutDimming(); };
+    sayDimming();
     const drawPlugs = (filter) => {
       const words = filter.trim().toLowerCase();
       const matching = this.choices.plugs.filter((plug) =>
@@ -445,9 +448,11 @@ export class GuidedAdd {
             a.plugs = event.target.checked ? [...a.plugs, plug.entity_id] : a.plugs.filter((chosen) => chosen !== plug.entity_id);
             this.clearProblem();
             this.relabelMainButton();
+            sayDimming();
           } },
         }),
         document.createTextNode(plug.name),
+        canDim(this.hass.states, plug.entity_id) ? canDimFeature() : null,
         make("small", { text: plug.entity_id }),
         whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
       ])) : [make("p", { className: "message", text: "Nothing matches." })]));
@@ -461,8 +466,28 @@ export class GuidedAdd {
         make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Plug 04", autocomplete: "off" },
           on: { input: (event) => drawPlugs(event.target.value) } }),
         list,
+        dimming,
       ],
     };
+  }
+
+  // What the chosen plugs mean for dimming, when it may not be what's expected. A light with a dimmer
+  // passes a brightness on, and a plug that can't dim comes on at full: no error says so.
+  aboutDimming() {
+    const { kind, plugs } = this.answers;
+    const { states } = this.hass;
+    const nameOf = (plug) => this.choices.plugs.find((each) => each.entity_id === plug)?.name || plug;
+    const dimmers = plugs.filter((plug) => canDim(states, plug));
+    if (KINDS[kind].showAs !== SHOW_AS_LIGHT) {
+      if (!dimmers.length) return "";
+      const wayOut = this.editing ? "" : " To dim, go back and choose Lights or decorations.";
+      return `${listNames(dimmers.map(nameOf))} can dim, but ${this.name} shows as a switch, so it only turns on and off.${wayOut}`;
+    }
+    const details = this.editing?.details;
+    const had = details ? details.plugs.map((plug) => plug.entity_id) : [];
+    const cannot = plugs.filter((plug) => !had.includes(plug) && !canDim(states, plug)).map(nameOf);
+    if (!cannot.length || !(dimmers.length || (details && canDim(states, details.entity_id)))) return "";
+    return `${listNames(cannot)} can't dim. When something sets the brightness of ${this.name}, ${cannot.length > 1 ? "they come" : "it comes"} on at full.`;
   }
 
   // Other virtual switches it turns on and off too. Ones that can't be chosen say why.

@@ -32,50 +32,24 @@ promised; it's a list to choose from.
   Turning off a whole area no longer takes its switches out of service or pauses them, and one outlet
   of a power strip no longer counts the whole strip's power.
 
+- **Not released yet:** a virtual light can dim, and fade, if a plug behind it can. The Plugs tab and the list for
+  choosing plugs show which ones can.
+
 ## Next
 
-### Dimming, then color
-A virtual light only turns on and off today, even when the plug behind it can dim. So putting a dimmer
-behind RolePlug takes its dimming away from dashboards, voice and automations. That's worth fixing first.
+### White temperature, color and effects
+Dimming is built. A plug can't color an ordinary lamp, as it only controls the power. But RolePlug accepts any
+light as a plug, so color bulbs, LED strips and permanent LEDs can be behind a virtual light, and for now it
+passes on only their brightness.
 
-**What's out there.** Plug-in dimmers are common, and Home Assistant shows them as lights. A plug can't
-color an ordinary lamp, as it only controls the power. But RolePlug accepts any light as a plug, so
-color bulbs, LED strips and permanent LEDs can already be behind a virtual light, and those do have
-color, white temperature and effects (Home Assistant's word for animations).
+**The rule stays:** a virtual light can do what the plugs behind it can do, without a setting.
 
-**The rule:** a virtual light can do what the plugs behind it can do. No new setting: it's worked out from
-the plugs, and changes when they do. Only for switches that show as a light, as a Home Assistant switch
-can't dim.
-
-**Step 1: dimming**
-- It can dim if at least one plug behind it can, also inside groups and other virtual switches.
-- Setting 40% sets every plug that can dim to 40%. The others just turn on. Turning on without a
-  brightness leaves the level to each plug.
-- It shows the brightness that was asked for, so the slider stays where you put it while plugs fade or
-  round the number. If a plug is then dimmed on its own, it shows what the plugs really are: that plug's
-  level, or the average of the dimmable ones that are on if there are several. The same after a restart, or
-  when turned on without a brightness, as nothing was asked for then.
-- An offline plug still counts as able to dim, so the slider doesn't come and go.
-- Fades (Home Assistant's *transition*) are passed on too, for turning on and off.
-- The page: a brightness slider on the switch's page. A *Can dim* icon beside protocol and power on the
-  Plugs tab, found by its search too, and the same icon in the list for choosing plugs. If a dimmer is behind a virtual switch that shows as a switch, say that it only turns on and off there.
-- Swapping a dimmer for a plug that can't dim: the page says so before saving, as an automation that asks
-  for 40% would then turn the lamp on at full, without an error.
-- README: dimming, and that a dimmer plug is for lamps that can dim, not for motors or appliances.
-
-**Step 2: white temperature and color.** The same rule, using Home Assistant's own light group as the
-example. The page leaves choosing colors to Home Assistant's own light window.
-
-**Step 3: effects.** Harder, as each maker has its own list. Offer an effect if any plug has it, and send
-it only to the plugs that do.
-
-**Scenes** need nothing of their own: a Home Assistant scene saves a light's brightness and color, so it
-works with a virtual light as each step arrives. Scenes stored in a device, such as a WLED preset, are
-separate from its light, and stay outside RolePlug.
-
-**To decide: shared plugs.** Christmas leaves the LEDs at 30%, and Valentine's then comes on at 30% too, unless its
-automation sets a brightness. Each role could remember its own. Suggested: leave it to the plug at first,
-as many dimmers can be set to come on at a fixed level, and RolePlug would override that.
+- **First, white temperature and color,** using Home Assistant's own light group as the example. The page
+  leaves choosing colors to Home Assistant's own light window.
+- **Then effects** (Home Assistant's word for animations). Harder, as each maker has its own list. Offer an
+  effect if any plug has it, and send it only to the plugs that do.
+- **Scenes** need nothing of their own: a Home Assistant scene saves a light's brightness and color. Scenes
+  stored in a device, such as a WLED preset, are separate from its light, and stay outside RolePlug.
 
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,
@@ -148,6 +122,12 @@ some dishwashers dry for half an hour drawing nothing, and then pump once more. 
   the words beside its name. When a plug has two or more, one small heading above them could say it
   once, sitting close to the roles below it. With only one, the words stay beside the name.
   Decide after using the Plugs tab for a while.
+- **Each role remembers its own brightness** (to discuss). Turned on without a brightness, a light leaves the
+  level to the plug. So if Christmas leaves shared LEDs at 30%, Valentine's comes on at 30% too, unless its
+  automation sets one. RolePlug could remember the last level per virtual light and send that. It fits
+  "automate the role, not the plug", and the level would survive a plug swap.
+  Open concerns: it overrides a dimmer that's set to always come on at a fixed level, and it needs a rule for
+  whether the plug's own button changes what's remembered. Revisit if it bothers someone.
 - **Dashboard card:** one card per virtual switch, with its state, In service and Automatic
   schedule.
 - **Plug details when choosing plugs** (to discuss). The Plugs tab shows each plug's maker and model,
