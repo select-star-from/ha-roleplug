@@ -179,6 +179,15 @@ virtual switch without checking it, so they run even while it's off. That can be
 "everything off when we leave". Node-RED flows, and automations that switch a whole area or device, aren't
 in either list.
 
+To make one of them check it, choose **Add schedule check** beside it. RolePlug shows what the automation would
+skip while the schedule is off, then **Change this automation** adds the condition, and **Undo** takes it out again:
+
+- **If it only switches the virtual switch,** the whole automation gets the condition.
+- **If one action among others switches it,** only that action gets it, and the rest carries on.
+- **If several actions switch it,** such as on and an hour later off, it's checked once, before the first. So
+  turning the schedule off in between can't leave the pump on. Everything after that point is skipped too.
+- **Blueprints and automations written by hand in YAML** can't be changed from here.
+
 **Virtual switches in a virtual switch.** One virtual switch can control others. *Christmas* can hold
 *Tree*, *Porch Lights* and *Candles*, and works like the light switch for a room: **whatever you do to
 Christmas happens to everything in it.** Turn it on or off, take it out of service, or pause its

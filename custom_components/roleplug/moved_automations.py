@@ -1,6 +1,7 @@
 """The automations and scripts RolePlug changed, with how they were, so it can be undone.
 
 WHAT THIS DOES
+    Two kinds of change: using a virtual switch instead of a plug, and checking its Automatic schedule.
     Home Assistant's own editor saves the change (the page asks it to: move-automation.js). This
     only keeps the versions: the first is how it was before RolePlug, the last is what RolePlug made
     of it. Changed again, for another plug? It still goes back to the first, unless someone edited it
@@ -23,6 +24,8 @@ STORE_KEY = f"{DOMAIN}.moved_automations"
 STORE_VERSION = 1
 
 KIND, CONFIG_ID, NAME, SWITCHES, VERSIONS = "kind", "config_id", "name", "switches", "versions"
+ADDED_CHECK = "added_check"
+"""For each of SWITCHES: whether it now checks its schedule, instead of now using it."""
 ONLY_THE_ORIGINAL = 1
 
 type Settings = dict[str, Any]
@@ -42,7 +45,8 @@ class MovedAutomations:
             (
                 {
                     **{key: record[key] for key in (KIND, CONFIG_ID, NAME)},
-                    SWITCHES: list(dict.fromkeys(record[SWITCHES])),
+                    SWITCHES: switches_in(record, added_check=False),
+                    "schedules": switches_in(record, added_check=True),
                     "before": record[VERSIONS][0],
                     "after": record[VERSIONS][-1],
                 }
@@ -51,15 +55,18 @@ class MovedAutomations:
             key=lambda each: each[NAME].casefold(),
         )
 
-    async def remember(self, kind: str, config_id: str, name: str, switch: str, before: Settings, after: Settings) -> None:
+    async def remember(
+        self, kind: str, config_id: str, name: str, switch: str, before: Settings, after: Settings, added_check: bool = False
+    ) -> None:
         """Just before it's saved."""
         record = self.moved.get(key_of(kind, config_id))
         if record is None or record[VERSIONS][-1] != before:
-            record = {KIND: kind, CONFIG_ID: config_id, SWITCHES: [], VERSIONS: [before]}
+            record = {KIND: kind, CONFIG_ID: config_id, SWITCHES: [], ADDED_CHECK: [], VERSIONS: [before]}
         self.moved[key_of(kind, config_id)] = {
             **record,
             NAME: name,
             SWITCHES: [*record[SWITCHES], switch],
+            ADDED_CHECK: [*checks_in(record), added_check],
             VERSIONS: [*record[VERSIONS], after],
         }
         await self.store.async_save(self.moved)
@@ -69,7 +76,7 @@ class MovedAutomations:
         record = self.moved.get(key_of(kind, config_id))
         if record is None:
             return
-        record = {**record, SWITCHES: record[SWITCHES][:-1], VERSIONS: record[VERSIONS][:-1]}
+        record = {**record, SWITCHES: record[SWITCHES][:-1], ADDED_CHECK: checks_in(record)[:-1], VERSIONS: record[VERSIONS][:-1]}
         if len(record[VERSIONS]) == ONLY_THE_ORIGINAL:
             await self.forget(kind, config_id)
             return
@@ -85,6 +92,17 @@ class MovedAutomations:
         """RolePlug was removed: delete its file."""
         self.moved = {}
         await self.store.async_remove()
+
+
+def checks_in(record: dict[str, Any]) -> list[bool]:
+    """A record from before RolePlug could add the check doesn't have them."""
+    return record.get(ADDED_CHECK) or [False] * len(record[SWITCHES])
+
+
+def switches_in(record: dict[str, Any], added_check: bool) -> list[str]:
+    """Each once."""
+    each = zip(record[SWITCHES], checks_in(record), strict=True)
+    return list(dict.fromkeys(switch for switch, is_check in each if is_check == added_check))
 
 
 def key_of(kind: str, config_id: str) -> str:

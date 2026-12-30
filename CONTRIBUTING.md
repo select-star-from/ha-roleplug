@@ -97,6 +97,7 @@ custom_components/roleplug/
   plug_power_sensors.py      finds the power sensor on a plug's own device, or on the strip it's part of
   outlet_power.py            which power sensor belongs to which outlet of a power strip         (pure)
   move_automations.py        points an automation at a virtual switch instead of its plugs       (pure)
+  schedule_check.py          makes an automation check a virtual switch's Automatic schedule       (pure)
   moved_automations.py       remembers how an automation was before RolePlug changed it, for Undo
   switch_usage.py            the automations and scripts that use an entity, or ignore its Automatic schedule
   node_red.py                whether Node-RED is set up (its flows can't be seen)
@@ -109,7 +110,9 @@ custom_components/roleplug/
     add-switch.js              the guided questions: adding a switch, or changing one setting
     setup-summary.js           the setup summary, shared by the Add and a switch's page
     switch-page.js             one switch: controls, plugs, power, where it's used, setup
-    move-automation.js         makes an automation use a virtual switch instead of a plug, with Undo
+    change-automation.js       changes an automation through Home Assistant's editor, with a preview first
+    move-automation.js         makes an automation use a virtual switch instead of a plug; the list with Undo
+    add-schedule-check.js      makes an automation check a virtual switch's Automatic schedule
     entity-ids.js              the question that changes a switch's entity IDs
     texts.js                   the explanations from strings.json, and their bold / list formatting
     running-demo.js            the moving picture of "switched on" versus "running"
@@ -198,7 +201,7 @@ tests/
     stand-in.js                stands in for Home Assistant, answering from replies.json
     theme.js                   Home Assistant's standard colors and sizes, light and dark
   real/                      whole journeys in a real, running Home Assistant (npm run test:real)
-    real-tests.js              move an automation to its virtual switch, restart, undo; a brightness goes along
+    real-tests.js              move an automation to its virtual switch, restart, undo; a brightness goes along; the schedule check
     upgrade-tests.js           from the first and the newest release: nothing set up or counted is lost
     offline-tests.js           a plug goes offline, and the README's sump pump automation says so
     page-journey-tests.js      add, change, rename and delete a switch on the page, and in Home Assistant's own form
@@ -217,6 +220,7 @@ tests/
   test_plug_protocol.py                                      logic, no Home Assistant needed
   test_plug_power_sensors.py finding a plug's own power sensor
   test_move_automations.py   pointing an automation at a virtual switch instead of its plug       (pure)
+  test_schedule_check.py     making an automation check the Automatic schedule                     (pure)
   test_moved_automations.py  end to end, through Home Assistant's own editor: change it, undo it
   test_switch_usage.py       automations and scripts that use a switch; noticing Node-RED
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
@@ -231,7 +235,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in a few seconds:
 
 ```
-pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_running_suggestion.py tests/test_offline_plugs.py tests/test_move_automations.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_dimming.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
+pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_running_suggestion.py tests/test_offline_plugs.py tests/test_move_automations.py tests/test_schedule_check.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_dimming.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):

@@ -12,6 +12,7 @@ import { EVERYDAY, addSwitch, installRolePlug, openPlugs, press, stateOnceThere,
 
 const PLUG = "switch.plug_1";
 const PORCH = "switch.porch_lights";
+const SCHEDULE = `${PORCH}_automatic_schedule`;
 const DUSK = "automation.on_at_dusk";
 const FLAG = /switch Plug 1 directly/;
 
@@ -100,4 +101,43 @@ test("a brightness goes along to a virtual light", async ({ page, home }) => {
   await home.act("automation.trigger", "automation.reading_light");
   await expect.poll(() => brightness("light.plug_3")).toBe(FORTY_PERCENT);
   await expect.poll(() => brightness("light.desk_lamp")).toBe(FORTY_PERCENT);
+});
+
+test("an automation is made to check the Automatic schedule, so pausing stops it, and it can be undone", async ({ page, home }) => {
+  await installRolePlug(home);
+  const id = await addSwitch(home, { ...EVERYDAY, name: "Porch Lights", plugs: [PLUG], schedule_switch: true });
+  await expect.poll(() => stateOnceThere(home, SCHEDULE)).toBe("on");
+  const turnOn = { action: "switch.turn_on", target: { entity_id: PORCH } };
+  await home.ask("POST", "/api/config/automation/config/porch", { alias: "Porch at dusk", triggers: [], conditions: [], actions: [turnOn] });
+  await home.ask("POST", "/api/config/automation/config/both", { alias: "Tell and light", triggers: [], conditions: [], actions: [turnOn, { event: "test_told" }] });
+  await expect.poll(() => stateOnceThere(home, "automation.tell_and_light")).toBe("on");
+  const before = home.savedAutomations();
+
+  for (const [name, preview] of [["Porch at dusk", "Porch at dusk would do nothing."], ["Tell and light", "Tell and light would no longer switch Porch Lights."]]) {
+    await page.goto(`${home.address}/roleplug/switch/${id}`);
+    await press(page, `Add schedule check to ${name}`);
+    await expect(page.getByText(preview)).toBeVisible();
+    await press(page, "Change this automation");
+    await expect(page.getByRole("button", { name: `Add schedule check to ${name}` })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: `Undo ${name}` })).toBeVisible();
+  }
+
+  const run = (automation) => home.act("automation.trigger", automation, { skip_condition: false });
+  await home.act("switch.turn_off", SCHEDULE);
+  await run("automation.porch_at_dusk");
+  await run("automation.tell_and_light");
+  expect(await home.stateOf(PLUG)).toBe("off");
+  await home.act("switch.turn_on", SCHEDULE);
+  for (const automation of ["automation.porch_at_dusk", "automation.tell_and_light"]) {
+    await run(automation);
+    await expect.poll(() => home.stateOf(PLUG)).toBe("on");
+    await home.act("switch.turn_off", PORCH);
+    await expect.poll(() => home.stateOf(PLUG)).toBe("off");
+  }
+
+  await press(page, "Undo Porch at dusk");
+  await expect(page.getByRole("button", { name: "Add schedule check to Porch at dusk" })).toBeVisible();
+  await press(page, "Undo Tell and light");
+  await expect(page.getByRole("button", { name: "Add schedule check to Tell and light" })).toBeVisible();
+  expect(home.savedAutomations()).toBe(before);
 });
