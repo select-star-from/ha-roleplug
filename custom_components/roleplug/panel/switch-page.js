@@ -514,7 +514,7 @@ export class SwitchPage {
   // Which automations and scripts check the Automatic schedule, one per line.
   checkedBy() {
     const checks = this.details.schedule_checked_by;
-    if (!checks.length) return make("small", { text: "No automations or scripts check whether this is on." });
+    if (!checks.length) return make("small", { text: "No automations or scripts check whether Automatic schedule is on." });
     return this.usersUnder(checks.length === ONE_NAME
       ? "This one checks whether Automatic schedule is on:"
       : "These check whether Automatic schedule is on:", checks);
