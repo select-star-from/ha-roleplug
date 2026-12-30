@@ -172,6 +172,11 @@ checks it first, and only goes ahead while it's on:
 - **Node-RED:** before the action, add a *current state* node for
   `switch.porch_lights_automatic_schedule` that only lets the message through when it's on.
 
+The switch's page on RolePlug lists the automations and scripts that check it, and those that switch the
+virtual switch without checking it, so they run even while it's off. That can be on purpose, such as
+"everything off when we leave". Node-RED flows, and automations that switch a whole area or device, aren't
+in either list.
+
 **Virtual switches in a virtual switch.** One virtual switch can control others. *Christmas* can hold
 *Tree*, *Porch Lights* and *Candles*, and works like the light switch for a room: **whatever you do to
 Christmas happens to everything in it.** Turn it on or off, take it out of service, or pause its

@@ -7,7 +7,8 @@ WHAT THIS DOES
     Only on, off and toggle, with a brightness or a fade when the virtual switch passes those on. Triggers and conditions stay as they are: an automation that
     starts when someone presses the plug's button should keep doing that. So do templates, actions
     with other settings, such as a color, and blueprints. What stays is listed, to check by hand.
-    Also says whether an automation switches a plug at all, or only reads it.
+    Also says whether an automation switches a plug at all, or only reads it, and whether it checks
+    a switch such as an Automatic schedule.
 READS
     The automation or script passed in. It isn't changed.
 WRITES
@@ -108,6 +109,22 @@ def switches_a_plug(config: dict[str, Any], plugs: dict[str, str | None]) -> boo
     a message. When in doubt, such as with a template, it counts."""
     named = pattern_of(every_name(plugs))
     return any(named.search(str(entities)) for step in every_step(config) for entities in entities_acted_on(step))
+
+
+def checks(config: dict[str, Any], switch: dict[str, str | None]) -> bool:
+    """Whether what it does can depend on the switch: named in a condition, a template or a blueprint's settings.
+    Not when it only starts on it, or turns it on or off. Where the condition is doesn't matter, so one that
+    comes too late, or guards something else, counts as well."""
+    names = set(every_name(switch))
+    return bool({IN_CONDITION, IN_BLUEPRINT} & set(places_naming(config, names))) or in_a_template(config, pattern_of(names))
+
+
+def in_a_template(value: Any, named: re.Pattern[str]) -> bool:
+    if isinstance(value, dict):
+        return any(in_a_template(inside, named) for key, inside in value.items() if key not in ONLY_WORDS)
+    if isinstance(value, list):
+        return any(in_a_template(each, named) for each in value)
+    return isinstance(value, str) and TEMPLATE in value and bool(named.search(value))
 
 
 def every_step(holder: Any) -> Iterator[dict[str, Any]]:

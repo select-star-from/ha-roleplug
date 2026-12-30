@@ -6,6 +6,7 @@ import pytest
 
 from custom_components.roleplug.move_automations import (
     Move,
+    checks,
     point_at_switch,
     settings_passed_on,
     switches_a_plug,
@@ -179,3 +180,44 @@ def test_once_moved_it_no_longer_switches_the_plug():
     config = {**READS_IT, "actions": [turn("turn_on", PLUG_A)]}
     assert switches_a_plug(config, PLUGS)
     assert not switches_a_plug(point_at_switch(config, PLUGS, PORCH).config, PLUGS)
+
+
+SCHEDULE = "switch.porch_automatic_schedule"
+SCHEDULE_KNOWN_AS = "4567cdef"
+IS_ON = {"condition": "state", "entity_id": SCHEDULE, "state": "on"}
+IS_ON_TEMPLATE = f"{{{{ is_state('{SCHEDULE}', 'on') }}}}"
+
+
+def checks_schedule(config: dict) -> bool:
+    return checks(config, {SCHEDULE: SCHEDULE_KNOWN_AS})
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"conditions": [IS_ON]},
+        {"conditions": [{"condition": "and", "conditions": [IS_ON]}]},
+        {"conditions": IS_ON_TEMPLATE},
+        {"conditions": [{"condition": "device", "domain": "switch", "type": "is_on", "entity_id": SCHEDULE_KNOWN_AS}]},
+        {"actions": [IS_ON, turn("turn_on", PORCH)]},
+        {"actions": [{"if": [IS_ON], "then": [turn("turn_on", PORCH)]}]},
+        {"actions": [{"choose": [{"conditions": [IS_ON], "sequence": [turn("turn_on", PORCH)]}]}]},
+        {"actions": [{"action": f"switch.turn_{{{{ 'on' if is_state('{SCHEDULE}', 'on') else 'off' }}}}"}]},
+        {"use_blueprint": {"path": "dusk.yaml", "input": {"only_while": SCHEDULE}}},
+    ],
+)
+def test_every_way_to_check_the_schedule_counts(config):
+    assert checks_schedule(config)
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"triggers": [{"trigger": "state", "entity_id": SCHEDULE, "to": "on"}], "actions": [turn("turn_on", PORCH)]},
+        {"actions": [turn("turn_off", [SCHEDULE, PORCH])]},
+        {"description": f"Ignores {SCHEDULE}", "actions": [turn("turn_on", PORCH)]},
+        {"conditions": [{"condition": "state", "entity_id": f"{SCHEDULE}_2", "state": "on"}]},
+    ],
+)
+def test_starting_on_the_schedule_or_turning_it_off_is_not_checking_it(config):
+    assert not checks_schedule(config)

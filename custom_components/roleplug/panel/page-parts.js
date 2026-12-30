@@ -503,6 +503,7 @@ export const STYLE = `
   .line .what b { display: flex; align-items: center; font-weight: var(--ha-font-weight-medium); }
   .line .what small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
   .line .what ul.checked-by { list-style: none; margin: 0; padding: 0; }
+  .schedule-users { display: grid; gap: var(--ha-space-2); }
   .line-block.dates { padding: var(--ha-space-3) 0; }
   .line-block.dates b { font-weight: var(--ha-font-weight-medium); }
   .date-list { display: flex; flex-wrap: wrap; gap: var(--ha-space-1) var(--ha-space-6); margin-top: var(--ha-space-1); }

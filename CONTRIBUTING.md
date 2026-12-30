@@ -97,7 +97,7 @@ custom_components/roleplug/
   outlet_power.py            which power sensor belongs to which outlet of a power strip         (pure)
   move_automations.py        points an automation at a virtual switch instead of its plugs       (pure)
   moved_automations.py       remembers how an automation was before RolePlug changed it, for Undo
-  switch_usage.py            the automations and scripts that use an entity
+  switch_usage.py            the automations and scripts that use an entity, or ignore its Automatic schedule
   node_red.py                whether Node-RED is set up (its flows can't be seen)
   panel/                     the page itself: plain JavaScript, no build step
     roleplug-panel.js          title bar, tabs, and which view shows (/roleplug, /roleplug/plugs, ...)

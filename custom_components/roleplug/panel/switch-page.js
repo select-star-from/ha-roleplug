@@ -6,7 +6,7 @@
  *     Note        only when there are no plugs (offline plugs show in Assigned plugs)
  *     Controls    the switch itself; its brightness, if a plug behind it can dim; In service, and its dates if it has any (first
  *                 day, last day); Automatic schedule (if it has one),
- *                 with which automations check it. The (i) button opens the full explanation,
+ *                 with which automations check it, and which switch this one without checking. The (i) button opens the full explanation,
  *                 the same words as everywhere else (texts.js).
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
  *     Every plug  only with virtual switches assigned: each real plug at any depth, once, and
@@ -369,7 +369,7 @@ export class SwitchPage {
       const scheduleOn = this.state(schedule) === STATE_ON;
       lines.push(this.line("Automatic schedule", null,
         this.slider(scheduleOn, "Automatic schedule", () => this.askAboutSchedule(!scheduleOn)),
-        { help: SCHEDULE_HELP, extra: make("div", {}, [this.partlyScheduled(), this.checkedBy()]) }));
+        { help: SCHEDULE_HELP, extra: make("div", { className: "schedule-users" }, [this.partlyScheduled(), this.checkedBy(), this.ignoredBy(), this.details.node_red ? make("small", { text: NODE_RED_NOTE }) : null]) }));
       if (this.isAsking(ABOUT_SCHEDULE, scheduleOn)) lines.push(this.scheduleQuestion());
     }
     return this.section("Controls", lines);
@@ -513,9 +513,22 @@ export class SwitchPage {
   checkedBy() {
     const checks = this.details.schedule_checked_by;
     if (!checks.length) return make("small", { text: "Not currently checked by any automations or scripts." });
+    return this.usersUnder("Checked by:", checks);
+  }
+
+  // Which switch it without checking. Not a warning: "everything off when we leave" is right to ignore it.
+  ignoredBy() {
+    const { name, schedule_ignored_by: ignoring } = this.details;
+    if (!ignoring.length) return null;
+    return this.usersUnder(ignoring.length === ONE_NAME
+      ? `This one switches ${name} without checking, so it runs even while Automatic schedule is off:`
+      : `These switch ${name} without checking, so they run even while Automatic schedule is off:`, ignoring);
+  }
+
+  usersUnder(heading, users) {
     return make("small", {}, [
-      document.createTextNode("Checked by:"),
-      make("ul", { className: "checked-by" }, checks.map((item) => make("li", {}, [this.link(item)]))),
+      document.createTextNode(heading),
+      make("ul", { className: "checked-by" }, users.map((item) => make("li", {}, [this.link(item)]))),
     ]);
   }
 
@@ -746,7 +759,7 @@ export class SwitchPage {
   deleteQuestion() {
     const d = this.details;
     const entities = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities)].filter(Boolean);
-    const users = [...new Map([...d.used_by, ...d.schedule_checked_by].map((item) => [item.name, item])).values()];
+    const users = [...new Map([...d.used_by, ...d.schedule_used_by].map((item) => [item.name, item])).values()];
     const groups = [...new Set(d.groups_above.map((chain) => chain[chain.length - 1].name))];
     return make("div", { className: "explain danger" }, [
       make("p", {}, [make("b", { text: `Delete ${d.name}?` })]),
