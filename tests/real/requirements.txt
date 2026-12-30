@@ -1,0 +1,2 @@
+# The Home Assistant these tests start. It downloads what else it needs the first time it runs.
+homeassistant==2026.12.4

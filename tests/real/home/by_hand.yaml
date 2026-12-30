@@ -1,0 +1,9 @@
+- id: by_hand
+  alias: Written by hand
+  triggers:
+    - trigger: event
+      event_type: test_by_hand
+  actions:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.plug_1
