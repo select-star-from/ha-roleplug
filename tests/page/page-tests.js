@@ -7,9 +7,11 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { answerNext, answerNextWith, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
+import { answerNext, answerNextWith, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage, REPLIES } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
+const DESKTOP = { width: 1440, height: 1000 };
+const LOPSIDED = 1.6; // times as long as the other column
 const PUMP_PAGE = "/switch/id_of_Pump";
 const GARDEN_PAGE = "/switch/id_of_Garden";
 const LOOKUP = "roleplug/plug_power_sensors";
@@ -443,6 +445,59 @@ test("virtual switches are in name order, with those out of service last", async
   await openPage(page, "", { changed: { "switch.pond_in_service": "off" } });
   await expect(names).toHaveText(["Garden", "Pump", "Pond"]);
 });
+
+const withPlugs = (count) => {
+  const [plug] = REPLIES["Pump's page"].plugs;
+  return { ...REPLIES["Pump's page"], plugs: Array.from({ length: count }, (_, number) => ({ ...plug, entity_id: `switch.strip_${number + 1}` })) };
+};
+const openWithPlugs = (page, count) => openPage(page, PUMP_PAGE, {
+  answering: { "roleplug/switch": withPlugs(count) }, changed: Object.fromEntries(withPlugs(count).plugs.map((plug) => [plug.entity_id, { state: "on", attributes: {} }])),
+});
+
+test("ten plugs all show, and more than that scroll inside the card", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openWithPlugs(page, 10);
+  await expect(page.getByText("switch.strip_10", { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Assigned plugs" })).toHaveCount(0);
+
+  await openWithPlugs(page, 20);
+  const list = page.getByRole("group", { name: "Assigned plugs" });
+  const shows = (number) => list.evaluate((box, index) => box.children[index].getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom, number - 1);
+  await expect.poll(() => shows(11)).toBe(false);
+  expect(await shows(10)).toBe(true);
+  await expect(list).toHaveClass("scroll-list more-below");
+  await list.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => shows(20)).toBe(true);
+  await expect(list).toHaveClass("scroll-list more-above");
+});
+
+test("a scrolled list stays where it was when a plug changes", async ({ page }) => {
+  await openWithPlugs(page, 20);
+  const list = page.getByRole("group", { name: "Assigned plugs" });
+  await expect.poll(() => list.evaluate((box) => { box.scrollTop = 100; return box.scrollTop; })).toBe(100);
+  await list.focus();
+  await changeState(page, "switch.strip_1", "off");
+  await expect(list.getByText("Off", { exact: true })).toHaveCount(1);
+  expect(await list.evaluate((box) => box.scrollTop)).toBe(100);
+  await expect(list).toBeFocused();
+});
+
+// Setup used to sit in the right column, which made that one more than twice as long as the left.
+for (const [whose, address] of [["a switch's", PUMP_PAGE], ["a group's", GARDEN_PAGE]]) {
+  test(`${whose} page: neither column is far longer than the other, and Setup is below both`, async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await openPage(page, address);
+    const columns = page.locator(".page-columns .column");
+    await expect(columns).toHaveCount(2);
+    const [left, right] = [await columns.first().boundingBox(), await columns.last().boundingBox()];
+    expect(right.y).toBe(left.y); // side by side
+    expect(Math.max(left.height, right.height) / Math.min(left.height, right.height)).toBeLessThan(LOPSIDED);
+    const setup = await page.locator("section", { has: page.getByRole("heading", { name: "Setup", exact: true }) }).boundingBox();
+    expect(setup.y).toBeGreaterThan(Math.max(left.y + left.height, right.y + right.height));
+    expect(setup.width).toBeGreaterThan(left.width + right.width);
+  });
+}
 
 for (const [view, open] of Object.entries(EVERY_VIEW)) {
   test(`nothing is cut off or scrolls sideways on a phone: ${view}`, async ({ page }) => {

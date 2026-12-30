@@ -136,7 +136,7 @@ export function infoButton(label, open, toggle) {
 
 // Redrawing replaces every element, which would drop a keyboard user's focus back to the top of the
 // page. This puts it back on the same control: the one with the same name, or else in the same place.
-const CONTROLS = "button, a[href], input, select";
+const CONTROLS = "button, a[href], input, select, .scroll-list";
 const nameOfControl = (control) => control.getAttribute("aria-label") || control.id || control.textContent;
 
 export function keepFocus(area, redraw) {
@@ -150,6 +150,47 @@ export function keepFocus(area, redraw) {
   const after = [...area.querySelectorAll(CONTROLS)];
   const again = after.filter((control) => nameOfControl(control) === name)[sameNameBefore] || after[place];
   if (again) again.focus({ preventScroll: true });
+}
+
+// A list in a card: up to ten rows show, and with more it scrolls inside the card. Half of the next row
+// shows too, and the edges with more past them fade, so it's clear even where scrollbars are hidden. Rows differ in height (a
+// name can wrap, a plug can be shared), so the height is measured, and again when the width changes.
+// label: says which list it is to a screen reader, and finds it again after a redraw.
+const MOST_ROWS = 10;
+const HALF = 0.5;
+const WHOLE_PIXEL = 1; // scrolled all the way can still be a fraction off
+// Ten rows of two lines can fill a phone. Then fewer show, so there's room beside the list to scroll the page.
+const PHONE_WIDTH = 600;
+const MOST_OF_A_PHONE = 0.75;
+
+export function scrollingList(label, rows) {
+  if (rows.length <= MOST_ROWS) return rows;
+  const list = make("div", { className: "scroll-list", attributes: { role: "group", "aria-label": label, tabindex: "0" }, on: { scroll: () => fadeEdges() } }, rows);
+  const fadeEdges = () => {
+    list.classList.toggle("more-above", list.scrollTop >= WHOLE_PIXEL);
+    list.classList.toggle("more-below", list.scrollHeight - list.clientHeight - list.scrollTop >= WHOLE_PIXEL);
+  };
+  new ResizeObserver(() => {
+    const start = rows[0].getBoundingClientRect().top;
+    const most = innerWidth < PHONE_WIDTH ? innerHeight * MOST_OF_A_PHONE : Infinity;
+    const halfway = rows.slice(1, MOST_ROWS + 1).map((row) => row.getBoundingClientRect()).map((row) => row.top - start + row.height * HALF);
+    list.style.maxHeight = `${halfway.findLast((height) => height <= most) || halfway[0]}px`;
+    fadeEdges();
+  }).observe(list);
+  return [list];
+}
+
+// Redrawing makes new lists, scrolled to the top. This puts them back where they were.
+export function keepScroll(area, redraw) {
+  const before = new Map([...area.querySelectorAll(".scroll-list")].map((list) =>
+    [list.getAttribute("aria-label"), { top: list.scrollTop, height: list.style.maxHeight }]));
+  redraw();
+  for (const list of area.querySelectorAll(".scroll-list")) {
+    const was = before.get(list.getAttribute("aria-label"));
+    if (!was) continue;
+    list.style.maxHeight = was.height; // it can't scroll until it has its height
+    list.scrollTop = was.top;
+  }
 }
 
 // Said wherever automations and scripts are listed and Node-RED is set up: its flows live inside Node-RED.
@@ -424,7 +465,7 @@ export const STYLE = `
   .note span { flex: 1; }
   .note.counted-twice { flex-direction: column; align-items: flex-start; margin-top: var(--ha-space-3); }
   .counted-twice p { margin: 0 0 var(--ha-space-2); }
-  .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; }
+  .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; margin-bottom: var(--ha-space-4); }
   .page-columns .column { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: var(--ha-space-4); }
   .section { padding: var(--ha-space-4); }
   .section h3 { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: 0 0 var(--ha-space-1); }
@@ -435,6 +476,15 @@ export const STYLE = `
   .line { display: flex; align-items: center; gap: var(--ha-space-3); padding: var(--ha-space-2) 0; min-height: var(--roleplug-row); box-sizing: border-box; }
   .section > .line { border-top: var(--roleplug-line); }
   .section > h3 + .line { border-top: 0; }
+  /* Reaches the card's edges, so its scrollbar is there and focus outlines aren't cut off. */
+  .scroll-list { --above: 0px; --below: 0px; scroll-padding: var(--ha-space-8) 0;
+                 mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
+                 overflow-y: auto; margin: 0 calc(-1 * var(--ha-space-4)); padding: 0 var(--ha-space-4);
+                 border-top: var(--roleplug-line); border-bottom: var(--roleplug-line); }
+  .scroll-list.more-above { --above: var(--ha-space-8); }
+  .scroll-list.more-below { --below: var(--ha-space-8); }
+  .scroll-list:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); mask-image: none; } /* the whole outline shows */
+  .scroll-list > .line + .line { border-top: var(--roleplug-line); }
   .line.item.out-of-service b { color: var(--secondary-text-color); font-weight: var(--ha-font-weight-normal); }
   .line.item { min-height: var(--roleplug-item); padding: var(--ha-space-1) 0; }
   .line .what .rest { margin-left: calc(-1 * var(--ha-space-3)); }
@@ -484,7 +534,11 @@ export const STYLE = `
   .use:first-child { border-top: 0; }
   .use a { flex: 1; display: flex; align-items: center; min-height: var(--roleplug-target); }
   .use small { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
-  .section .summary { background: transparent; padding: 0; }
+  /* Two columns of rows where they fit, read down and then across. Every row has a line above it;
+     the clip hides the one at the top of each column. */
+  .section .summary { background: transparent; border-radius: 0; padding: 0; columns: 2 340px; column-gap: var(--ha-space-8);
+                      clip-path: inset(var(--ha-border-width-md) calc(-1 * var(--ha-space-4)) calc(-1 * var(--ha-space-4))); }
+  .section .summary div { break-inside: avoid; border-top: var(--roleplug-line); }
   button.plain.danger { color: var(--roleplug-error-text); }
   .section > .buttons > button.plain:first-child { margin-left: calc(-1 * var(--ha-space-4)); }
   button.main.danger { background: var(--roleplug-error-filled); }

@@ -28,6 +28,7 @@ const CONNECTION_LOST = { type: "result", success: false, error: { code: 3, mess
 const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url)));
 export const MESSAGES = read("messages.json");
 const { states, replies } = read("replies.json");
+export const REPLIES = replies;
 
 // {step: {power: {title: "x"}}} -> {"step.power.title": "x"}, as Home Assistant sends them.
 function flattened(texts, before = "") {
@@ -52,7 +53,7 @@ function startHomeAssistant({ answers, states, failing, answering, connectionLos
     delete window.failing[kind];
     if (failure) throw failure; // Home Assistant's own errors aren't Error objects either
   };
-  const hass = {
+  let hass = {
     language: "en",
     config: { components: [] },
     states,
@@ -78,8 +79,9 @@ function startHomeAssistant({ answers, states, failing, answering, connectionLos
   page.narrow = innerWidth < narrowBelow;
   page.hass = hass;
   window.changeState = (entityId, state) => {
-    hass.states = { ...hass.states, [entityId]: { ...hass.states[entityId], state } };
-    page.hass = { ...hass };
+    // A new object each time, as Home Assistant does: the page compares it with the one before.
+    hass = { ...hass, states: { ...hass.states, [entityId]: { ...hass.states[entityId], state } } };
+    page.hass = hass;
   };
   showAddress();
   document.body.append(page);

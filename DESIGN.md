@@ -36,6 +36,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Home Assistant elements:** use only `ha-icon`, `ha-state-icon` and `ha-menu-button` freely. Others may not be loaded on a custom page, so check first and provide a fallback, as the icon picker does.
 - **Buttons:** one filled button per view or open question. All others are plain text buttons.
 - **Out of service:** in any list that shows which virtual switches are out of service, they go last. Each part is in name order.
+- **Long lists in a card:** ten rows show (fewer if they would fill a phone); with more, the list scrolls inside the card and fades at the edges with more past them. Use `scrollingList()`, and redraw through `keepScroll()`.
 - **Rows:** 56px minimum; 48px for the plugs and switches listed in a card. If a row opens something, the whole row is the target.
 - **Links in a list with other controls:** plain name, then `iconLink()`, so the card isn't all blue. Entity IDs only where two names are the same.
 - **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.
