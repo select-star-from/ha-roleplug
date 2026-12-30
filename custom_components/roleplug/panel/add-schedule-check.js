@@ -12,21 +12,21 @@
  */
 
 import { ChangeAutomation } from "./change-automation.js";
-import { listNames, make } from "./page-parts.js";
+import { inBold, listNames, make, say } from "./page-parts.js";
 
 const ADD_SCHEDULE_CHECK = "roleplug/add_schedule_check";
 const SCRIPT = "script";
 const WHEN_OFF = "While Automatic schedule is off,";
 // By where the check goes.
 const WHAT_WAITS = {
-  everything: ({ item }) => `${WHEN_OFF} ${item.name} would do nothing${item.kind === SCRIPT ? ", even when you run it yourself" : ""}.`,
-  only_the_action: ({ item, owner }) => `${WHEN_OFF} ${item.name} would no longer switch ${owner.name}. The rest of it carries on as now.`,
-  from_there: ({ item, owner }) => `${WHEN_OFF} ${item.name} would stop just before it switches ${owner.name}. What comes before that carries on as now.`,
+  everything: ({ item }) => say`${WHEN_OFF} ${inBold(item.name)} would do nothing${item.kind === SCRIPT ? ", even when you run it yourself" : ""}.`,
+  only_the_action: ({ item, owner }) => say`${WHEN_OFF} ${inBold(item.name)} would no longer switch ${owner.name}. The rest of it carries on as now.`,
+  from_there: ({ item, owner }) => say`${WHEN_OFF} ${inBold(item.name)} would stop just before it switches ${owner.name}. What comes before that carries on as now.`,
 };
 const WHY_NOT = {
-  blueprint: ({ item }) => `${item.name} is made from a blueprint, so RolePlug can't add the check.`,
-  already_checks: ({ item }) => `${item.name} already checks Automatic schedule.`,
-  not_found: ({ item, owner }) => `${item.name} no longer switches ${owner.name}.`,
+  blueprint: ({ item }) => say`${inBold(item.name)} is made from a blueprint, so RolePlug can't add the check.`,
+  already_checks: ({ item }) => say`${inBold(item.name)} already checks Automatic schedule.`,
+  not_found: ({ item, owner }) => say`${inBold(item.name)} no longer switches ${owner.name}.`,
 };
 
 export class AddScheduleCheck extends ChangeAutomation {
@@ -35,7 +35,7 @@ export class AddScheduleCheck extends ChangeAutomation {
   }
 
   get title() {
-    return `Make ${this.item.name} check Automatic schedule`;
+    return say`Make ${inBold(this.item.name)} check Automatic schedule`;
   }
 
   get byHand() {
@@ -58,7 +58,7 @@ export class AddScheduleCheck extends ChangeAutomation {
     const { waits, why_not: whyNot, also } = this.found;
     return [
       make("p", { text: waits ? WHAT_WAITS[waits](this) : WHY_NOT[whyNot](this) }),
-      also.length ? make("p", { text: `It would also skip: ${listNames(also)}.` }) : null,
+      also.length ? make("p", { text: say`It would also skip: ${listNames(also.map(({ name, is_phrase: isPhrase }) => (isPhrase ? inBold(name) : name)))}.` }) : null,
     ];
   }
 }

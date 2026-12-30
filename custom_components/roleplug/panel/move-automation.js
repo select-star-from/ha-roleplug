@@ -18,7 +18,7 @@
  */
 
 import { ChangeAutomation, FORGET_MOVE, NOT_FOUND, button, same, settingsPath, why } from "./change-automation.js";
-import { listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { inBold, listNames, make, problemBox, say, whatFailed } from "./page-parts.js";
 
 const MOVE_AUTOMATION = "roleplug/move_automation";
 const MOVED_AUTOMATIONS = "roleplug/moved_automations";
@@ -126,7 +126,7 @@ export class MovedAutomations {
   drawOne(each) {
     if (each === this.asking) {
       return make("div", { className: "move-preview", attributes: { role: "alert" } }, [
-        make("p", { text: `${each.name} was changed again after RolePlug changed it. Undo puts back the version from before RolePlug, so the later changes are lost.` }),
+        make("p", { text: say`${inBold(each.name)} was changed again after RolePlug changed it. Undo puts back the version from before RolePlug, so the later changes are lost.` }),
         make("div", { className: "buttons tight" }, [
           button("Cancel", () => { this.asking = null; this.draw(); }),
           button("Undo and lose later changes", () => this.undo(each, true), "plain danger"),
@@ -166,8 +166,8 @@ export class MovedAutomations {
     } catch (error) {
       if (error.status_code === NOT_FOUND) {
         await this.forget(each);
-        this.problem ||= `${each.name} no longer exists, so there's nothing to undo.`;
-      } else this.problem = whatFailed(`Couldn't undo the change to ${each.name}`, why(error));
+        this.problem ||= say`${inBold(each.name)} no longer exists, so there's nothing to undo.`;
+      } else this.problem = whatFailed(say`Couldn't undo the change to ${inBold(each.name)}`, why(error));
       this.draw();
     } finally {
       this.undoing = false;
@@ -180,7 +180,7 @@ export class MovedAutomations {
       this.moved = this.moved.filter((other) => other !== each);
       this.problem = "";
     } catch (error) {
-      this.problem = whatFailed(`Couldn't take ${each.name} off this list`, error);
+      this.problem = whatFailed(say`Couldn't take ${inBold(each.name)} off this list`, error);
     }
     this.draw();
   }

@@ -111,6 +111,7 @@ test("an automation written by hand, or one that can't be read, says so", async 
   await failNext(page, `GET ${NIGHT_SETTINGS}`);
   await press(page, "Use Pump instead of Plug A in Pump off at night");
   await expect(page.getByRole("alert")).toContainText("Couldn't read Pump off at night");
+  await expect(page.getByRole("alert").locator("b")).toHaveText("Pump off at night");
 });
 
 const CHANGED = "changed by RolePlug: Pump off at night";
@@ -630,7 +631,7 @@ test("an automation leaves the ignoring list once Home Assistant has reloaded it
 });
 
 for (const [title, reply, text] of [
-  ["one action among others", { waits: "only_the_action", also: ["Fan"] }, "would no longer switch Pump. The rest of it carries on as now."],
+  ["one action among others", { waits: "only_the_action", also: [{ name: "Evening lights off", is_phrase: true }, { name: "Fan", is_phrase: false }] }, "would no longer switch Pump. The rest of it carries on as now."],
   ["other steps first", { waits: "from_there" }, "would stop just before it switches Pump. What comes before that carries on as now."],
   ["a blueprint", { waits: null, why_not: "blueprint" }, "is made from a blueprint"],
   ["checked meanwhile", { waits: null, why_not: "already_checks" }, "already checks Automatic schedule."],
@@ -639,8 +640,11 @@ for (const [title, reply, text] of [
   test(`the schedule check says what would be skipped: ${title}`, async ({ page }) => {
     await openCheck(page, { "roleplug/add_schedule_check": { ...REPLIES["adding the check: Water the garden"], also: [], ...reply } });
     await expect(page.getByText(text)).toBeVisible();
-    await expect(page.getByText("It would also skip: Fan.")).toHaveCount(reply.also ? 1 : 0);
+    await expect(page.getByText("It would also skip: Evening lights off and Fan.")).toHaveCount(reply.also ? 1 : 0);
     await expect(page.getByRole("button", { name: "Change this automation" })).toHaveCount(reply.waits ? 1 : 0);
+    // In bold, or they read as part of the sentence.
+    const inBold = await page.getByRole("region", { name: /^Add Automatic schedule/ }).locator("b").allTextContents();
+    expect(inBold).toEqual(["Water the garden", "Water the garden", ...(reply.also ? ["Evening lights off"] : [])]);
   });
 }
 

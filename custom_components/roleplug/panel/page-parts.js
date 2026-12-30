@@ -15,10 +15,28 @@
  *     Nothing.
  */
 
+// A sentence with a name in bold: say`Couldn't read ${inBold(item.name)}`. Goes wherever make takes a text.
+// For automations, scripts and scenes: their names are often whole phrases, which read as part of the sentence.
+class Sentence {
+  constructor(pieces) {
+    this.pieces = pieces;
+  }
+}
+
+export const inBold = (name) => new Sentence([make("b", { text: name })]);
+
+export function say(texts, ...values) {
+  return new Sentence(texts.flatMap((text, i) => {
+    const value = values[i] ?? "";
+    return [text, ...(value instanceof Sentence ? value.pieces : [String(value)])];
+  }));
+}
+
 export function make(tag, { className, text, attributes, on } = {}, children = []) {
   const element = document.createElement(tag);
   if (className) element.className = className;
-  if (text !== undefined && text !== null) element.textContent = text;
+  if (text instanceof Sentence) element.append(...text.pieces.map((piece) => (typeof piece === "string" ? piece : piece.cloneNode(true))));
+  else if (text !== undefined && text !== null) element.textContent = text;
   for (const [name, value] of Object.entries(attributes || {})) {
     if (value === false || value === undefined || value === null) continue;
     element.setAttribute(name, value === true ? "" : value);
@@ -28,8 +46,11 @@ export function make(tag, { className, text, attributes, on } = {}, children = [
   return element;
 }
 
-// "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden"
+// "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden". Names in bold stay bold.
 export function listNames(names) {
+  if (names.some((name) => name instanceof Sentence)) {
+    return names.reduce((list, name, i) => (i === names.length - 1 ? say`${list} and ${name}` : say`${list}, ${name}`));
+  }
   return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
 }
 
@@ -108,7 +129,8 @@ export async function loadCountedTwice(hass) {
 
 export function whatFailed(couldnt, error) {
   const reason = error.message || (error.error && error.error.message) || "Home Assistant didn't say why";
-  return `${couldnt}: ${reason.replace(/\.$/, "")}.`;
+  const because = `: ${reason.replace(/\.$/, "")}.`;
+  return couldnt instanceof Sentence ? say`${couldnt}${because}` : couldnt + because;
 }
 
 // Says what went wrong. Screen readers say it right away.

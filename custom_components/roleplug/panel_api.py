@@ -161,6 +161,8 @@ from .switch_usage import (
     with_registry_id,
 )
 
+NAMED_WITH_A_PHRASE = (AUTOMATION, SCRIPT, "scene")
+
 LIST_SWITCHES = f"{DOMAIN}/switches"
 SWITCH_DETAILS = f"{DOMAIN}/switch"
 ADD_CHOICES = f"{DOMAIN}/add_choices"
@@ -706,15 +708,16 @@ def add_schedule_check(
     added = add_check(message["config"], with_registry_id(hass, entity_id), with_registry_id(hass, schedule))
     connection.send_result(message["id"], {
         "config": added.config, "waits": added.waits, "why_not": added.why_not,
-        "also": sorted({name_of_what_it_does(hass, each) for each in added.also}, key=str.casefold),
+        "also": sorted((what_it_does(hass, each) for each in added.also), key=lambda each: each["name"].casefold()),
     })
 
 
-def name_of_what_it_does(hass: HomeAssistant, thing: str) -> str:
-    """An entity's name. An action, such as notify.phone, stays as it is."""
+def what_it_does(hass: HomeAssistant, thing: str) -> dict[str, Any]:
+    """An entity's name. An action, such as notify.phone, stays as it is.
+    is_phrase: its name is often a whole phrase, so the page sets it apart in a sentence."""
     entity_id = entity_registry.async_resolve_entity_id(entity_registry.async_get(hass), thing) or thing
     state = hass.states.get(entity_id)
-    return state.name if state else entity_id
+    return {"name": state.name if state else entity_id, "is_phrase": bool(state) and entity_id.partition(".")[0] in NAMED_WITH_A_PHRASE}
 
 
 @websocket_api.websocket_command({vol.Required("type"): MOVED_AUTOMATIONS})

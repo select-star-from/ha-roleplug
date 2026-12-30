@@ -206,3 +206,15 @@ async def test_a_record_from_before_the_schedule_check_still_works(hass: HomeAss
     await moved.was_not_saved(**DUSK)
     [record] = moved.everything()
     assert (record["after"], record["switches"], record["schedules"]) == ({"v": 2}, ["Porch"], [])
+
+
+async def test_what_else_would_be_skipped_goes_by_name(hass: HomeAssistant, hass_ws_client, editor):
+    garden = await create_switch(hass, "Garden", [PLUG_B], **{SCHEDULE_SWITCH: True})
+    hass.states.async_set("scene.evening", "unknown", {"friendly_name": "Evening lights off"})
+    hass.states.async_set("switch.fan", "on", {"friendly_name": "Fan"})
+    turn_on = {"action": "switch.turn_on", "target": {"entity_id": [GARDEN, "switch.fan"]}}
+    actions = [turn_on, {"action": "notify.phone"}, {"scene": "scene.evening"}, turn_on]
+    found = await answer_to(hass, hass_ws_client, ADD_SCHEDULE_CHECK, switch_id=garden, config={"actions": actions})
+    assert found["also"] == [
+        {"name": "Evening lights off", "is_phrase": True}, {"name": "Fan", "is_phrase": False}, {"name": "notify.phone", "is_phrase": False},
+    ]

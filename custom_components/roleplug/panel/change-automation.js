@@ -14,7 +14,7 @@
  *     "roleplug/remember_move", "roleplug/forget_move": the list of what can be undone.
  */
 
-import { goTo, make, problemBox, whatFailed } from "./page-parts.js";
+import { goTo, inBold, make, problemBox, say, whatFailed } from "./page-parts.js";
 
 const REMEMBER_MOVE = "roleplug/remember_move";
 export const FORGET_MOVE = "roleplug/forget_move";
@@ -58,8 +58,8 @@ export class ChangeAutomation {
       this.show(note);
     } catch (error) {
       this.fill(error.status_code === NOT_FOUND
-        ? [make("p", { text: `${this.item.name} is written by hand in YAML, so change it there: ${this.byHand}` })]
-        : [problemBox(whatFailed(`Couldn't read ${this.item.name}`, why(error)))]);
+        ? [make("p", { text: say`${inBold(this.item.name)} is written by hand in YAML, so change it there: ${this.byHand}` })]
+        : [problemBox(whatFailed(say`Couldn't read ${inBold(this.item.name)}`, why(error)))]);
     }
   }
 
@@ -86,13 +86,13 @@ export class ChangeAutomation {
     this.saving = true;
     try {
       const now = await this.hass.callApi("GET", this.path);
-      if (!same(now, this.before)) return await this.load(`${this.item.name} was changed meanwhile. This is what would change now.`);
+      if (!same(now, this.before)) return await this.load(say`${inBold(this.item.name)} was changed meanwhile. This is what would change now.`);
       await this.hass.callWS({ type: REMEMBER_MOVE, kind: this.item.kind, config_id: this.configId, name: this.item.name,
         switch_name: this.owner.name, before: this.before, after: this.found.config, ...this.remembered });
       await this.write();
       this.onSaved();
     } catch (error) {
-      this.show(whatFailed(`Couldn't change ${this.item.name}`, why(error)));
+      this.show(whatFailed(say`Couldn't change ${inBold(this.item.name)}`, why(error)));
     } finally {
       this.saving = false;
     }
