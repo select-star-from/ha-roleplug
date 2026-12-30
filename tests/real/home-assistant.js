@@ -4,16 +4,18 @@
  * WHAT THIS DOES
  *     start: copies the pretend home (home/) and this RolePlug to a new folder, starts Home Assistant
  *     there and makes a user. restart, stop.
- *     ask: Home Assistant's own API, signed in as that user. stateOf, savedAutomations.
+ *     start("v0.3.0"): the same, with that release of RolePlug, taken from this project's git history.
+ *     useThisRolePlug: swaps it for the code in this folder, as an update does. Only while it's stopped.
+ *     ask: Home Assistant's own API, signed in as that user. stateOf, savedAutomations, savedSwitches.
  *     signIn: a browser page starts out signed in, so no test depends on the login screen.
  * READS
  *     HASS: the command that starts Home Assistant ("hass" if it isn't set).
  * WRITES
  *     Only the temporary folder, removed by stop.
  */
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomInt } from "node:crypto";
-import { cpSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,6 +23,9 @@ import { fileURLToPath } from "node:url";
 
 const HOME = fileURLToPath(new URL("home/", import.meta.url));
 const ROLEPLUG = fileURLToPath(new URL("../../custom_components/roleplug/", import.meta.url));
+const PROJECT = fileURLToPath(new URL("../../", import.meta.url));
+const INSIDE = "custom_components/roleplug";
+export const FIRST_RELEASE = "v0.3.0";
 const LOG = "output.log";
 const LONGEST_START_MS = 180_000; // the first start also downloads what Home Assistant still needs
 // Below the ports computers use for outgoing connections. One of those could take ours during a restart,
@@ -48,12 +53,22 @@ async function freePort() {
   }
 }
 
+const git = (...words) => execFileSync("git", ["-C", PROJECT, ...words]);
+
+export function newestRelease() {
+  const [newest] = git("tag", "--list", "v*", "--sort=-version:refname").toString().split("\n");
+  if (!newest) throw new Error("This copy of the project has no releases in it. Get them with: git fetch --tags");
+  return newest;
+}
+
 export class HomeAssistant {
-  static async start() {
+  /* release: a version of RolePlug to start with. Without one, the code in this folder. */
+  static async start(release = null) {
     const home = new HomeAssistant();
     home.folder = mkdtempSync(join(tmpdir(), "roleplug-home-"));
     cpSync(HOME, home.folder, { recursive: true });
-    cpSync(ROLEPLUG, join(home.folder, "custom_components", "roleplug"), { recursive: true });
+    if (release) home.useRelease(release);
+    else home.useThisRolePlug();
     home.port = await freePort();
     home.address = `http://127.0.0.1:${home.port}`;
     home.clientId = `${home.address}/`;
@@ -68,6 +83,23 @@ export class HomeAssistant {
       throw new Error(`Home Assistant didn't start: ${error.message}\n${log}`, { cause: error });
     }
     return home;
+  }
+
+  // As an update does: the old files go, so none can stay behind.
+  emptyRolePlug() {
+    const folder = join(this.folder, INSIDE);
+    rmSync(folder, { recursive: true, force: true });
+    mkdirSync(folder, { recursive: true });
+    return folder;
+  }
+
+  useThisRolePlug() {
+    cpSync(ROLEPLUG, this.emptyRolePlug(), { recursive: true });
+  }
+
+  useRelease(release) {
+    this.emptyRolePlug();
+    execFileSync("tar", ["-x", "-C", this.folder], { input: git("archive", release, INSIDE) });
   }
 
   async run() {
@@ -134,6 +166,10 @@ export class HomeAssistant {
 
   async restart() {
     await this.end();
+    await this.startAgain();
+  }
+
+  async startAgain() {
     await this.run();
     await this.untilStarted();
   }
@@ -160,8 +196,8 @@ export class HomeAssistant {
     return reply.json();
   }
 
-  act(action, entityId) {
-    return this.ask("POST", `/api/services/${action.replace(".", "/")}`, { entity_id: entityId });
+  act(action, entityId, data = {}) {
+    return this.ask("POST", `/api/services/${action.replace(".", "/")}`, { entity_id: entityId, ...data });
   }
 
   async stateOf(entityId) {
@@ -170,6 +206,13 @@ export class HomeAssistant {
 
   savedAutomations() {
     return readFileSync(join(this.folder, "automations.yaml"), "utf8");
+  }
+
+  // {name: settings} of every virtual switch, as Home Assistant keeps them.
+  savedSwitches() {
+    const { data } = JSON.parse(readFileSync(join(this.folder, ".storage", "core.config_entries"), "utf8"));
+    const roleplug = data.entries.find((entry) => entry.domain === "roleplug");
+    return Object.fromEntries(roleplug.subentries.map((each) => [each.title, { id: each.subentry_id, ...each.data }]));
   }
 
   log() {

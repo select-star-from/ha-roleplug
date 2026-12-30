@@ -6,7 +6,7 @@ const LONGEST_TEST = 300_000; // with starting Home Assistant twice
 
 export default defineConfig({
   testDir: "tests/real",
-  testMatch: "real-tests.js",
+  testMatch: "*-tests.js",
   outputDir: "test-results/real",
   timeout: LONGEST_TEST,
   forbidOnly: Boolean(process.env.CI),

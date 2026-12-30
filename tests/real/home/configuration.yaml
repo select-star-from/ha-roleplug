@@ -12,15 +12,17 @@ script: !include scripts.yaml
 automation by hand: !include by_hand.yaml
 
 # The pretend plugs: what's behind each one remembers whether it's on, and whether it's plugged in.
+# "power" has no initial value, so a plug that was on is still on after a restart, like a real one.
 input_boolean:
-  inside_1_power: { name: "Inside plug 1: power", initial: false }
+  inside_1_power: { name: "Inside plug 1: power" }
   inside_1_plugged_in: { name: "Inside plug 1: plugged in", initial: true }
-  inside_2_power: { name: "Inside plug 2: power", initial: false }
+  inside_2_power: { name: "Inside plug 2: power" }
   inside_2_plugged_in: { name: "Inside plug 2: plugged in", initial: true }
-  inside_3_power: { name: "Inside plug 3: power", initial: false }
+  inside_3_power: { name: "Inside plug 3: power" }
 
 input_number:
   inside_3_brightness: { name: "Inside plug 3: brightness", initial: 255, min: 0, max: 255, step: 1 }
+  inside_1_watts: { name: "Inside plug 1: watts", initial: 0, min: 0, max: 100000, step: 1 }
 
 template:
   - switch:
@@ -46,3 +48,10 @@ template:
         set_level:
           - { action: input_number.set_value, target: { entity_id: input_number.inside_3_brightness }, data: { value: "{{ brightness }}" } }
           - { action: input_boolean.turn_on, target: { entity_id: input_boolean.inside_3_power } }
+  - sensor:
+      - name: Plug 1 power
+        unique_id: plug_1_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ states('input_number.inside_1_watts') }}"
