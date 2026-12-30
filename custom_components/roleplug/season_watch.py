@@ -1,4 +1,4 @@
-"""In service by date: making the changes, on the day and after a restart.
+"""In service dates: making the changes, on the day and after a restart.
 
 WHAT THIS DOES
     For each virtual switch with dates, when RolePlug starts and every midnight

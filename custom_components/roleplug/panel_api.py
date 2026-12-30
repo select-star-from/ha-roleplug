@@ -147,7 +147,12 @@ from .settings_keys import (
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
 from .shared_texts import shared_texts
-from .switch_usage import AUTOMATION, SCRIPT, automations_and_scripts_using
+from .switch_usage import (
+    AUTOMATION,
+    SCRIPT,
+    automations_and_scripts_using,
+    checking_and_ignoring,
+)
 
 LIST_SWITCHES = f"{DOMAIN}/switches"
 SWITCH_DETAILS = f"{DOMAIN}/switch"
@@ -349,6 +354,9 @@ def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dic
     assigned = [*described["plugs"], *entity_ids_of_switches(hass, settings.get(VIRTUAL_SWITCHES, []))]
     described_switches = {each["id"]: each for each in describe_every_switch(hass)}
     schedule = entities[AUTOMATIC_SCHEDULE]
+    checking, ignoring = (
+        checking_and_ignoring(hass, described["entity_id"], schedule) if schedule and described["entity_id"] else ([], [])
+    )
     return {
         **described,
         "entities": entities,
@@ -375,7 +383,9 @@ def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dic
         ),
         "groups_above": describe_chains_above(hass, switch_id),
         "used_by": automations_and_scripts_using(hass, described["entity_id"]) if described["entity_id"] else [],
-        "schedule_checked_by": automations_and_scripts_using(hass, schedule) if schedule else [],
+        "schedule_used_by": automations_and_scripts_using(hass, schedule) if schedule else [],
+        "schedule_checked_by": checking,
+        "schedule_ignored_by": ignoring,
         "node_red": node_red_is_set_up(hass),
     }
 

@@ -523,7 +523,7 @@ async def test_page_change_saves_the_icon(hass: HomeAssistant, hass_ws_client):
 
 
 
-# ── In service by date, from the page ─────────────────────────────────────
+# ── In service dates, from the page ─────────────────────────────────────
 async def test_page_saves_in_service_by_date(hass: HomeAssistant, hass_ws_client):
     await start_web_server(hass)
     await add_fake_plugs(hass, PLUG_A)

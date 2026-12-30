@@ -4,9 +4,9 @@
  * WHAT THIS DOES
  *     Heading     name, entity ID, state, and the way to its device page
  *     Note        only when there are no plugs (offline plugs show in Assigned plugs)
- *     Controls    the switch itself; its brightness, if a plug behind it can dim; In service, and its dates if it has any (first
- *                 day, last day); Automatic schedule (if it has one),
- *                 with which automations check it. The (i) button opens the full explanation,
+ *     Controls    the switch itself; its brightness, if a plug behind it can dim; In service, and its dates if it has
+ *                 any; Automatic schedule (if it has one),
+ *                 with which automations check it, and which switch this one without checking. The (i) button opens the full explanation,
  *                 the same words as everywhere else (texts.js).
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
  *     Every plug  only with virtual switches assigned: each real plug at any depth, once, and
@@ -37,7 +37,7 @@ import {
   NODE_RED_NOTE, byName, canDim, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, make, makeIcon,
   problemBox, scrollingList, whatFailed,
 } from "./page-parts.js";
-import { iconOf, showDay, summaryRows } from "./setup-summary.js";
+import { iconOf, showDatesEveryYear, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
 function areOrIs(names) {
@@ -245,7 +245,8 @@ export class SwitchPage {
   }
 
   // One control: label (and its help button), a line saying what it does, and the toggle.
-  line(label, explanation, control, { help = null, extra = null } = {}) {
+  // below: at full width under the control, for what isn't about its current state.
+  line(label, explanation, control, { help = null, extra = null, below = null } = {}) {
     const open = help && this.helpOpen === help;
     return make("div", { className: "line-block" }, [
       make("div", { className: "line" }, [
@@ -257,6 +258,7 @@ export class SwitchPage {
         control,
       ]),
       open ? make("div", { className: "explain" }, this.helpText(help)) : null,
+      below,
     ]);
   }
 
@@ -358,18 +360,17 @@ export class SwitchPage {
     const lines = [
       this.line("On / off", why || this.partlyOn(), this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) }), { extra: this.partlyOn() ? this.theRest() : this.dimmerInASwitch() }),
       this.brightness(Boolean(why)),
-      this.line("In service", null,
+      this.line("In service", this.serviceDates(),
         this.slider(inService, "In service", () => this.askAboutService(!inService)),
         { help: IN_SERVICE_HELP, extra: this.partlyInService() }),
       this.isAsking(ABOUT_SERVICE, inService) ? this.serviceQuestion() : null,
-      this.serviceDates(),
     ].filter(Boolean);
     const schedule = d.entities.automatic_schedule;
     if (schedule) {
       const scheduleOn = this.state(schedule) === STATE_ON;
       lines.push(this.line("Automatic schedule", null,
         this.slider(scheduleOn, "Automatic schedule", () => this.askAboutSchedule(!scheduleOn)),
-        { help: SCHEDULE_HELP, extra: make("div", {}, [this.partlyScheduled(), this.checkedBy()]) }));
+        { help: SCHEDULE_HELP, extra: this.partlyScheduled(), below: make("div", { className: "schedule-users" }, [this.checkedBy(), this.ignoredBy(), this.details.node_red ? make("small", { text: NODE_RED_NOTE }) : null]) }));
       if (this.isAsking(ABOUT_SCHEDULE, scheduleOn)) lines.push(this.scheduleQuestion());
     }
     return this.section("Controls", lines);
@@ -496,26 +497,34 @@ export class SwitchPage {
     return this.turn(this.details.entities.automatic_schedule, on, `${this.details.name}'s Automatic schedule`);
   }
 
-  // In service by date, when set: the heading on one line, then First day and Last day side by
-  // side on the next, each date beside its label (nothing under the toggles, so nothing to line up
-  // with them). Only the dates that are set. Changed under Setup.
+  // "Dec 1 to Jan 6, every year", under In service. Changed under Setup.
   serviceDates() {
     const { in_service_from: starts, in_service_until: ends } = this.details.settings;
-    if (!starts && !ends) return null;
-    const date = (label, saved) => make("span", {}, [make("span", { className: "label", text: label }), document.createTextNode(` ${showDay(saved)}`)]);
-    return make("div", { className: "line-block dates" }, [
-      make("b", { text: "In service by date" }),
-      make("div", { className: "date-list" }, [starts ? date("First day", starts) : null, ends ? date("Last day", ends) : null].filter(Boolean)),
-    ]);
+    return showDatesEveryYear(starts, ends);
   }
 
-  // Which automations and scripts check the Automatic schedule: "Checked by:" then one per line.
+  // Which automations and scripts check the Automatic schedule, one per line.
   checkedBy() {
     const checks = this.details.schedule_checked_by;
-    if (!checks.length) return make("small", { text: "Not currently checked by any automations or scripts." });
+    if (!checks.length) return make("small", { text: "No automations or scripts check whether Automatic schedule is on." });
+    return this.usersUnder(checks.length === ONE_NAME
+      ? "This one checks whether Automatic schedule is on:"
+      : "These check whether Automatic schedule is on:", checks);
+  }
+
+  // Which switch it without checking. Not a warning: "everything off when we leave" is right to ignore it.
+  ignoredBy() {
+    const { name, schedule_ignored_by: ignoring } = this.details;
+    if (!ignoring.length) return null;
+    return this.usersUnder(ignoring.length === ONE_NAME
+      ? `This one switches ${name} even while Automatic schedule is off:`
+      : `These switch ${name} even while Automatic schedule is off:`, ignoring);
+  }
+
+  usersUnder(heading, users) {
     return make("small", {}, [
-      document.createTextNode("Checked by:"),
-      make("ul", { className: "checked-by" }, checks.map((item) => make("li", {}, [this.link(item)]))),
+      document.createTextNode(heading),
+      make("ul", { className: "checked-by" }, users.map((item) => make("li", {}, [this.link(item)]))),
     ]);
   }
 
@@ -746,7 +755,7 @@ export class SwitchPage {
   deleteQuestion() {
     const d = this.details;
     const entities = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities)].filter(Boolean);
-    const users = [...new Map([...d.used_by, ...d.schedule_checked_by].map((item) => [item.name, item])).values()];
+    const users = [...new Map([...d.used_by, ...d.schedule_used_by].map((item) => [item.name, item])).values()];
     const groups = [...new Set(d.groups_above.map((chain) => chain[chain.length - 1].name))];
     return make("div", { className: "explain danger" }, [
       make("p", {}, [make("b", { text: `Delete ${d.name}?` })]),

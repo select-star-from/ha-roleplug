@@ -226,7 +226,7 @@ test("how long a plug may be offline can be changed", async ({ page }) => {
 
 test("only a switch with plugs of its own has a warning to set", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
-  await expect(page.getByRole("button", { name: "Change In service by date" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change In service dates" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Change Offline plugs" })).toHaveCount(0);
 });
 
@@ -321,7 +321,7 @@ test("energy this season says which day it counts from, and isn't there before t
 
 test("changing the dates says what happens to energy this season, before saving", async ({ page }) => {
   await openPage(page, PUMP_PAGE);
-  await press(page, "Change In service by date");
+  await press(page, "Change In service dates");
   await expect(question(page)).toHaveText("Put Pump in service on dates every year?");
   await expect(page.getByRole("status")).toHaveText("");
   await page.getByRole("checkbox", { name: /^Last day/ }).uncheck();
@@ -587,6 +587,26 @@ test("pausing a group says who is paused too, and who can't be", async ({ page }
   await expect(page.getByText("Partly on: 0 of 1 virtual switch")).toBeVisible();
   await press(page, "Turn the rest on");
   expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_on", data: { entity_id: "switch.garden_automatic_schedule" } });
+});
+
+test("automations that ignore the Automatic schedule are listed, apart from those that check it", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await expect(page.getByText("No automations or scripts check whether Automatic schedule is on.")).toBeVisible();
+  const ignored = page.getByText("This one switches Pump even while Automatic schedule is off:");
+  await expect(ignored.getByRole("link", { name: "Water the garden" })).toBeVisible();
+
+  await openPage(page, GARDEN_PAGE); // nothing switches Garden
+  await expect(page.getByText("No automations or scripts check whether Automatic schedule is on.")).toBeVisible();
+  await expect(page.getByText("even while Automatic schedule")).toHaveCount(0);
+});
+
+test("the dates are under In service, and only when there are any", async ({ page }) => {
+  const controls = page.locator("section", { has: page.getByRole("heading", { name: "Controls", exact: true }) });
+  await openPage(page, PUMP_PAGE);
+  await expect(controls.getByText("Jan 1 to Dec 31, every year")).toBeVisible();
+  await openPage(page, GARDEN_PAGE);
+  await expect(theSwitch(page, "In service")).toBeVisible();
+  await expect(controls.getByText("every year")).toHaveCount(0);
 });
 
 test("virtual switches are in name order, with those out of service last", async ({ page }) => {

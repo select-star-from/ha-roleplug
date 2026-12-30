@@ -11,7 +11,7 @@
  *     Change on the summary picks other sensors.
  *     Ends on a summary where any answer can be changed, then creates the switch.
  *     Back and Cancel work on every question. Nothing is saved until Create.
- *     In service by date and offline plugs are asked only from Change on the summary:
+ *     In service dates and offline plugs are asked only from Change on the summary:
  *     most switches don't need them.
  *     Changing (Change on a switch's page): asks just that one question, plus any
  *     new question the answer brings up, then saves.

@@ -55,7 +55,7 @@ def check_power(track_running: bool, track_energy: bool, power_sensors: list[str
 
 
 def check_season(starts: str | None, ends: str | None) -> dict[str, str]:
-    """In service by date: a first day, a last day, both or neither; each a real day ("12-01")."""
+    """In service dates: a first day, a last day, both or neither; each a real day ("12-01")."""
     for field, day in ((IN_SERVICE_FROM, starts), (IN_SERVICE_UNTIL, ends)):
         if day and month_and_day(day) is None:
             return {field: SEASON_DATE_NOT_A_DAY}
@@ -63,7 +63,7 @@ def check_season(starts: str | None, ends: str | None) -> dict[str, str]:
 
 
 def check_season_answer(by_date: bool, starts: str | None, ends: str | None) -> dict[str, str]:
-    """The forms' "In service by date" turned on: at least one date, and each a real day."""
+    """The forms' "In service dates" turned on: at least one date, and each a real day."""
     if by_date and not starts and not ends:
         return {IN_SERVICE_FROM: SEASON_NEEDS_A_DATE}
     return check_season(starts, ends)

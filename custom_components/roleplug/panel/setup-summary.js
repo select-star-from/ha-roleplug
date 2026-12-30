@@ -39,10 +39,15 @@ export function showDay(saved) {
   return `${MONTHS[month - 1].slice(0, SHORT_MONTH)} ${day}`;
 }
 
-// In service by date, in words: "Dec 1 to Jan 6", "From Dec 1", "Until Jan 6".
+// In service dates, in words: "Dec 1 to Jan 6", "From Dec 1", "Until Jan 6".
 export function showDates(starts, ends) {
   if (starts && ends) return `${showDay(starts)} to ${showDay(ends)}`;
   return starts ? `From ${showDay(starts)}` : `Until ${showDay(ends)}`;
+}
+
+// null without dates.
+export function showDatesEveryYear(starts, ends) {
+  return starts || ends ? `${showDates(starts, ends)}, every year` : null;
 }
 
 /*
@@ -82,7 +87,7 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
   // Named as the entity it is, so it isn't mistaken for an automation or a schedule.
   rows.push(row("Automatic schedule switch", a.schedule ? wrappableId(look.scheduleEntityId) : "None", "schedule"));
   const [starts, ends] = chosenDates(a);
-  rows.push(row("In service by date", starts || ends ? `${showDates(starts, ends)}, every year` : "Off", "season"));
+  rows.push(row("In service dates", showDatesEveryYear(starts, ends) || "Off", "season"));
   // Only about its own plugs: the switches in it have their own setting.
   if (a.plugs.length) rows.push(row("Offline plugs", a.warnOfflineAfter === "never" ? "No warning" : `Warning ${WARN_OFFLINE[a.warnOfflineAfter].toLowerCase()}`, "offline"));
   return make("div", { className: "summary" }, rows);
