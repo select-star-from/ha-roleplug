@@ -201,6 +201,7 @@ tests/
     page-journey-tests.js      add, change, rename and delete a switch on the page, and in Home Assistant's own form
     area-tests.js              turning off a whole area, also by voice, puts nothing away and pauses nothing
     energy-tests.js            the Energy dashboard counts something twice: the page says so and how to fix it
+    phone-tests.js             on a phone, by touch: dimming, long lists, nothing too wide
     groups-tests.js            groups of plugs, and virtual switches in a virtual switch
     sharing-tests.js           two switches on one plug: who may switch it, and who gets its energy
     pretend-home.js            gives each test its own Home Assistant, and checks its log for errors
