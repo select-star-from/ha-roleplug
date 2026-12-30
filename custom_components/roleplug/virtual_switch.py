@@ -5,6 +5,8 @@ WHAT THIS DOES
                       The real plugs inside a group or an assigned virtual switch are followed,
                       and those themselves too: a group may be edited, a switch put away.
     Switch pressed -> switch_state lists the online plugs -> plug_commands switches them.
+    Dimmed         -> the brightness goes along to the plugs that can dim; dimming decides what
+                      to show while they get there, and when one is dimmed on its own.
     Power changes  -> power_monitoring adds up the sensors, decides "running" and adds up energy
                       -> entities update.
     Out of service -> every virtual switch in it goes out too, and back in with it. The same for
@@ -21,7 +23,9 @@ import logging
 import time
 from collections.abc import Callable
 from datetime import date, datetime
+from typing import Any
 
+from homeassistant.components.light import ATTR_BRIGHTNESS, ATTR_TRANSITION
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
@@ -29,6 +33,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.start import async_at_started
 
 from .device_contents import entities_this_switch_needs
+from .dimming import PlugLight, ShownBrightness
 from .group_members import is_group, plugs_for_sharing
 from .group_power import power_sensors_to_read
 from .loop_guard import first_time_round
@@ -41,6 +46,7 @@ from .other_virtual_switches import (
     summaries_of_other_switches,
 )
 from .plug_commands import send_plug_commands
+from .plug_lights import lights_among
 from .plug_sharing import (
     find_switch_holding_a_shared_plug,
     should_start_in_service,
@@ -107,6 +113,12 @@ class VirtualSwitch:
 
         self.plug_states: dict[str, str | None] = {}
         """Each real plug behind those, once (real_plugs.py), and its state."""
+        self.plug_lights: list[PlugLight] = []
+        """Those real plugs that are lights: whether they can dim, and how bright they are."""
+        self.brightness: int | None = None
+        """What to show, 1 to 255 (dimming.py). None while no plug that can dim is on."""
+        self._shown_brightness = ShownBrightness()
+        self._stop_waiting_to_settle: Callable[[], None] | None = None
         self._said_plugs_are_offline = False
         self._followed: set[str] = set()
         self._stop_following_plugs: Callable[[], None] | None = None
@@ -168,6 +180,14 @@ class VirtualSwitch:
         return plugs_that_dropped_out(self.plug_states) if self.in_service else []
 
     @property
+    def can_dim(self) -> bool:
+        return any(light.can_dim for light in self.plug_lights)
+
+    @property
+    def can_fade(self) -> bool:
+        return any(light.can_fade for light in self.plug_lights)
+
+    @property
     def running(self) -> bool:
         """Running, by the rule in power_monitoring.py."""
         return self.running_rule.is_running(read_clock())
@@ -186,6 +206,7 @@ class VirtualSwitch:
             if self._stop_following_power:
                 self._stop_following_power()
             self._stop_running_recheck()
+            self._stop_settling()
 
         return stop
 
@@ -216,6 +237,8 @@ class VirtualSwitch:
         virtual switch that goes in or out of service. It only reads memory, so it costs next to nothing."""
         found = plugs_to_switch(self.hass, self.assigned)
         self.plug_states = {plug: read_state_now(self.hass, plug) for plug in found.real_plugs}
+        self.plug_lights = lights_among(self.hass, found.real_plugs)
+        self.brightness = self._shown_brightness.look(self.plug_lights)
         to_follow = {*found.real_plugs, *found.looked_inside}
         if to_follow == self._followed:
             return
@@ -288,19 +311,46 @@ class VirtualSwitch:
             self._stop_waiting_to_recheck_running = None
 
     # ── Commands from the entities ────────────────────────────────────────
-    async def turn_on(self) -> None:
-        await self._switch_plugs(turn_on=True)
+    async def turn_on(self, brightness: int | None = None, fade_seconds: float | None = None) -> None:
+        """No brightness: each plug comes on at its own level."""
+        await self._switch_plugs(True, brightness, fade_seconds)
 
-    async def turn_off(self) -> None:
-        await self._switch_plugs(turn_on=False)
+    async def turn_off(self, fade_seconds: float | None = None) -> None:
+        await self._switch_plugs(False, None, fade_seconds)
 
-    async def _switch_plugs(self, turn_on: bool) -> None:
+    async def _switch_plugs(self, turn_on: bool, brightness: int | None, fade_seconds: float | None) -> None:
         """Only online plugs are sent the command. When the switch is unavailable (out of service,
         or every plug offline) Home Assistant itself doesn't pass commands on, so none arrive here."""
         with first_time_round(self.switch_id, turn_on) as not_a_loop:
             if not_a_loop:
+                self._remember_what_was_asked(brightness, fade_seconds)
                 self._find_and_read_plugs()
-                await send_plug_commands(self.hass, plugs_that_can_be_switched(self.plug_states), turn_on)
+                asked = {ATTR_BRIGHTNESS: brightness, ATTR_TRANSITION: fade_seconds}
+                for_lights: dict[str, Any] = {key: value for key, value in asked.items() if value is not None}
+                await send_plug_commands(self.hass, plugs_that_can_be_switched(self.plug_states), turn_on, for_lights)
+                self.refresh_entities()  # asking for the level a plug is at already changes nothing there
+
+    def _remember_what_was_asked(self, brightness: int | None, fade_seconds: float | None) -> None:
+        self._stop_settling()
+        if brightness is None:
+            self._shown_brightness.forget()
+            return
+
+        @callback
+        def settled(_now: datetime) -> None:
+            """Look again even if no plug says anything: one may have stayed where it was."""
+            self._stop_waiting_to_settle = None
+            self._shown_brightness.settled()
+            self._find_and_read_plugs()
+            self.refresh_entities()
+
+        wait_seconds = self._shown_brightness.ask(brightness, fade_seconds or 0)
+        self._stop_waiting_to_settle = async_call_later(self.hass, wait_seconds, settled)
+
+    def _stop_settling(self) -> None:
+        if self._stop_waiting_to_settle:
+            self._stop_waiting_to_settle()
+            self._stop_waiting_to_settle = None
 
     @property
     def plugs_for_sharing(self) -> list[str]:

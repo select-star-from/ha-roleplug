@@ -54,6 +54,26 @@ export function inServiceFirst(switches, states) {
     isOutOfService(first, states) - isOutOfService(second, states) || byName(first.name, second.name));
 }
 
+// Whether a light says it can dim. Every way it can be lit but these two has a brightness. Home Assistant
+// keeps this while the light is offline, and for a group it's whether anything in it can.
+const CANNOT_DIM = ["onoff", "unknown"];
+
+export function canDim(states, entityId) {
+  return (states[entityId]?.attributes.supported_color_modes || []).some((mode) => !CANNOT_DIM.includes(mode));
+}
+
+export const DIMMABLE = "Dimmable";
+const DIM_ICON = "mdi:brightness-6";
+
+// One fact about a plug. Without an icon, its name shows on a narrow page too.
+export function feature(name, iconName) {
+  return make("span", { className: "feature", attributes: { title: name } }, [iconName ? makeIcon(iconName) : null, make("span", { text: name })]);
+}
+
+export function dimmableFeature() {
+  return feature(DIMMABLE, DIM_ICON);
+}
+
 const ONE_NAME = 1;
 const INFO_ICON = "mdi:information-outline";
 const PROBLEM_ICON = "mdi:alert-circle-outline";
@@ -116,7 +136,7 @@ export function infoButton(label, open, toggle) {
 
 // Redrawing replaces every element, which would drop a keyboard user's focus back to the top of the
 // page. This puts it back on the same control: the one with the same name, or else in the same place.
-const CONTROLS = "button, a[href], input, select";
+const CONTROLS = "button, a[href], input, select, .scroll-list";
 const nameOfControl = (control) => control.getAttribute("aria-label") || control.id || control.textContent;
 
 export function keepFocus(area, redraw) {
@@ -130,6 +150,47 @@ export function keepFocus(area, redraw) {
   const after = [...area.querySelectorAll(CONTROLS)];
   const again = after.filter((control) => nameOfControl(control) === name)[sameNameBefore] || after[place];
   if (again) again.focus({ preventScroll: true });
+}
+
+// A list in a card: up to ten rows show, and with more it scrolls inside the card. Half of the next row
+// shows too, and the edges with more past them fade, so it's clear even where scrollbars are hidden. Rows differ in height (a
+// name can wrap, a plug can be shared), so the height is measured, and again when the width changes.
+// label: says which list it is to a screen reader, and finds it again after a redraw.
+const MOST_ROWS = 10;
+const HALF = 0.5;
+const WHOLE_PIXEL = 1; // scrolled all the way can still be a fraction off
+// Ten rows of two lines can fill a phone. Then fewer show, so there's room beside the list to scroll the page.
+const PHONE_WIDTH = 600;
+const MOST_OF_A_PHONE = 0.75;
+
+export function scrollingList(label, rows) {
+  if (rows.length <= MOST_ROWS) return rows;
+  const list = make("div", { className: "scroll-list", attributes: { role: "group", "aria-label": label, tabindex: "0" }, on: { scroll: () => fadeEdges() } }, rows);
+  const fadeEdges = () => {
+    list.classList.toggle("more-above", list.scrollTop >= WHOLE_PIXEL);
+    list.classList.toggle("more-below", list.scrollHeight - list.clientHeight - list.scrollTop >= WHOLE_PIXEL);
+  };
+  new ResizeObserver(() => {
+    const start = rows[0].getBoundingClientRect().top;
+    const most = innerWidth < PHONE_WIDTH ? innerHeight * MOST_OF_A_PHONE : Infinity;
+    const halfway = rows.slice(1, MOST_ROWS + 1).map((row) => row.getBoundingClientRect()).map((row) => row.top - start + row.height * HALF);
+    list.style.maxHeight = `${halfway.findLast((height) => height <= most) || halfway[0]}px`;
+    fadeEdges();
+  }).observe(list);
+  return [list];
+}
+
+// Redrawing makes new lists, scrolled to the top. This puts them back where they were.
+export function keepScroll(area, redraw) {
+  const before = new Map([...area.querySelectorAll(".scroll-list")].map((list) =>
+    [list.getAttribute("aria-label"), { top: list.scrollTop, height: list.style.maxHeight }]));
+  redraw();
+  for (const list of area.querySelectorAll(".scroll-list")) {
+    const was = before.get(list.getAttribute("aria-label"));
+    if (!was) continue;
+    list.style.maxHeight = was.height; // it can't scroll until it has its height
+    list.scrollTop = was.top;
+  }
 }
 
 // Said wherever automations and scripts are listed and Node-RED is set up: its flows live inside Node-RED.
@@ -149,6 +210,7 @@ export const STYLE = `
           --roleplug-toggle-knob: calc(var(--roleplug-toggle-height) - 2 * var(--roleplug-toggle-edge));
           --roleplug-toggle-reach: calc((var(--roleplug-toggle-height) - var(--roleplug-target)) / 2);
           --roleplug-protocol: 84px;                     /* room for a protocol, so what follows lines up */
+          --roleplug-measures: 116px;                    /* room for "Measures power", so what follows lines up */
           --roleplug-line: var(--ha-border-width-sm) solid var(--divider-color);
           --roleplug-primary-tint: rgba(var(--rgb-primary-color), 0.15);
           /* Hover, as Material's state layer: the button's own color, faint. */
@@ -287,6 +349,8 @@ export const STYLE = `
   .line .what b a.icon-only ha-icon { --mdc-icon-size: var(--ha-space-4); }
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
   .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
+  .plug-list + .hint:not(:empty) { margin: var(--ha-space-2) 0 0; }
+  .plug-list .feature { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
   .plug-list p.group { margin: 0; padding: var(--ha-space-2) var(--ha-space-3); font-size: var(--ha-font-size-s); font-weight: var(--ha-font-weight-medium);
                        color: var(--secondary-text-color); background: var(--secondary-background-color); }
   .plug-list p.group + label { border-top: 0; }
@@ -347,7 +411,7 @@ export const STYLE = `
   .primary { display: flex; align-items: baseline; gap: var(--ha-space-2); color: var(--primary-text-color); }
   .secondary { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); overflow-wrap: anywhere; }
   .secondary.needed { color: var(--roleplug-error-text); }
-  .features { display: grid; grid-template-columns: minmax(var(--roleplug-protocol), auto) auto; justify-content: start; }
+  .features { display: grid; grid-template-columns: minmax(var(--roleplug-protocol), auto) minmax(var(--roleplug-measures), auto) auto; justify-content: start; }
   .feature { display: inline-flex; align-items: center; gap: var(--ha-space-1); min-height: var(--ha-space-5); margin-right: var(--ha-space-3); }
   .feature ha-icon { --mdc-icon-size: var(--ha-space-4); color: inherit; }
   .stack { display: flex; flex-direction: column; }
@@ -392,7 +456,7 @@ export const STYLE = `
     .plug-row .c-direct { grid-area: direct; padding-left: var(--ha-space-10); }
     .plug-row .empty-cell { display: none; }
     /* Icons only; the names stay for screen readers. */
-    .features { grid-template-columns: minmax(var(--ha-space-8), auto) auto; }
+    .features { grid-template-columns: minmax(var(--ha-space-8), auto) minmax(var(--ha-space-8), auto) auto; }
     .feature ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
     .feature ha-icon + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* Only the help for Assignable stays of the headings. */
@@ -412,7 +476,7 @@ export const STYLE = `
   .note span { flex: 1; }
   .note.counted-twice { flex-direction: column; align-items: flex-start; margin-top: var(--ha-space-3); }
   .counted-twice p { margin: 0 0 var(--ha-space-2); }
-  .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; }
+  .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; margin-bottom: var(--ha-space-4); }
   .page-columns .column { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: var(--ha-space-4); }
   .section { padding: var(--ha-space-4); }
   .section h3 { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: 0 0 var(--ha-space-1); }
@@ -423,6 +487,15 @@ export const STYLE = `
   .line { display: flex; align-items: center; gap: var(--ha-space-3); padding: var(--ha-space-2) 0; min-height: var(--roleplug-row); box-sizing: border-box; }
   .section > .line { border-top: var(--roleplug-line); }
   .section > h3 + .line { border-top: 0; }
+  /* Reaches the card's edges, so its scrollbar is there and focus outlines aren't cut off. */
+  .scroll-list { --above: 0px; --below: 0px; scroll-padding: var(--ha-space-8) 0;
+                 mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
+                 overflow-y: auto; margin: 0 calc(-1 * var(--ha-space-4)); padding: 0 var(--ha-space-4);
+                 border-top: var(--roleplug-line); border-bottom: var(--roleplug-line); }
+  .scroll-list.more-above { --above: var(--ha-space-8); }
+  .scroll-list.more-below { --below: var(--ha-space-8); }
+  .scroll-list:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); mask-image: none; } /* the whole outline shows */
+  .scroll-list > .line + .line { border-top: var(--roleplug-line); }
   .line.item.out-of-service b { color: var(--secondary-text-color); font-weight: var(--ha-font-weight-normal); }
   .line.item { min-height: var(--roleplug-item); padding: var(--ha-space-1) 0; }
   .line .what .rest { margin-left: calc(-1 * var(--ha-space-3)); }
@@ -449,6 +522,20 @@ export const STYLE = `
   button.slider.is-on { background: var(--primary-color); }
   button.slider.is-on .knob { margin-left: calc(var(--roleplug-toggle-width) - var(--roleplug-toggle-height)); }
   button.slider:disabled { opacity: 0.4; cursor: default; }
+  .brightness { padding: var(--ha-space-2) 0; }
+  .brightness label { display: flex; justify-content: space-between; gap: var(--ha-space-3); }
+  .brightness b { font-weight: var(--ha-font-weight-medium); }
+  .brightness output { color: var(--secondary-text-color); }
+  .brightness input { --roleplug-brightness-track: linear-gradient(to right, var(--primary-color) var(--filled), var(--disabled-color) var(--filled));
+                      display: block; width: 100%; height: var(--roleplug-target); margin: 0; cursor: pointer;
+                      appearance: none; background: none; border-radius: var(--ha-border-radius-pill); }
+  /* The browser's own track is nearly black in a light theme. Chromium and Safari, then Firefox: they refuse each other's names. */
+  .brightness input::-webkit-slider-runnable-track { height: var(--ha-space-1); border-radius: var(--ha-border-radius-pill); background: var(--roleplug-brightness-track); }
+  .brightness input::-moz-range-track { height: var(--ha-space-1); border-radius: var(--ha-border-radius-pill); background: var(--roleplug-brightness-track); }
+  .brightness input::-webkit-slider-thumb { appearance: none; width: var(--ha-space-5); height: var(--ha-space-5); margin-top: calc((var(--ha-space-1) - var(--ha-space-5)) / 2);
+                                            border-radius: var(--ha-border-radius-circle); background: var(--primary-color); }
+  .brightness input::-moz-range-thumb { width: var(--ha-space-5); height: var(--ha-space-5); border: 0; border-radius: var(--ha-border-radius-circle); background: var(--primary-color); }
+  .brightness input:disabled { opacity: 0.4; cursor: default; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--ha-space-2); margin-top: var(--ha-space-2); }
   .tile { background: var(--secondary-background-color); border-radius: var(--ha-border-radius-md); padding: var(--ha-space-3) var(--ha-space-4); }
   .tile small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
@@ -458,7 +545,11 @@ export const STYLE = `
   .use:first-child { border-top: 0; }
   .use a { flex: 1; display: flex; align-items: center; min-height: var(--roleplug-target); }
   .use small { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
-  .section .summary { background: transparent; padding: 0; }
+  /* Two columns of rows where they fit, read down and then across. Every row has a line above it;
+     the clip hides the one at the top of each column. */
+  .section .summary { background: transparent; border-radius: 0; padding: 0; columns: 2 340px; column-gap: var(--ha-space-8);
+                      clip-path: inset(var(--ha-border-width-md) calc(-1 * var(--ha-space-4)) calc(-1 * var(--ha-space-4))); }
+  .section .summary div { break-inside: avoid; border-top: var(--roleplug-line); }
   button.plain.danger { color: var(--roleplug-error-text); }
   .section > .buttons > button.plain:first-child { margin-left: calc(-1 * var(--ha-space-4)); }
   button.main.danger { background: var(--roleplug-error-filled); }

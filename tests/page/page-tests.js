@@ -10,6 +10,8 @@ import { expect, test } from "@playwright/test";
 import { answerNext, answerNextWith, changeAutomation, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage, REPLIES } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
+const DESKTOP = { width: 1440, height: 1000 };
+const LOPSIDED = 1.6; // times as long as the other column
 const PUMP_PAGE = "/switch/id_of_Pump";
 const GARDEN_PAGE = "/switch/id_of_Garden";
 const LOOKUP = "roleplug/plug_power_sensors";
@@ -86,6 +88,17 @@ test("it says which other plugs would switch along", async ({ page }) => {
   await page.getByRole("button", { name: /switch Plug A directly/ }).click();
   await press(page, "Use Pump instead of Plug A in Pump off at night");
   await expect(page.getByText("Pump also switches Plug C, so this automation would too.")).toBeVisible();
+});
+
+test("it shows the brightness and fade that go along", async ({ page }) => {
+  await openPage(page, "/plugs");
+  const settings = [{ brightness_pct: 40, transition: 3 }, { brightness: 128 }, { brightness_pct: "{{ level }}" }];
+  await answerNextWith(page, "roleplug/move_automation", NIGHT, ({ moves }) => ({ moves: settings.map((each) => ({ ...moves[0], verb: "turn_on", settings: each })) }));
+  await page.getByRole("button", { name: /switch Plug A directly/ }).click();
+  await press(page, "Use Pump instead of Plug A in Pump off at night");
+  await expect(page.getByText("Turn on Plug A at 40%, fading over 3 seconds becomes Turn on Pump at 40%, fading over 3 seconds")).toBeVisible();
+  await expect(page.getByText("Turn on Plug A at 50% becomes Turn on Pump at 50%")).toBeVisible();
+  await expect(page.getByText("Turn on Pump at the brightness it works out")).toBeVisible();
 });
 
 test("an automation written by hand, or one that can't be read, says so", async ({ page }) => {
@@ -584,6 +597,59 @@ test("virtual switches are in name order, with those out of service last", async
   await expect(names).toHaveText(["Garden", "Pump", "Pond"]);
 });
 
+const withPlugs = (count) => {
+  const [plug] = REPLIES["Pump's page"].plugs;
+  return { ...REPLIES["Pump's page"], plugs: Array.from({ length: count }, (_, number) => ({ ...plug, entity_id: `switch.strip_${number + 1}` })) };
+};
+const openWithPlugs = (page, count) => openPage(page, PUMP_PAGE, {
+  answering: { "roleplug/switch": withPlugs(count) }, changed: Object.fromEntries(withPlugs(count).plugs.map((plug) => [plug.entity_id, { state: "on", attributes: {} }])),
+});
+
+test("ten plugs all show, and more than that scroll inside the card", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openWithPlugs(page, 10);
+  await expect(page.getByText("switch.strip_10", { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Assigned plugs" })).toHaveCount(0);
+
+  await openWithPlugs(page, 20);
+  const list = page.getByRole("group", { name: "Assigned plugs" });
+  const shows = (number) => list.evaluate((box, index) => box.children[index].getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom, number - 1);
+  await expect.poll(() => shows(11)).toBe(false);
+  expect(await shows(10)).toBe(true);
+  await expect(list).toHaveClass("scroll-list more-below");
+  await list.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => shows(20)).toBe(true);
+  await expect(list).toHaveClass("scroll-list more-above");
+});
+
+test("a scrolled list stays where it was when a plug changes", async ({ page }) => {
+  await openWithPlugs(page, 20);
+  const list = page.getByRole("group", { name: "Assigned plugs" });
+  await expect.poll(() => list.evaluate((box) => { box.scrollTop = 100; return box.scrollTop; })).toBe(100);
+  await list.focus();
+  await changeState(page, "switch.strip_1", "off");
+  await expect(list.getByText("Off", { exact: true })).toHaveCount(1);
+  expect(await list.evaluate((box) => box.scrollTop)).toBe(100);
+  await expect(list).toBeFocused();
+});
+
+// Setup used to sit in the right column, which made that one more than twice as long as the left.
+for (const [whose, address] of [["a switch's", PUMP_PAGE], ["a group's", GARDEN_PAGE]]) {
+  test(`${whose} page: neither column is far longer than the other, and Setup is below both`, async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await openPage(page, address);
+    const columns = page.locator(".page-columns .column");
+    await expect(columns).toHaveCount(2);
+    const [left, right] = [await columns.first().boundingBox(), await columns.last().boundingBox()];
+    expect(right.y).toBe(left.y); // side by side
+    expect(Math.max(left.height, right.height) / Math.min(left.height, right.height)).toBeLessThan(LOPSIDED);
+    const setup = await page.locator("section", { has: page.getByRole("heading", { name: "Setup", exact: true }) }).boundingBox();
+    expect(setup.y).toBeGreaterThan(Math.max(left.y + left.height, right.y + right.height));
+    expect(setup.width).toBeGreaterThan(left.width + right.width);
+  });
+}
+
 for (const [view, open] of Object.entries(EVERY_VIEW)) {
   test(`nothing is cut off or scrolls sideways on a phone: ${view}`, async ({ page }) => {
     await page.setViewportSize(PHONE);
@@ -613,3 +679,92 @@ for (const theme of THEMES) {
     expect.soft(await contrastOf(page.getByText("Unavailable", { exact: true })), "Unavailable").toBeGreaterThanOrEqual(READABLE);
   });
 }
+
+// ── Dimming ───────────────────────────────────────────────────────────────
+const LIGHT_ID = "light.pump";
+const DIMS = { supported_color_modes: ["brightness"] };
+const dimmer = (name, more = {}) => ({ state: "on", attributes: { friendly_name: name, ...DIMS, ...more } });
+const PUMP_PAGE_DETAILS = MESSAGES["Pump's page"].type;
+const SLIDER = "Brightness of Pump";
+
+// Pump, but shown as a light with a dimmer behind it, at 40%.
+async function openPumpAsALight(page, brightness = 102) {
+  await openPage(page, "", { changed: { "switch.plug_a": dimmer("Plug A"), [LIGHT_ID]: dimmer("Pump", { brightness }) } });
+  await answerNextWith(page, PUMP_PAGE_DETAILS, "Pump's page", () => ({ entity_id: LIGHT_ID, show_as: "light" }));
+  await page.evaluate((path) => { history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed")); }, `/roleplug${PUMP_PAGE}`);
+}
+const dimmingSent = async (page) => (await messagesSent(page)).filter(({ service }) => service === "turn_on");
+
+test("a light that can dim has a brightness slider, by keyboard too", async ({ page }) => {
+  await openPumpAsALight(page);
+  const slider = page.getByRole("slider", { name: SLIDER });
+  await expect(slider).toHaveValue("40");
+  await expect(page.getByText("40%", { exact: true })).toBeVisible();
+  await slider.press("ArrowRight");
+  expect(await dimmingSent(page)).toEqual([{ domain: "light", service: "turn_on", data: { entity_id: LIGHT_ID, brightness_pct: 41 } }]);
+  await expect(slider).toBeFocused();
+});
+
+test("dragging the brightness isn't interrupted when something changes, and is sent once", async ({ page }) => {
+  await openPumpAsALight(page);
+  const slider = page.getByRole("slider", { name: SLIDER });
+  const { x, y, width, height } = await slider.boundingBox();
+  await page.mouse.move(x + width * 0.4, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width * 0.6, y + height / 2, { steps: 3 });
+  await changeState(page, "switch.plug_a", "off");
+  await page.mouse.move(x + width * 0.995, y + height / 2, { steps: 3 });
+  await expect(page.getByText("100%", { exact: true })).toBeVisible();
+  expect(await dimmingSent(page)).toHaveLength(0);
+  await page.mouse.up();
+  await expect.poll(() => dimmingSent(page)).toEqual([{ domain: "light", service: "turn_on", data: { entity_id: LIGHT_ID, brightness_pct: 100 } }]);
+  await expect(page.getByText("Off", { exact: true }).first()).toBeVisible(); // what changed meanwhile shows now
+});
+
+test("a brightness that can't be set says so, and the slider goes back", async ({ page }) => {
+  await openPumpAsALight(page);
+  await expect(page.getByRole("slider", { name: SLIDER })).toBeVisible();
+  await failNext(page, "light.turn_on");
+  await page.getByRole("slider", { name: SLIDER }).press("ArrowRight");
+  await expect(page.getByRole("alert")).toContainText("Couldn't set the brightness of Pump: Connection lost.");
+  await expect(page.getByRole("slider", { name: SLIDER })).toHaveValue("40");
+});
+
+test("a dimmer in a virtual switch that shows as a switch: no slider, and it says why", async ({ page }) => {
+  await openPage(page, PUMP_PAGE, { changed: { "switch.plug_a": dimmer("Plug A") } });
+  await expect(page.getByText("Plug A can dim, but Pump shows as a switch, so it only turns on and off.")).toBeVisible();
+  await expect(page.getByRole("slider")).toHaveCount(0);
+});
+
+test("the Plugs tab says which plugs can dim, and finds them", async ({ page }) => {
+  await openPage(page, "/plugs", { changed: { "switch.plug_b": dimmer("Plug B") } });
+  await expect(page.getByText("Dimmable", { exact: true })).toHaveCount(1);
+  await page.getByRole("searchbox", { name: "Search plugs" }).fill("dim");
+  await expect(page.getByText("Plug B", { exact: true })).toBeVisible();
+  await expect(page.getByText("Plug C", { exact: true })).toHaveCount(0);
+});
+
+test("choosing a dimmer for something that shows as a switch says it won't dim", async ({ page }) => {
+  await answerUpToThePlugs(page, "Fountain", { changed: { "switch.plug_c": dimmer("Plug C") } });
+  await expect(page.getByRole("checkbox", { name: /^Plug C Dimmable/ })).toBeChecked();
+  const warning = page.getByText("Plug C can dim, but Fountain shows as a switch, so it only turns on and off. To dim, go back and choose Lights or decorations.");
+  await expect(warning).toBeVisible();
+  await page.getByRole("checkbox", { name: /^Plug C/ }).uncheck();
+  await expect(warning).toHaveCount(0);
+});
+
+test("swapping a dimmer for a plug that can't dim says so before saving", async ({ page }) => {
+  await openPumpAsALight(page);
+  await press(page, "Add plug");
+  await expect(page.getByText(/can't dim/)).toHaveCount(0);
+  await page.getByRole("checkbox", { name: /^Plug A/ }).uncheck();
+  await page.getByRole("checkbox", { name: /^Plug C/ }).check();
+  await expect(page.getByText("Plug C can't dim. When something sets the brightness of Pump, it comes on at full.")).toBeVisible();
+});
+
+test("nothing is cut off on a phone with dimmers", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openPumpAsALight(page);
+  await expect(page.getByRole("slider", { name: SLIDER })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

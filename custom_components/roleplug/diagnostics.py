@@ -20,6 +20,8 @@ def describe(virtual_switch: VirtualSwitch) -> dict[str, Any]:
         "settings": virtual_switch.settings,
         "switch_state": virtual_switch.state.value,
         "plug_states": virtual_switch.plug_states,
+        "can_dim": virtual_switch.can_dim,
+        "brightness": virtual_switch.brightness,
         "in_service": virtual_switch.in_service,
         "automatic_schedule_on": virtual_switch.automatic_schedule_on,
         "watts": virtual_switch.watts,

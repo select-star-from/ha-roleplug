@@ -4,7 +4,7 @@
  * WHAT THIS DOES
  *     Heading     name, entity ID, state, and the way to its device page
  *     Note        only when there are no plugs (offline plugs show in Assigned plugs)
- *     Controls    the switch itself; In service, and its dates if it has any (first
+ *     Controls    the switch itself; its brightness, if a plug behind it can dim; In service, and its dates if it has any (first
  *                 day, last day); Automatic schedule (if it has one),
  *                 with which automations check it. The (i) button opens the full explanation,
  *                 the same words as everywhere else (texts.js).
@@ -15,11 +15,14 @@
  *     Used by     Home Assistant automations and scripts that use the switch
  *     Setup       the same summary as the guided Add; Change opens that question.
  *                 Delete, after asking.
- *     Two columns: Controls and Used by on the left; plugs, Power and Setup on the right.
+ *     Two columns: on the left what it does (Controls, Power, Used by); on the right what it's
+ *     connected to (plugs, virtual switches, Every plug, Part of). Setup is as long as a column by
+ *     itself, so it goes below them at full width, or one side would be far longer than the other.
  *     Putting it in service while another switch has a shared plug in service asks
  *     first, then swaps them in one step (the roleplug.put_in_service action).
  *     In service and Automatic schedule take the virtual switches in this one along: it says who
  *     first, and shows when only some of them are.
+ *     More than ten plugs or switches in a card scroll inside it.
  * READS
  *     "roleplug/switch" (panel_api.py) when the page opens; live states from Home Assistant.
  * WRITES
@@ -31,8 +34,8 @@
 import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
 import {
-  NODE_RED_NOTE, byName, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, loadCountedTwice, make, makeIcon,
-  problemBox, whatFailed,
+  NODE_RED_NOTE, byName, canDim, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, make, makeIcon,
+  problemBox, scrollingList, whatFailed,
 } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
@@ -69,6 +72,8 @@ const COUNTED_TWICE = {
 const DEVICE_PAGE = "/config/devices/device/";
 const STATE_ON = "on";
 const STATE_OFF = "off";
+const FULL_BRIGHTNESS = 255; // as Home Assistant counts it
+const PERCENT = 100;
 const ONE_PLUG = 1;
 const ONE_NAME = 1;
 const BACK_ICON = "mdi:arrow-left";
@@ -95,6 +100,8 @@ export class SwitchPage {
     this.helpOpen = null;
     this.editor = null;
     this.watched = [];
+    this.holdingBrightness = false; // the slider is being dragged: redrawing would let go of it
+    this.brightnessAsked = null; // in percent, until Home Assistant has carried it out
     this.countedTwice = []; // in the Energy dashboard, this switch and another
     this.element = make("div", {}, [make("p", { className: "hint", text: "Loading…" })]);
     this.load();
@@ -160,6 +167,7 @@ export class SwitchPage {
 
   // ── Drawing ────────────────────────────────────────────────────────────
   draw() {
+    if (this.holdingBrightness) return; // letting go draws
     const d = this.details;
     this.watched = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities), ...d.plugs.map((plug) => plug.entity_id),
       ...d.every_plug.map((plug) => plug.entity_id),
@@ -167,17 +175,18 @@ export class SwitchPage {
       ...d.switches_inside.flatMap((inside) => [inside.in_service_entity_id, inside.schedule_entity_id]),
       ...[...d.plugs, ...d.switches_inside].flatMap((each) => each.shared_with.flatMap((other) =>
         [other, ...other.inside].map((one) => one.in_service_entity_id)))].filter(Boolean);
-    keepFocus(this.element, () => this.element.replaceChildren(...[
+    keepFocus(this.element, () => keepScroll(this.element, () => this.element.replaceChildren(...[
       this.backLink(),
       this.heading(),
       this.note(),
       this.fightingNote(),
       this.problem ? problemBox(this.problem) : null,
       make("div", { className: "page-columns" }, [
-        make("div", { className: "column" }, [this.controls(), this.partOf(), this.usedBy()].filter(Boolean)),
-        make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.virtual_switches.length ? this.everyPlug() : null, d.entities.power ? this.power() : null, this.setup()]),
+        make("div", { className: "column" }, [this.controls(), d.entities.power ? this.power() : null, this.usedBy()].filter(Boolean)),
+        make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.virtual_switches.length ? this.everyPlug() : null, this.partOf()].filter(Boolean)),
       ]),
-    ].filter(Boolean)));
+      this.setup(),
+    ].filter(Boolean))));
   }
 
   backLink() {
@@ -284,6 +293,62 @@ export class SwitchPage {
     return make("div", { className: "rest" }, [button("Turn the rest on", true), button("Turn the rest off", false)]);
   }
 
+  // ── Brightness ─────────────────────────────────────────────────────────
+  // It shows as a switch, which only turns on and off in Home Assistant, so a dimmer in it is of no use.
+  dimmerInASwitch() {
+    const { entity_id: entityId, every_plug: plugs, name } = this.details;
+    if (!entityId || entityId.startsWith("light.")) return null;
+    const dimmers = plugs.map((plug) => plug.entity_id).filter((plug) => canDim(this.hass.states, plug)).map((plug) => this.name(plug));
+    return dimmers.length ? make("small", { text: `${listNames(dimmers)} can dim, but ${name} shows as a switch, so it only turns on and off.` }) : null;
+  }
+
+  // In percent. Null: none of the plugs that can dim is on.
+  brightnessNow() {
+    if (this.brightnessAsked !== null) return this.brightnessAsked;
+    const brightness = this.hass.states[this.details.entity_id].attributes.brightness;
+    return brightness ? Math.max(1, Math.round(brightness / FULL_BRIGHTNESS * PERCENT)) : null;
+  }
+
+  brightness(disabled) {
+    const { entity_id: entityId, name } = this.details;
+    if (!canDim(this.hass.states, entityId)) return null;
+    const now = this.brightnessNow();
+    const isOn = this.state(entityId) === STATE_ON;
+    const shown = make("output", { text: now !== null ? `${now}%` : isOn ? "No dimmer is on" : "" });
+    const letGo = () => {
+      if (!this.holdingBrightness) return;
+      this.holdingBrightness = false;
+      setTimeout(() => { if (!this.editor) this.draw(); }); // after "change", which comes just after letting go
+    };
+    const hold = () => {
+      this.holdingBrightness = true;
+      for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, letGo, { once: true });
+    };
+    return make("div", { className: "line-block brightness" }, [
+      make("label", { attributes: { for: "brightness" } }, [make("b", { text: "Brightness" }), shown]),
+      make("input", {
+        attributes: { type: "range", id: "brightness", min: 1, max: PERCENT, value: now ?? 1, disabled, "aria-label": `Brightness of ${name}`, style: `--filled: ${now ?? 0}%` },
+        on: {
+          pointerdown: hold,
+          input: ({ target }) => { shown.textContent = `${target.value}%`; target.style.setProperty("--filled", shown.textContent); },
+          change: (event) => this.setBrightness(Number(event.target.value)),
+        },
+      }),
+    ]);
+  }
+
+  async setBrightness(percent) {
+    this.brightnessAsked = percent;
+    const { entity_id: entityId, name } = this.details;
+    await this.run(`Couldn't set the brightness of ${name}`, async () => {
+      try {
+        await this.hass.callService("light", "turn_on", { entity_id: entityId, brightness_pct: percent });
+      } finally {
+        if (this.brightnessAsked === percent) this.brightnessAsked = null; // unless it's been moved again since
+      }
+    });
+  }
+
   // ── Controls ───────────────────────────────────────────────────────────
   controls() {
     const d = this.details;
@@ -291,7 +356,8 @@ export class SwitchPage {
     const now = this.state(d.entity_id);
     const why = this.whyNotSwitchable();
     const lines = [
-      this.line("On / off", why || this.partlyOn(), this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) }), { extra: this.partlyOn() ? this.theRest() : null }),
+      this.line("On / off", why || this.partlyOn(), this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) }), { extra: this.partlyOn() ? this.theRest() : this.dimmerInASwitch() }),
+      this.brightness(Boolean(why)),
       this.line("In service", null,
         this.slider(inService, "In service", () => this.askAboutService(!inService)),
         { help: IN_SERVICE_HELP, extra: this.partlyInService() }),
@@ -518,7 +584,7 @@ export class SwitchPage {
       ]);
     });
     return this.section("Assigned plugs", [
-      ...(rows.length ? rows : [make("p", { className: "hint", text: "None yet." })]),
+      ...(rows.length ? scrollingList("Assigned plugs", rows) : [make("p", { className: "hint", text: "None yet." })]),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Add plug", attributes: { type: "button" }, on: { click: () => this.edit("plugs") } }),
       ]),
@@ -543,7 +609,7 @@ export class SwitchPage {
       : `None. Choose any that should turn on and off with ${d.name}.`;
     return this.section("Assigned virtual switches", [
       make("p", { className: "hint", text: hint }),
-      ...rows,
+      ...scrollingList("Assigned virtual switches", rows),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Choose virtual switches", attributes: { type: "button" }, on: { click: () => this.edit("switches") } }),
       ]),
@@ -570,7 +636,7 @@ export class SwitchPage {
       ]);
     });
     return this.section("Every plug", rows.length
-      ? [make("p", { className: "hint", text: `All the plugs behind ${d.name}, each listed once.` }), ...rows]
+      ? [make("p", { className: "hint", text: `All the plugs behind ${d.name}, each listed once.` }), ...scrollingList("Every plug", rows)]
       : [make("p", { className: "hint", text: "None of the assigned virtual switches has a plug yet." })]);
   }
 

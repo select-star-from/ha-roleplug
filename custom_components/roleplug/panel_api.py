@@ -76,7 +76,7 @@ from .matching_entity_ids import (
     suggested_id,
     wait_until_restarted,
 )
-from .move_automations import point_at_switch
+from .move_automations import point_at_switch, settings_passed_on
 from .moved_automations import moved_automations
 from .node_red import node_red_is_set_up
 from .other_virtual_switches import (
@@ -656,10 +656,11 @@ def move_automation(
         return
     registry = entity_registry.async_get(hass)
     plugs = {plug: registered.id if (registered := registry.async_get(plug)) else None for plug in switch.plugs}
-    moved = point_at_switch(message["config"], plugs, entity_id)
+    moved = point_at_switch(message["config"], plugs, entity_id, settings_passed_on(switch.can_dim, switch.can_fade))
     moves = [
         {
             "verb": move.verb,
+            "settings": move.settings,
             "plugs": [name_of_plug(hass, plug) for plug in move.plugs],
             "also": sorted(
                 name_of_plug(hass, plug) for plug in set(switch.plugs_for_sharing) - set(plugs_for_sharing(hass, list(move.plugs)))

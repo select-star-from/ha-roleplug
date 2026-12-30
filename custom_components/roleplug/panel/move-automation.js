@@ -35,6 +35,17 @@ const STAYS = {
   blueprint: "is chosen in a blueprint's settings",
 };
 
+const FULL_BRIGHTNESS = 255;
+
+// " at 40%, fading over 3 seconds". A template instead of a number isn't worked out here.
+function settingsInWords({ brightness_pct: percent, brightness, transition: seconds }) {
+  const level = percent ?? (typeof brightness === "number" ? Math.round((brightness / FULL_BRIGHTNESS) * 100) : brightness);
+  const words = [];
+  if (level !== undefined) words.push(typeof level === "number" ? ` at ${level}%` : " at the brightness it works out");
+  if (seconds !== undefined) words.push(typeof seconds === "number" ? ` fading over ${seconds} ${seconds === 1 ? "second" : "seconds"}` : " with the fade it works out");
+  return words.join(",");
+}
+
 const settingsPath = (kind, id) => `config/${kind}/config/${id}`;
 const why = (error) => error.body || error;
 const button = (text, click, className = "plain") => make("button", { className, text, attributes: { type: "button" }, on: { click } });
@@ -76,9 +87,9 @@ export class MoveAutomation {
     this.fill([
       moves.length
         ? make("ul", { className: "moves" }, moves.map((move) => make("li", {}, [
-            make("span", { text: `${VERBS[move.verb]} ${listNames(move.plugs)}` }),
+            make("span", { text: `${VERBS[move.verb]} ${listNames(move.plugs)}${settingsInWords(move.settings)}` }),
             document.createTextNode(" becomes "),
-            make("b", { text: `${VERBS[move.verb]} ${this.owner.name}` }),
+            make("b", { text: `${VERBS[move.verb]} ${this.owner.name}${settingsInWords(move.settings)}` }),
           ])))
         : make("p", { text: "There's nothing here RolePlug can change." }),
       also.length ? make("p", { text: `${this.owner.name} also switches ${listNames(also)}, so this ${this.item.kind} would too.` }) : null,

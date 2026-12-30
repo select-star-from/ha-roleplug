@@ -25,5 +25,14 @@ def test_any_switch_or_light_can_be_a_plug():
     ]
 
 
+def test_brightness_goes_only_to_lights():
+    """switch.turn_on refuses a brightness."""
+    commands = plan_plug_commands([SWITCH_PLUG, LIGHT_PLUG], turn_on=True, for_lights={"brightness": 102})
+    assert commands == [
+        PlugCommand("light", TURN_ON, [LIGHT_PLUG], {"brightness": 102}),
+        PlugCommand("switch", TURN_ON, [SWITCH_PLUG]),
+    ]
+
+
 def test_no_plugs_means_no_commands():
     assert plan_plug_commands([], turn_on=True) == []

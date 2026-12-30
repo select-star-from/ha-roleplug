@@ -1,13 +1,20 @@
 """Light entity: the virtual switch itself, when "Show in Home Assistant as" is Light.
 
 WHAT THIS DOES
-    The same as the switch in switch.py, but as an on/off light, which suits lamps
-    and decorations (voice assistants and light cards treat it as a light).
+    The same as the switch in switch.py, but as a light, which suits lamps and
+    decorations (voice assistants and light cards treat it as a light).
+    It can dim while at least one plug behind it can, and fade the same way. The others just turn on.
 """
 
 from typing import Any
 
-from homeassistant.components.light import ColorMode, LightEntity
+from homeassistant.components.light import (
+    ATTR_BRIGHTNESS,
+    ATTR_TRANSITION,
+    ColorMode,
+    LightEntity,
+    LightEntityFeature,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -39,10 +46,7 @@ def light_entities_for(virtual_switch: VirtualSwitch) -> list[LightEntity]:
 
 
 class TheVirtualLight(TheSwitchItself, LightEntity):
-    """On/off only: plugs can't dim."""
-
-    _attr_color_mode = ColorMode.ONOFF
-    _attr_supported_color_modes = {ColorMode.ONOFF}
+    """What it can do follows the plugs, so it may change while Home Assistant runs."""
 
     def __init__(self, virtual_switch: VirtualSwitch) -> None:
         super().__init__(virtual_switch, THE_SWITCH)
@@ -56,11 +60,27 @@ class TheVirtualLight(TheSwitchItself, LightEntity):
         return self.virtual_switch.state is SwitchState.ON
 
     @property
+    def color_mode(self) -> ColorMode:
+        return ColorMode.BRIGHTNESS if self.virtual_switch.can_dim else ColorMode.ONOFF
+
+    @property
+    def supported_color_modes(self) -> set[ColorMode]:
+        return {self.color_mode}
+
+    @property
+    def supported_features(self) -> LightEntityFeature:
+        return LightEntityFeature.TRANSITION if self.virtual_switch.can_fade else LightEntityFeature(0)
+
+    @property
+    def brightness(self) -> int | None:
+        return self.virtual_switch.brightness
+
+    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {"plugs": self.virtual_switch.plug_states}
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.virtual_switch.turn_on()
+        await self.virtual_switch.turn_on(kwargs.get(ATTR_BRIGHTNESS), kwargs.get(ATTR_TRANSITION))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.virtual_switch.turn_off()
+        await self.virtual_switch.turn_off(kwargs.get(ATTR_TRANSITION))

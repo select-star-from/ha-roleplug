@@ -7,6 +7,7 @@ import pytest
 from custom_components.roleplug.move_automations import (
     Move,
     point_at_switch,
+    settings_passed_on,
     switches_a_plug,
 )
 
@@ -54,6 +55,40 @@ def test_a_virtual_switch_shown_as_a_light_gets_the_right_action():
     assert moved_action(turn("turn_on", PLUG_A), PORCH_LIGHT) == turn("turn_on", PORCH_LIGHT, "light")
     assert moved_action(turn("turn_on", [PLUG_A, "switch.fan"]), PORCH_LIGHT) == turn("turn_on", [PORCH_LIGHT, "switch.fan"], "homeassistant")
     assert moved_action(turn("turn_on", [PLUG_A, LAMP], "homeassistant")) == turn("turn_on", [PORCH, LAMP], "homeassistant")
+
+
+DIMMER = "light.dimmer"
+DIMMED = {**turn("turn_on", DIMMER, "light"), "data": {"brightness_pct": 40, "transition": 3}}
+
+
+def moved_dimmer(action: dict, switch: str = PORCH_LIGHT, can_dim: bool = True, can_fade: bool = True):
+    moved = point_at_switch({"actions": [action]}, {DIMMER: KNOWN_AS}, switch, settings_passed_on(can_dim, can_fade))
+    return moved.config["actions"][0], moved.moves
+
+
+def test_a_brightness_and_a_fade_go_along():
+    settings = {"brightness_pct": 40, "transition": 3}
+    assert moved_dimmer(DIMMED) == ({**turn("turn_on", PORCH_LIGHT, "light"), "data": settings}, [Move("turn_on", (DIMMER,), settings)])
+    old_way = {"service": "light.turn_on", "data": {"entity_id": DIMMER, "brightness": 102}}
+    assert moved_dimmer(old_way)[0] == {"service": "light.turn_on", "data": {"entity_id": PORCH_LIGHT, "brightness": 102}}
+    by_device = {"device_id": "d1", "domain": "light", "type": "turn_on", "entity_id": KNOWN_AS, "brightness_pct": 40}
+    assert moved_dimmer(by_device)[0] == {**turn("turn_on", PORCH_LIGHT, "light"), "data": {"brightness_pct": 40}}
+
+
+@pytest.mark.parametrize(
+    ("action", "switch"),
+    [
+        (DIMMED, {"can_dim": False}),
+        (DIMMED, {"can_fade": False}),
+        (DIMMED, {"switch": PORCH}),
+        ({**DIMMED, "data": {"brightness_pct": 40, "color_name": "red"}}, {}),
+        ({**DIMMED, "data": {"brightness_step_pct": 10}}, {}),
+        ({**DIMMED, "data": "{{ settings }}"}, {}),
+        ({**DIMMED, "target": {"entity_id": [DIMMER, "switch.fan"]}, "action": "homeassistant.turn_on"}, {}),
+    ],
+)
+def test_an_action_with_settings_that_would_get_lost_stays(action, switch):
+    assert moved_dimmer(action, **switch) == (action, [])
 
 
 def test_an_action_picked_by_device():
