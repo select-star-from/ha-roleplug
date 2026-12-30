@@ -412,6 +412,22 @@ whatever you plug into them.
 
 A dimmer plug is for lamps that can be dimmed. Don't use one for a motor, a pump or any other appliance.
 
+## Not tried on real hardware yet
+
+These are tested with pretend plugs, but as far as we know nobody has tried them at home. If you have one,
+please [tell us how it went](https://github.com/select-star-from/ha-roleplug/issues/new), also when it just
+worked. Say which device it is and which integration it uses.
+
+| If you have | What should happen |
+|---|---|
+| A power strip with an energy reading for each outlet | RolePlug suggests the right outlet's power sensor |
+| A dimmer that fades slowly | The brightness on the virtual light's page settles on what you chose, without jumping back and forth |
+| A washing machine, or another appliance that pauses partway | *Running* stays on through the pauses, and turns off once when it's done |
+| The same appliance with [WashData](#appliances-that-run-a-program) | WashData works with the virtual switch's *Power* sensor, also after you swap the plug |
+| A plug that loses its connection, such as when you unplug it | *Plug offline* turns on, and the [warning](#when-a-plug-stays-offline) comes and goes as described |
+| Home Assistant OS with the Node-RED add-on | Flows that use a virtual switch still work after Home Assistant restarts |
+| The Home Assistant app on a phone | The RolePlug page fits the screen, and the brightness slider and long lists work by touch |
+
 ## Contributing
 
 Bug reports and ideas are welcome in [Issues](https://github.com/select-star-from/ha-roleplug/issues).
