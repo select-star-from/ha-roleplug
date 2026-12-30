@@ -199,6 +199,7 @@ tests/
     upgrade-tests.js           from the first and the newest release: nothing set up or counted is lost
     offline-tests.js           a plug goes offline, and the README's sump pump automation says so
     page-journey-tests.js      add, change, rename and delete a switch on the page, and in Home Assistant's own form
+    area-tests.js              turning off a whole area, also by voice, puts nothing away and pauses nothing
     groups-tests.js            groups of plugs, and virtual switches in a virtual switch
     sharing-tests.js           two switches on one plug: who may switch it, and who gets its energy
     pretend-home.js            gives each test its own Home Assistant, and checks its log for errors
