@@ -16,6 +16,8 @@ const PORCH = "switch.porch_lights";
 const DUSK = "automation.on_at_dusk";
 const FLAG = /switch Plug 1 directly/;
 
+const FORTY_PERCENT = 102; // of 255
+
 let home;
 
 test.beforeEach(async ({ page }) => {
@@ -108,4 +110,23 @@ test("move an automation from a plug to its virtual switch, restart, and undo it
     await home.act("automation.trigger", DUSK);
     await expect.poll(() => home.stateOf(PLUG)).toBe("on"); // the plug itself again, in service or not
   });
+});
+
+test("a brightness goes along to a virtual light", async ({ page }) => {
+  await home.ask("POST", "/api/config/config_entries/flow", { handler: "roleplug" });
+  await home.send({ type: "roleplug/add_switch", settings: {
+    name: "Desk Lamp", show_as: "light", plugs: ["light.plug_3"], virtual_switches: [], shows_on_when: "any",
+    track_running: false, track_energy: false, schedule_switch: false,
+  } });
+  const brightness = async (light) => (await home.ask("GET", `/api/states/${light}`)).attributes.brightness;
+  await openPlugs(page);
+  await page.getByRole("button", { name: /switch Plug 3 directly/ }).click();
+  await press(page, "Use Desk Lamp instead of Plug 3 in Reading light");
+  await expect(page.getByText("Turn on Plug 3 at 40% becomes Turn on Desk Lamp at 40%")).toBeVisible();
+  await press(page, "Change this automation");
+  await expect(page.getByText("Now uses Desk Lamp")).toBeVisible();
+  expect(home.savedAutomations()).toContain("light.desk_lamp");
+  await home.act("automation.trigger", "automation.reading_light");
+  await expect.poll(() => brightness("light.plug_3")).toBe(FORTY_PERCENT);
+  await expect.poll(() => brightness("light.desk_lamp")).toBe(FORTY_PERCENT);
 });

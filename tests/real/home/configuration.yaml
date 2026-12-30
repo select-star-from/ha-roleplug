@@ -17,6 +17,10 @@ input_boolean:
   inside_1_plugged_in: { name: "Inside plug 1: plugged in", initial: true }
   inside_2_power: { name: "Inside plug 2: power", initial: false }
   inside_2_plugged_in: { name: "Inside plug 2: plugged in", initial: true }
+  inside_3_power: { name: "Inside plug 3: power", initial: false }
+
+input_number:
+  inside_3_brightness: { name: "Inside plug 3: brightness", initial: 255, min: 0, max: 255, step: 1 }
 
 template:
   - switch:
@@ -32,3 +36,13 @@ template:
         availability: "{{ is_state('input_boolean.inside_2_plugged_in', 'on') }}"
         turn_on: { action: input_boolean.turn_on, target: { entity_id: input_boolean.inside_2_power } }
         turn_off: { action: input_boolean.turn_off, target: { entity_id: input_boolean.inside_2_power } }
+  - light:
+      - name: Plug 3
+        unique_id: plug_3
+        state: "{{ is_state('input_boolean.inside_3_power', 'on') }}"
+        level: "{{ states('input_number.inside_3_brightness') | int }}"
+        turn_on: { action: input_boolean.turn_on, target: { entity_id: input_boolean.inside_3_power } }
+        turn_off: { action: input_boolean.turn_off, target: { entity_id: input_boolean.inside_3_power } }
+        set_level:
+          - { action: input_number.set_value, target: { entity_id: input_number.inside_3_brightness }, data: { value: "{{ brightness }}" } }
+          - { action: input_boolean.turn_on, target: { entity_id: input_boolean.inside_3_power } }

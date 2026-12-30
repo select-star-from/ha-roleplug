@@ -30,3 +30,18 @@
     path: roleplug/turn_on.yaml
     input:
       plug: switch.plug_1
+- id: reading
+  alias: Reading light
+  description: Dims the plug
+  triggers:
+  - trigger: event
+    event_type: test_reading
+  conditions: []
+  actions:
+  - action: light.turn_on
+    metadata: {}
+    data:
+      brightness_pct: 40
+    target:
+      entity_id: light.plug_3
+  mode: single

@@ -195,9 +195,9 @@ tests/
     stand-in.js                stands in for Home Assistant, answering from replies.json
     theme.js                   Home Assistant's standard colors and sizes, light and dark
   real/                      whole journeys in a real, running Home Assistant (npm run test:real)
-    real-tests.js              move an automation to its virtual switch, restart, undo
+    real-tests.js              move an automation to its virtual switch, restart, undo; a brightness goes along
     home-assistant.js          starts and stops that Home Assistant, and signs in
-    home/                      its pretend home: two plugs and a few automations
+    home/                      its pretend home: three plugs, one that dims, and a few automations
   test_diagnostics.py        the diagnostics file to attach to a bug report
   test_plugs_offline_log.py  what the log says when every plug is offline, and when one is back
   test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
