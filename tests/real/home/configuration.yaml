@@ -2,6 +2,7 @@
 frontend:
 config:
 history:
+conversation:
 notify:
 http:
   server_port: !env_var ROLEPLUG_TEST_PORT
