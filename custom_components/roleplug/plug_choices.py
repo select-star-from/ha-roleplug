@@ -10,11 +10,13 @@ WHAT THIS DOES
                                     that already has them, so nothing is taken away.
     New plugs are assignable: only the unassignable ones are remembered.
 READS
-    The plugs' states, the entity registry, and RolePlug's own storage file.
+    The plugs' states and devices, the entity registry, and RolePlug's own storage file.
 WRITES
     RolePlug's own storage file (.storage/roleplug.plug_choices). Kept apart from
     RolePlug's settings, because changing those restarts every virtual switch.
 """
+
+from typing import Any
 
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -24,6 +26,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .group_members import is_group
 from .other_virtual_switches import entities_made_by_virtual_switches
+from .plug_details import describe_plug
 from .settings_keys import DOMAIN, SWITCHABLE_PLUG_DOMAINS
 
 STORE_KEY = f"{DOMAIN}.plug_choices"
@@ -94,11 +97,11 @@ def name_of_plug(hass: HomeAssistant, entity_id: str) -> str:
     return state.attributes.get(FRIENDLY_NAME, entity_id) if state else entity_id
 
 
-def plugs_on_offer(hass: HomeAssistant, keep: list[str]) -> list[dict[str, str | bool]]:
-    """The plugs to choose from, sorted by name. keep: the plugs the switch being changed already has."""
+def plugs_on_offer(hass: HomeAssistant, keep: list[str]) -> list[dict[str, Any]]:
+    """The plugs to choose from, sorted by name, and what kind of plug each is. keep: the plugs the switch being changed already has."""
     hidden = unassignable_plugs(hass) - set(keep)
     offered = [
-        {"entity_id": plug, "name": name_of_plug(hass, plug), "is_group": is_group(hass, plug)}
+        {"entity_id": plug, "name": name_of_plug(hass, plug), "is_group": is_group(hass, plug), **describe_plug(hass, plug)}
         for plug in every_plug(hass)
         if plug not in hidden
     ]

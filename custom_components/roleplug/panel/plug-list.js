@@ -29,9 +29,11 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { DIMMABLE, NODE_RED_NOTE, byName, canDim, dimmableFeature, feature, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
+import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { iconOf } from "./setup-summary.js";
+import { entityIdOf, entityIdsSwitch } from "./show-entity-ids.js";
 
 const LIST_PLUGS = "roleplug/plugs";
 const SET_ASSIGNABLE = "roleplug/set_assignable";
@@ -48,10 +50,6 @@ const WARNING_ICON = "mdi:alert-outline";
 const WATCHING_ICON = "mdi:eye-outline";
 const OPEN_ICON = "mdi:chevron-up";
 const CLOSED_ICON = "mdi:chevron-down";
-const POWER_ICON = "mdi:meter-electric-outline";
-const MEASURES_POWER = "Measures power";
-// The protocols plug_protocol.py names. "matter" and "mqtt" are Home Assistant's own additions to ha-icon.
-const PROTOCOL_ICONS = { "Z-Wave": "mdi:z-wave", Zigbee: "mdi:zigbee", "Wi-Fi": "mdi:wifi", Matter: "mdi:matter", MQTT: "mdi:mqtt" };
 
 const FILTERS = {
   assignable: { label: "Assignable", keep: (plug) => plug.assignable },
@@ -83,6 +81,7 @@ export class PlugList {
         make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand or protocol", "aria-label": "Search plugs", autocomplete: "off" },
           on: { input: (event) => { this.words = event.target.value.trim().toLowerCase(); this.draw(); } } }),
         this.filters,
+        entityIdsSwitch(hass, () => this.draw()),
       ]),
       this.moved.element,
       this.list,
@@ -137,7 +136,7 @@ export class PlugList {
     const anyDirect = this.plugs.some((plug) => plug.used_by.length + plug.watched_by.length > 0);
     this.list.classList.toggle("no-direct", !anyDirect);
     const shown = this.plugs.filter((plug) => FILTERS[this.filter].keep(plug) || this.justChanged.has(plug.entity_id))
-      .filter((plug) => matches(plug, canDim(this.hass.states, plug.entity_id), this.words));
+      .filter((plug) => matches(plug, this.hass.states, this.words));
     if (this.saveProblem) this.list.append(problemBox(this.saveProblem));
     this.list.append(this.headings(anyDirect));
     if (this.explaining) this.list.append(make("div", { className: "explain column-help" }, [
@@ -213,20 +212,10 @@ export class PlugList {
           // Red when a virtual switch depends on it; otherwise just a fact.
           offline ? make("span", { className: `secondary ${plug.switches.length ? "needed" : ""}`, text: "Unavailable" }) : null,
         ]),
-        make("span", { className: "secondary", text: [plug.manufacturer, plug.model].filter(Boolean).join(" ") || plug.entity_id }),
-        this.features(plug),
+        makerOf(plug) ? make("span", { className: "secondary", text: makerOf(plug) }) : null,
+        entityIdOf(plug, this.plugs, this.hass),
+        featuresOf(plug, this.hass.states),
       ]),
-    ]);
-  }
-
-  // Protocol, whether it measures power, whether it can dim: each in its own place so they line up from row to row.
-  features(plug) {
-    const dims = canDim(this.hass.states, plug.entity_id);
-    if (!plug.protocol && !plug.measures_power && !dims) return null;
-    return make("span", { className: "secondary features" }, [
-      plug.protocol ? feature(plug.protocol, PROTOCOL_ICONS[plug.protocol]) : make("span"),
-      plug.measures_power ? feature(MEASURES_POWER, POWER_ICON) : make("span"),
-      dims ? dimmableFeature() : null,
     ]);
   }
 
@@ -326,13 +315,6 @@ function useLink(item) {
   if (!item.edit_path) return make("span", { className: "use-link" }, parts);
   return make("a", { className: "use-link", attributes: { href: item.edit_path },
     on: { click: (event) => { event.preventDefault(); goTo(item.edit_path); } } }, parts);
-}
-
-// Every word typed has to be somewhere in what's known about the plug.
-function matches(plug, dims, words) {
-  const known = [plug.name, plug.entity_id, plug.manufacturer, plug.model, plug.model_id, plug.protocol, plug.measures_power ? MEASURES_POWER : "", dims ? DIMMABLE : ""]
-    .join(" ").toLowerCase();
-  return words.split(/\s+/).every((word) => known.includes(word));
 }
 
 // "1 automation", "2 automations", "1 automation, 1 script"

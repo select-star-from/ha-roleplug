@@ -39,6 +39,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Long lists in a card:** ten rows show (fewer if they would fill a phone); with more, the list scrolls inside the card and fades at the edges with more past them. Use `scrollingList()`, and redraw through `keepScroll()`.
 - **Rows:** 56px minimum; 48px for the plugs and switches listed in a card. If a row opens something, the whole row is the target.
 - **Links in a list with other controls:** plain name, then `iconLink()`, so the card isn't all blue. Entity IDs only where two names are the same.
+- **Entity IDs in a list of plugs:** one press away, with `entityIdsSwitch()` above the list. Where two names are the same, they always show.
 - **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.
 - **Targets:** things to press have a target of at least 40px. What's drawn, including the hover background, fits the content: a small icon or pill can look smaller, with its target extended past its edge.
 - **Hover:** a faint tint of the button's own color (Material's state layer), not the gray surface color.

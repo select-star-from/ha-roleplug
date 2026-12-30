@@ -764,9 +764,53 @@ test("the Plugs tab says which plugs can dim, and finds them", async ({ page }) 
   await expect(page.getByText("Plug C", { exact: true })).toHaveCount(0);
 });
 
+test("choosing plugs shows what kind each is, and finds them by it", async ({ page }) => {
+  await answerUpToThePlugs(page, "Fountain", { answering: { "roleplug/add_choices": { ...REPLIES["adding: choices"], plugs: REPLIES["adding: choices"].plugs.map((plug) =>
+    (plug.name === "Plug B" ? { ...plug, manufacturer: "Zooz", model: "ZEN15", protocol: "Z-Wave" } : { ...plug, measures_power: false })) } } });
+  await expect(page.getByRole("checkbox", { name: "Plug B Zooz ZEN15 Z-Wave Measures power" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Find a plug" }).fill("power z-wave");
+  await expect(page.getByRole("checkbox", { name: /^Plug B/ })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /^Plug A/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /^Plug C/ })).toBeChecked(); // a chosen plug always shows
+});
+
+const entityIds = (page) => page.locator(".entity-id");
+const protocolOfPlugC = (protocol) => ({ "roleplug/add_choices": { ...REPLIES["adding: choices"], plugs: REPLIES["adding: choices"].plugs.map((plug) => (plug.name === "Plug C" ? { ...plug, protocol } : plug)) } });
+
+test("one switch shows the entity IDs in both lists of plugs, and is remembered", async ({ page }) => {
+  await openPage(page, "/plugs");
+  await expect(page.getByText("Plug A", { exact: true })).toBeVisible();
+  await expect(entityIds(page)).toHaveCount(0);
+  await page.getByRole("switch", { name: "Show entity IDs" }).click();
+  await expect(entityIds(page)).toHaveText(["switch.plug_a", "switch.plug_b", "switch.plug_c"]);
+  await answerUpToThePlugs(page, "Fountain");
+  await expect(entityIds(page)).toHaveCount(3);
+  await page.getByRole("switch", { name: "Show entity IDs" }).click();
+  await expect(entityIds(page)).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /^Plug C/ })).toBeChecked();
+});
+
+test("entity IDs start out as the user's own Home Assistant setting says", async ({ page }) => {
+  await openPage(page, "/plugs", { userData: { showEntityIdPicker: true } });
+  await expect(entityIds(page)).toHaveCount(3);
+  await expect(page.getByRole("switch", { name: "Show entity IDs" })).toBeChecked();
+});
+
+test("two plugs with the same name always show their entity IDs", async ({ page }) => {
+  await openPage(page, "/plugs", { answering: { "roleplug/plugs": { ...REPLIES["plugs tab"], plugs: REPLIES["plugs tab"].plugs.map((plug) => (plug.name === "Plug B" ? { ...plug, name: "Plug A" } : plug)) } } });
+  await expect(entityIds(page)).toHaveText(["switch.plug_a", "switch.plug_b"]);
+});
+
+test("choosing plugs leaves out a protocol without an icon", async ({ page }) => {
+  await answerUpToThePlugs(page, "Fountain", { answering: protocolOfPlugC("Lutron Caséta") });
+  await expect(page.getByText("Lutron Caséta")).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Find a plug" }).fill("lutron");
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
+});
+
 test("choosing a dimmer for something that shows as a switch says it won't dim", async ({ page }) => {
   await answerUpToThePlugs(page, "Fountain", { changed: { "switch.plug_c": dimmer("Plug C") } });
-  await expect(page.getByRole("checkbox", { name: /^Plug C Dimmable/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /^Plug C .*Dimmable/ })).toBeChecked();
   const warning = page.getByText("Plug C can dim, but Fountain shows as a switch, so it only turns on and off. To dim, go back and choose Lights or decorations.");
   await expect(warning).toBeVisible();
   await page.getByRole("checkbox", { name: /^Plug C/ }).uncheck();

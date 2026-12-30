@@ -41,6 +41,8 @@ is promised.
   changed to use its virtual switch instead, with a preview first and Undo afterwards.
   A switch's page lists the automations that switch it without checking its Automatic schedule.
   Its dates are under In service, and are called *In service dates* under Setup.
+  The list for choosing plugs shows and finds each plug's maker, protocol and whether it measures power, as the
+  Plugs tab does. *Show entity IDs* shows the entity IDs in both.
 
 ## Next
 
@@ -48,11 +50,6 @@ is promised.
 A switch's page lists the automations that switch it without checking its Automatic schedule. Beside each,
 offer to add the check, with the same preview and Undo as moving an automation from a plug to its virtual
 switch. Wait until moving has been tried on a real Home Assistant.
-
-### Plug details when choosing plugs
-The Plugs tab shows each plug's maker, model and protocol, whether it measures power and whether it can dim. The
-list for choosing a virtual switch's plugs only shows which can dim. Add small icons for protocol and power, and
-the maker in gray.
 
 ## Later
 

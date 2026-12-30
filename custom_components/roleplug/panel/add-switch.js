@@ -26,13 +26,15 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { byName, canDim, dimmableFeature, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { byName, canDim, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
 import {
   DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, asksRunning, chosenDates, chosenSensors,
   everySensor, hasPower, severalPlugs, showDates, summaryRows, tracksEnergy, tracksRunning, WARN_OFFLINE,
 } from "./setup-summary.js";
+import { entityIdOf, entityIdsSwitch } from "./show-entity-ids.js";
 import { loadTexts, showText } from "./texts.js";
 
 const ADD_CHOICES = "roleplug/add_choices";
@@ -437,11 +439,9 @@ export class GuidedAdd {
     const sayDimming = () => { dimming.textContent = this.aboutDimming(); };
     sayDimming();
     const drawPlugs = (filter) => {
-      const words = filter.trim().toLowerCase();
-      const matching = this.choices.plugs.filter((plug) =>
-        a.plugs.includes(plug.entity_id) || !words || `${plug.name} ${plug.entity_id}`.toLowerCase().includes(words));
+      const matching = this.choices.plugs.filter((plug) => a.plugs.includes(plug.entity_id) || matches(plug, this.hass.states, filter));
       matching.sort((first, second) => Number(a.plugs.includes(second.entity_id)) - Number(a.plugs.includes(first.entity_id)));
-      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", { className: whyNot(plug.entity_id) ? "blocked" : "" }, [
+      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", { className: `plug ${whyNot(plug.entity_id) ? "blocked" : ""}` }, [
         make("input", {
           attributes: { type: "checkbox", checked: a.plugs.includes(plug.entity_id), disabled: Boolean(whyNot(plug.entity_id)) },
           on: { change: (event) => {
@@ -451,20 +451,25 @@ export class GuidedAdd {
             sayDimming();
           } },
         }),
-        document.createTextNode(plug.name),
-        canDim(this.hass.states, plug.entity_id) ? dimmableFeature() : null,
-        make("small", { text: plug.entity_id }),
+        make("span", { className: "two-lines" }, [
+          make("span", { text: plug.name }),
+          makerOf(plug) ? make("span", { className: "secondary", text: makerOf(plug) }) : null,
+          entityIdOf(plug, this.choices.plugs, this.hass),
+        ]),
+        featuresOf(plug, this.hass.states, { onlyIcons: true }),
         whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
       ])) : [make("p", { className: "message", text: "Nothing matches." })]));
     };
     drawPlugs("");
+    const find = make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand or protocol", autocomplete: "off" },
+      on: { input: () => drawPlugs(find.value) } });
     return {
       title: `Which plugs power ${this.name}?`,
       parts: [
         make("div", { className: "hint" }, this.explain("plugs")),
         make("label", { className: "field", text: "Find a plug", attributes: { for: "find" } }),
-        make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Plug 04", autocomplete: "off" },
-          on: { input: (event) => drawPlugs(event.target.value) } }),
+        find,
+        entityIdsSwitch(this.hass, () => drawPlugs(find.value)),
         list,
         dimming,
       ],
