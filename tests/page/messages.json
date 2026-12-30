@@ -11,6 +11,11 @@
       "actions": [{ "action": "switch.turn_off", "target": { "entity_id": "switch.plug_a" } }]
     }
   },
+  "changed by RolePlug: nothing": {"type": "roleplug/moved_automations"},
+  "changed: Pump off at night": {"type": "roleplug/remember_move", "kind": "automation", "config_id": "night", "name": "Pump off at night", "switch_name": "Pump", "before": {"id": "night", "alias": "Pump off at night", "triggers": [{"trigger": "state", "entity_id": "switch.plug_a", "to": "on"}], "actions": [{"action": "switch.turn_off", "target": {"entity_id": "switch.plug_a"}}]}, "after": {"id": "night", "alias": "Pump off at night", "triggers": [{"trigger": "state", "entity_id": "switch.plug_a", "to": "on"}], "actions": [{"action": "switch.turn_off", "target": {"entity_id": "switch.pump"}}]}},
+  "changed by RolePlug: Pump off at night": {"type": "roleplug/moved_automations"},
+  "refused: Pump off at night": {"type": "roleplug/forget_move", "kind": "automation", "config_id": "night", "only_last": true},
+  "no undo for Pump off at night": {"type": "roleplug/forget_move", "kind": "automation", "config_id": "night"},
   "Pump's page": { "type": "roleplug/switch", "switch_id": "id_of_Pump" },
 
   "adding: choices": { "type": "roleplug/add_choices" },

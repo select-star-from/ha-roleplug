@@ -12,7 +12,8 @@
  *         Switched directly   an automation or script that names the plug itself
  *                             goes around its virtual switch: In service doesn't
  *                             stop it. Flagged ⚠; the row opens to list them, and shows what
- *                             changes if one uses the virtual switch instead (move-automation.js).
+ *                             changes if one uses the virtual switch instead, saves that, and
+ *                             can undo it (move-automation.js).
  *         Assignable          whether the plug is offered when choosing plugs for a
  *                             virtual switch. Turning it off never takes a plug away
  *                             from a switch it's already assigned to.
@@ -27,7 +28,7 @@
  */
 
 import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
-import { MoveAutomation } from "./move-automation.js";
+import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_PLUGS = "roleplug/plugs";
@@ -36,6 +37,8 @@ const SWITCH_PAGE = "/roleplug/switch/";
 const DEVICE_PAGE = "/config/devices/device/";
 const ONLINE = ["on", "off"];
 const ONE = 1;
+const LOOK_AGAIN_MS = 300;
+const LOOKS = 10; // Home Assistant reloads an automation just after saving it
 const AUTOMATION_ICON = "mdi:robot";
 const SCRIPT_ICON = "mdi:script-text";
 const SCRIPT = "script";
@@ -71,12 +74,14 @@ export class PlugList {
     this.explaining = false;
     this.filters = make("div", { className: "filters", attributes: { role: "radiogroup", "aria-label": "Show" } });
     this.list = make("div", { className: "card plug-table" });
+    this.moved = new MovedAutomations(hass, { onChange: (each) => this.loadUntil(() => this.plugs.some((plug) => plug.used_by.some((item) => item.name === each.name))) });
     this.element = make("div", {}, [
       make("div", { className: "plug-tools" }, [
         make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand or protocol", "aria-label": "Search plugs", autocomplete: "off" },
           on: { input: (event) => { this.words = event.target.value.trim().toLowerCase(); this.draw(); } } }),
         this.filters,
       ]),
+      this.moved.element,
       this.list,
     ]);
     this.load();
@@ -98,6 +103,22 @@ export class PlugList {
       this.problem = whatFailed("Couldn't load your plugs", error);
     }
     this.draw();
+  }
+
+  // Load again until what was just saved shows, or for a few seconds at most.
+  async loadUntil(shows) {
+    for (let look = 0; look < LOOKS; look += 1) {
+      await this.load();
+      if (this.problem || shows()) return;
+      await new Promise((resolve) => { setTimeout(resolve, LOOK_AGAIN_MS); });
+    }
+  }
+
+  async wasMoved(plug, item, stillUsed) {
+    this.moving = null;
+    await this.moved.load();
+    const uses = () => this.plugs.find((each) => each.entity_id === plug.entity_id)?.used_by.some((each) => each.entity_id === item.entity_id);
+    await this.loadUntil(() => stillUsed || !uses());
   }
 
   // ── Drawing ────────────────────────────────────────────────────────────
@@ -259,7 +280,7 @@ export class PlugList {
       attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": `Use ${owner.name} instead of ${plug.name} in ${item.name}` },
       on: { click: () => {
         if (isOpen) return close();
-        this.moving = { key, preview: new MoveAutomation(this.hass, { item, plug, owner, onClose: close }) };
+        this.moving = { key, preview: new MoveAutomation(this.hass, { item, plug, owner, onClose: close, onSaved: (stillUsed) => this.wasMoved(plug, item, stillUsed) }) };
         this.draw();
       } },
     });

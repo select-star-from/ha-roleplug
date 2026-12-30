@@ -7,7 +7,7 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { answerNext, answerNextWith, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
+import { answerNext, answerNextWith, changeAutomation, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
 const PUMP_PAGE = "/switch/id_of_Pump";
@@ -90,14 +90,87 @@ test("it says which other plugs would switch along", async ({ page }) => {
 
 test("an automation written by hand, or one that can't be read, says so", async ({ page }) => {
   await openPage(page, "/plugs");
-  await failNext(page, NIGHT_SETTINGS, { status_code: 404 });
+  await failNext(page, `GET ${NIGHT_SETTINGS}`, { status_code: 404 });
   await page.getByRole("button", { name: /switch Plug A directly/ }).click();
   await press(page, "Use Pump instead of Plug A in Pump off at night");
   await expect(page.getByText(/written by hand in YAML/)).toBeVisible();
   await press(page, "Close");
-  await failNext(page, NIGHT_SETTINGS);
+  await failNext(page, `GET ${NIGHT_SETTINGS}`);
   await press(page, "Use Pump instead of Plug A in Pump off at night");
   await expect(page.getByRole("alert")).toContainText("Couldn't read Pump off at night");
+});
+
+const CHANGED = "changed by RolePlug: Pump off at night";
+const { before: NIGHT_BEFORE, after: NIGHT_AFTER } = MESSAGES["changed: Pump off at night"];
+const saved = async (page) => (await messagesSent(page)).filter(({ method }) => method === "POST").map(({ settings }) => settings);
+const changeIt = async (page) => {
+  await useItInstead(page);
+  await answerNext(page, "roleplug/moved_automations", CHANGED);
+  await press(page, "Change this automation");
+  await expect(page.getByText("Now uses Pump")).toBeVisible();
+};
+
+test("changing an automation stores how it was first, and Undo puts it back", async ({ page }) => {
+  await changeIt(page);
+  await expect(page.getByRole("region", { name: "Use Pump in Pump off at night" })).toHaveCount(0);
+  const sent = await messagesSent(page);
+  const remembered = sent.findIndex(({ type }) => type === "roleplug/remember_move");
+  expect(sent[remembered]).toEqual(MESSAGES["changed: Pump off at night"]);
+  expect(sent[remembered + 1]).toEqual({ method: "POST", path: NIGHT_SETTINGS, settings: NIGHT_AFTER });
+  await press(page, "Undo Pump off at night");
+  await expect(page.getByRole("region", { name: "Changed by RolePlug" })).toHaveCount(0);
+  expect(await saved(page)).toEqual([NIGHT_AFTER, NIGHT_BEFORE]);
+});
+
+test("Keep takes the change off the list and leaves the automation alone", async ({ page }) => {
+  await changeIt(page);
+  await press(page, "Keep Pump off at night");
+  await expect(page.getByRole("region", { name: "Changed by RolePlug" })).toHaveCount(0);
+  expect(await saved(page)).toEqual([NIGHT_AFTER]);
+});
+
+test("Undo asks first if it would lose a later change", async ({ page }) => {
+  await changeIt(page);
+  await changeAutomation(page, NIGHT_SETTINGS, { alias: "Edited" });
+  await press(page, "Undo Pump off at night");
+  await expect(page.getByRole("alert")).toContainText("the later changes are lost");
+  expect(await saved(page)).toEqual([NIGHT_AFTER]);
+  await press(page, "Cancel");
+  await press(page, "Undo Pump off at night");
+  await press(page, "Undo and lose later changes");
+  await expect(page.getByRole("region", { name: "Changed by RolePlug" })).toHaveCount(0);
+  expect(await saved(page)).toEqual([NIGHT_AFTER, NIGHT_BEFORE]);
+});
+
+test("nothing to undo once the automation is deleted", async ({ page }) => {
+  await changeIt(page);
+  await failNext(page, `GET ${NIGHT_SETTINGS}`, { status_code: 404 });
+  await press(page, "Undo Pump off at night");
+  await expect(page.getByRole("alert")).toContainText("no longer exists");
+});
+
+test("an automation edited since the preview is shown again before it's changed", async ({ page }) => {
+  await useItInstead(page);
+  await expect(page.getByRole("button", { name: "Change this automation" })).toBeVisible();
+  await changeAutomation(page, NIGHT_SETTINGS, { description: "Edited" });
+  // What RolePlug says about the edited one isn't recorded; the page only passes it on.
+  await answerNext(page, "roleplug/move_automation", NIGHT);
+  await press(page, "Change this automation");
+  await expect(page.getByRole("alert")).toContainText("was changed meanwhile");
+  expect(await saved(page)).toEqual([]);
+});
+
+test("a refused change says why and leaves nothing to undo; without an answer the undo stays", async ({ page }) => {
+  const forgotten = async () => (await messagesSent(page)).filter(({ type }) => type === "roleplug/forget_move");
+  await useItInstead(page);
+  await failNext(page, `POST ${NIGHT_SETTINGS}`);
+  await press(page, "Change this automation");
+  await expect(page.getByRole("alert")).toContainText("Couldn't change Pump off at night: Connection lost.");
+  expect(await forgotten()).toEqual([]);
+  await failNext(page, `POST ${NIGHT_SETTINGS}`, { status_code: 400, body: { message: "Message malformed" } });
+  await press(page, "Change this automation");
+  await expect(page.getByRole("alert")).toContainText("Message malformed");
+  expect(await forgotten()).toEqual([MESSAGES["refused: Pump off at night"]]);
 });
 
 test("how long a plug may be offline can be changed", async ({ page }) => {

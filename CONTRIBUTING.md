@@ -96,6 +96,7 @@ custom_components/roleplug/
   plug_power_sensors.py      finds the power sensor on a plug's own device
   outlet_power.py            which power sensor belongs to which outlet of a power strip         (pure)
   move_automations.py        points an automation at a virtual switch instead of its plugs       (pure)
+  moved_automations.py       remembers how an automation was before RolePlug changed it, for Undo
   switch_usage.py            the automations and scripts that use an entity
   node_red.py                whether Node-RED is set up (its flows can't be seen)
   panel/                     the page itself: plain JavaScript, no build step
@@ -105,7 +106,7 @@ custom_components/roleplug/
     add-switch.js              the guided questions: adding a switch, or changing one setting
     setup-summary.js           the setup summary, shared by the Add and a switch's page
     switch-page.js             one switch: controls, plugs, power, where it's used, setup
-    move-automation.js         shows what changes if an automation uses a virtual switch instead of a plug
+    move-automation.js         makes an automation use a virtual switch instead of a plug, with Undo
     entity-ids.js              the question that changes a switch's entity IDs
     texts.js                   the explanations from strings.json, and their bold / list formatting
     running-demo.js            the moving picture of "switched on" versus "running"
@@ -196,6 +197,7 @@ tests/
   test_plug_protocol.py                                      logic, no Home Assistant needed
   test_plug_power_sensors.py finding a plug's own power sensor
   test_move_automations.py   pointing an automation at a virtual switch instead of its plug       (pure)
+  test_moved_automations.py  end to end, through Home Assistant's own editor: change it, undo it
   test_switch_usage.py       automations and scripts that use a switch; noticing Node-RED
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch

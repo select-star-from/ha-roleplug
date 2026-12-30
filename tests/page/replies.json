@@ -308,6 +308,25 @@
       "node_red": false
     },
     "moving: Pump off at night uses plug A": {
+      "config": {
+        "id": "night",
+        "alias": "Pump off at night",
+        "triggers": [
+          {
+            "trigger": "state",
+            "entity_id": "switch.plug_a",
+            "to": "on"
+          }
+        ],
+        "actions": [
+          {
+            "action": "switch.turn_off",
+            "target": {
+              "entity_id": "switch.pump"
+            }
+          }
+        ]
+      },
       "moves": [
         {
           "verb": "turn_off",
@@ -320,6 +339,68 @@
       "still_used_in": [
         "trigger"
       ]
+    },
+    "changed by RolePlug: nothing": {
+      "moved": []
+    },
+    "changed: Pump off at night": {
+      "saved": true
+    },
+    "changed by RolePlug: Pump off at night": {
+      "moved": [
+        {
+          "kind": "automation",
+          "config_id": "night",
+          "name": "Pump off at night",
+          "switches": [
+            "Pump"
+          ],
+          "before": {
+            "id": "night",
+            "alias": "Pump off at night",
+            "triggers": [
+              {
+                "trigger": "state",
+                "entity_id": "switch.plug_a",
+                "to": "on"
+              }
+            ],
+            "actions": [
+              {
+                "action": "switch.turn_off",
+                "target": {
+                  "entity_id": "switch.plug_a"
+                }
+              }
+            ]
+          },
+          "after": {
+            "id": "night",
+            "alias": "Pump off at night",
+            "triggers": [
+              {
+                "trigger": "state",
+                "entity_id": "switch.plug_a",
+                "to": "on"
+              }
+            ],
+            "actions": [
+              {
+                "action": "switch.turn_off",
+                "target": {
+                  "entity_id": "switch.pump"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "refused: Pump off at night": {
+      "saved": true
+    },
+    "no undo for Pump off at night": {
+      "saved": true
     },
     "Pump's page": {
       "id": "id_of_Pump",

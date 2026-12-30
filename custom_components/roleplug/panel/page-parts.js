@@ -370,6 +370,10 @@ export const STYLE = `
   .use-link { display: flex; align-items: center; gap: var(--ha-space-3); min-height: var(--roleplug-target); color: var(--primary-color); text-decoration: none; }
   .direct-use { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--ha-space-4); }
   .move-preview { margin: 0 0 var(--ha-space-3); padding: var(--ha-space-4); border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); }
+  .moved { padding: var(--ha-space-4); margin-bottom: var(--ha-space-4); }
+  .moved h2 { margin: 0; font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); }
+  .moved-one { display: flex; align-items: center; justify-content: space-between; gap: var(--ha-space-4); min-height: 48px; }
+  .moved-one > :last-child { flex: none; }
   .move-preview h3 { margin: 0 0 var(--ha-space-2); font-size: var(--ha-font-size-m); font-weight: var(--ha-font-weight-medium); }
   .move-preview p, .move-preview ul { margin: 0 0 var(--ha-space-2); }
   .move-preview ul { padding-left: var(--ha-space-6); }

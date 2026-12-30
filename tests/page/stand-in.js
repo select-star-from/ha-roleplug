@@ -9,6 +9,7 @@
  *     An automation's settings, as Home Assistant's editor gives them, are the ones in messages.json.
  *     failNext: the next message or action of one kind fails instead, as when the connection drops.
  *     answerNext: the next message of one kind gets another message's recorded reply.
+ *     changeAutomation: someone edits an automation while the page is open.
  *     changeState: an entity changes while the page is open.
  *     messagesSent: what the page has sent.
  * READS
@@ -59,10 +60,11 @@ function startHomeAssistant({ answers, automations, states, failing, answering, 
     config: { components: [] },
     states,
     callService: async (domain, service, data) => { window.sent.push({ domain, service, data }); failIfAsked(`${domain}.${service}`); },
-    callApi: async (method, path) => {
-      window.sent.push({ method, path });
-      failIfAsked(path);
+    callApi: async (method, path, settings) => {
+      window.sent.push({ method, path, ...(settings ? { settings } : {}) });
+      failIfAsked(`${method} ${path}`);
       if (!automations[path]) throw { status_code: 404, body: { message: "Resource not found" } };
+      if (method === "POST") automations[path] = structuredClone(settings);
       return structuredClone(automations[path]);
     },
     callWS: async (message) => {
@@ -89,6 +91,7 @@ function startHomeAssistant({ answers, automations, states, failing, answering, 
     hass.states = { ...hass.states, [entityId]: { ...hass.states[entityId], state } };
     page.hass = { ...hass };
   };
+  window.changeAutomation = (path, changes) => { automations[path] = { ...automations[path], ...changes }; };
   showAddress();
   document.body.append(page);
 }
@@ -152,5 +155,9 @@ export const contrastOf = (locator) => locator.evaluate((element) => {
   const [darker, lighter] = [behind, brightness(getComputedStyle(element).color)].sort((one, other) => one - other);
   return (lighter + 0.05) / (darker + 0.05);
 });
+
+/* Someone edits an automation in Home Assistant while the page is open. path: "config/automation/config/<id>" */
+export const changeAutomation = (page, path, changes) =>
+  page.evaluate(([changed, to]) => window.changeAutomation(changed, to), [path, changes]);
 
 export const messagesSent = (page) => page.evaluate(() => window.sent);

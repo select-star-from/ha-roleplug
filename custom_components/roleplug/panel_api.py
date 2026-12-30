@@ -77,6 +77,7 @@ from .matching_entity_ids import (
     wait_until_restarted,
 )
 from .move_automations import point_at_switch
+from .moved_automations import moved_automations
 from .node_red import node_red_is_set_up
 from .other_virtual_switches import (
     entity_id_of,
@@ -146,7 +147,7 @@ from .settings_keys import (
 )
 from .setup_checks import PLUG_IS_IN_SERVICE_ELSEWHERE
 from .shared_texts import shared_texts
-from .switch_usage import automations_and_scripts_using
+from .switch_usage import AUTOMATION, SCRIPT, automations_and_scripts_using
 
 LIST_SWITCHES = f"{DOMAIN}/switches"
 SWITCH_DETAILS = f"{DOMAIN}/switch"
@@ -165,6 +166,10 @@ LIST_PLUGS = f"{DOMAIN}/plugs"
 ENERGY_COUNTED_TWICE = f"{DOMAIN}/energy_counted_twice"
 SET_ASSIGNABLE = f"{DOMAIN}/set_assignable"
 MOVE_AUTOMATION = f"{DOMAIN}/move_automation"
+MOVED_AUTOMATIONS = f"{DOMAIN}/moved_automations"
+REMEMBER_MOVE = f"{DOMAIN}/remember_move"
+FORGET_MOVE = f"{DOMAIN}/forget_move"
+AUTOMATION_OR_SCRIPT = vol.In((AUTOMATION, SCRIPT))
 
 NEW_SWITCH_SETTINGS = vol.Schema(
     {
@@ -215,7 +220,7 @@ def register_panel_api(hass: HomeAssistant) -> None:
     """Make the page's commands available. Done once, when the integration loads."""
     for command in (
         list_switches, switch_details, add_choices, assign_choices_now, dates_change, counted_twice_now, plug_power_sensors, suggest_when_running, add_switch, update_switch, delete_switch, texts,
-        list_plugs, set_assignable, move_automation, entity_id_changes, change_the_entity_ids,
+        list_plugs, set_assignable, move_automation, list_moved, remember_move, forget_move, entity_id_changes, change_the_entity_ids,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -662,7 +667,57 @@ def move_automation(
         }
         for move in moved.moves
     ]
-    connection.send_result(message["id"], {"moves": moves, "still_used_in": moved.still_used_in})
+    connection.send_result(message["id"], {"config": moved.config, "moves": moves, "still_used_in": moved.still_used_in})
+
+
+@websocket_api.websocket_command({vol.Required("type"): MOVED_AUTOMATIONS})
+@websocket_api.require_admin
+@callback
+def list_moved(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    connection.send_result(message["id"], {"moved": moved_automations(hass).everything()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): REMEMBER_MOVE,
+        vol.Required("kind"): AUTOMATION_OR_SCRIPT,
+        vol.Required("config_id"): str,
+        vol.Required("name"): str,
+        vol.Required("switch_name"): str,
+        vol.Required("before"): dict,
+        vol.Required("after"): dict,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def remember_move(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    await moved_automations(hass).remember(
+        message["kind"], message["config_id"], message["name"], message["switch_name"], message["before"], message["after"]
+    )
+    connection.send_result(message["id"], {"saved": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): FORGET_MOVE,
+        vol.Required("kind"): AUTOMATION_OR_SCRIPT,
+        vol.Required("config_id"): str,
+        vol.Optional("only_last", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def forget_move(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
+) -> None:
+    """only_last: Home Assistant refused the last change, but earlier ones can still be undone."""
+    moved = moved_automations(hass)
+    await (moved.was_not_saved if message["only_last"] else moved.forget)(message["kind"], message["config_id"])
+    connection.send_result(message["id"], {"saved": True})
 
 
 # ── The Energy dashboard ──────────────────────────────────────────────────
