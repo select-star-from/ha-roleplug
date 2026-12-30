@@ -43,7 +43,7 @@ const automations = Object.fromEntries(Object.values(MESSAGES).filter(({ config 
 const answers = Object.entries(MESSAGES).map(([title, message]) => ({ message, reply: title === "texts" ? { texts } : replies[title] }));
 
 // Runs in the browser: the parts of Home Assistant's "hass" the page uses.
-function startHomeAssistant({ answers, automations, states, failing, answering, connectionLost, narrowBelow, pageAddress }) {
+function startHomeAssistant({ answers, automations, states, failing, answering, userData, connectionLost, narrowBelow, pageAddress }) {
   // The same message, whatever order its fields are in.
   const inOrder = (value) => (value && typeof value === "object" && !Array.isArray(value)
     ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, inOrder(value[key])])) : value);
@@ -60,6 +60,7 @@ function startHomeAssistant({ answers, automations, states, failing, answering, 
     language: "en",
     config: { components: [] },
     states,
+    userData,
     callService: async (domain, service, data) => { window.sent.push({ domain, service, data }); failIfAsked(`${domain}.${service}`); },
     callApi: async (method, path, settings) => {
       window.sent.push({ method, path, ...(settings ? { settings } : {}) });
@@ -101,9 +102,10 @@ function startHomeAssistant({ answers, automations, states, failing, answering, 
 /* address  after /roleplug: "", "/plugs", "/add" or "/switch/<id>"
  * failing  every message of this type fails, as when the connection drops
  * answering  the reply to every message of this type: {"roleplug/plugs": {...}}
+ * userData  the user's own Home Assistant settings: {showEntityIdPicker: true}
  * changed  states other than the recorded ones: {"switch.plug_a": "unavailable"}, or with attributes:
  *          {"switch.plug_a": { state: "on", attributes: {...} }} */
-export async function openPage(page, address, { theme = "light", failing = null, changed = {}, answering = {} } = {}) {
+export async function openPage(page, address, { theme = "light", failing = null, changed = {}, answering = {}, userData = {} } = {}) {
   page.wentWrong = [];
   page.on("pageerror", (error) => page.wentWrong.push(error.message));
   const colors = Object.entries(THEMES[theme]).map(([name, value]) => `${name}: ${value};`).join(" ");
@@ -120,7 +122,7 @@ export async function openPage(page, address, { theme = "light", failing = null,
   const now = Object.fromEntries(Object.entries(changed).map(([entityId, state]) => [entityId, { ...states[entityId], ...(typeof state === "string" ? { state } : state) }]));
   await page.goto(HOME_ASSISTANT + PAGE_ADDRESS + address);
   await page.addScriptTag({ type: "module", url: `${PAGE_FILES}roleplug-panel.js` });
-  await page.evaluate(startHomeAssistant, { answers, automations, states: { ...states, ...now }, failing, answering, connectionLost: CONNECTION_LOST, narrowBelow: NARROW_BELOW, pageAddress: PAGE_ADDRESS });
+  await page.evaluate(startHomeAssistant, { answers, automations, states: { ...states, ...now }, failing, answering, userData, connectionLost: CONNECTION_LOST, narrowBelow: NARROW_BELOW, pageAddress: PAGE_ADDRESS });
 }
 
 /* kind  a message's type, or an action such as "switch.turn_on" */

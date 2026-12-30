@@ -36,6 +36,8 @@ from custom_components.roleplug.panel_api import (
     TEXTS,
     UPDATE_SWITCH,
 )
+from custom_components.roleplug.plug_choices import name_of_plug
+from custom_components.roleplug.plug_details import describe_plug
 from custom_components.roleplug.settings_keys import (
     AREA,
     DOMAIN,
@@ -276,6 +278,18 @@ async def test_add_choices_offer_real_plugs_but_not_roleplugs_own_switches(hass:
     assert "switch.porch_lights" not in offered
     assert "switch.porch_lights_in_service" not in offered
     assert reply["result"]["names_taken"] == [PORCH]
+
+
+async def test_add_choices_say_what_kind_each_plug_is(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    plug, *_ = register_plug_with_sensors(hass, "plug_a")
+    hass.states.async_set(plug, "on")
+    await add_fake_plugs(hass, PLUG_B)
+    await install_roleplug(hass)
+    reply = await ask(hass, hass_ws_client, ADD_CHOICES)
+    offered = {each["entity_id"]: each for each in reply["result"]["plugs"]}
+    assert offered[plug] == {"entity_id": plug, "name": name_of_plug(hass, plug), "is_group": False, **describe_plug(hass, plug)}
+    assert (offered[plug]["measures_power"], offered[PLUG_B]["measures_power"]) == (True, False)
 
 
 async def test_add_choices_include_the_areas(hass: HomeAssistant, hass_ws_client):

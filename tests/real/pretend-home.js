@@ -38,7 +38,7 @@ export const press = (page, name) => page.getByRole("button", { name, exact: tru
 
 export const openPlugs = async (page, home) => {
   await page.goto(`${home.address}/roleplug/plugs`);
-  await expect(page.getByText("switch.plug_1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Plug 1 assignable" })).toBeVisible();
 };
 
 // The usual answers when adding a virtual switch. Each test adds what matters to it.
