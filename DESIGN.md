@@ -53,6 +53,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 ## Words
 
 - Use these terms everywhere: virtual switch, plug, assigned, in service, out of service, automatic schedule.
+- In a sentence it's **the Automatic schedule switch**, or it reads as a schedule. Only its own label is *Automatic schedule*.
 - **Remove** takes a plug off a switch and can be redone. **Delete** is permanent.
 - Buttons name the action and the thing: "Delete Porch Lights".
 - Errors say what failed and, where possible, what to do next. Use `whatFailed()`: "Couldn't turn off Pump: Connection lost."

@@ -478,7 +478,7 @@ export class SwitchPage {
     if (!this.schedulesToTurn(isOn).length) return null;
     const all = inside.filter((each) => each.schedule_entity_id).length;
     return this.partly(`Partly on: ${all - this.schedulesToTurn(true).length} ${ofSwitches(all)}`,
-      isOn ? "Turn the rest on" : "Turn the rest off", () => this.turn(schedule, isOn, `the rest of ${name}'s Automatic schedules`));
+      isOn ? "Turn the rest on" : "Turn the rest off", () => this.turn(schedule, isOn, `the rest of ${name}'s Automatic schedule switches`));
   }
 
   askAboutSchedule(on) {
@@ -493,13 +493,13 @@ export class SwitchPage {
     const going = namesOf(this.schedulesToTurn(on));
     const without = namesOf(inside.filter((each) => !each.schedule_entity_id));
     return this.question([
-      going.length ? `This also turns ${on ? "on" : "off"} the Automatic schedule of ${listNames(going)}.` : null,
-      !on && without.length ? `${listNames(without)} ${without.length > ONE_NAME ? "have" : "has"} no Automatic schedule, so ${without.length > ONE_NAME ? "they" : "it"} can't be paused.` : null,
+      going.length ? `This also turns ${on ? "on" : "off"} the Automatic schedule ${going.length > ONE_NAME ? "switches" : "switch"} of ${listNames(going)}.` : null,
+      !on && without.length ? `${listNames(without)} ${without.length > ONE_NAME ? "have" : "has"} no Automatic schedule switch, so ${without.length > ONE_NAME ? "they" : "it"} can't be paused.` : null,
     ], `${on ? "Unpause" : "Pause"} ${name}`, () => this.turnSchedule(on));
   }
 
   turnSchedule(on) {
-    return this.turn(this.details.entities.automatic_schedule, on, `${this.details.name}'s Automatic schedule`);
+    return this.turn(this.details.entities.automatic_schedule, on, `${this.details.name}'s Automatic schedule switch`);
   }
 
   // "Dec 1 to Jan 6, every year", under In service. Changed under Setup.
@@ -511,10 +511,10 @@ export class SwitchPage {
   // Which automations and scripts check the Automatic schedule, one per line.
   checkedBy() {
     const checks = this.details.schedule_checked_by;
-    if (!checks.length) return make("small", { text: "No automations or scripts check whether Automatic schedule is on." });
+    if (!checks.length) return make("small", { text: "No automations or scripts check whether the Automatic schedule switch is on." });
     return this.usersUnder(checks.length === ONE_NAME
-      ? "This one checks whether Automatic schedule is on:"
-      : "These check whether Automatic schedule is on:", checks);
+      ? "This one checks whether the Automatic schedule switch is on:"
+      : "These check whether the Automatic schedule switch is on:", checks);
   }
 
   // Which switch it without checking. Not a warning: "everything off when we leave" is right to ignore it.
@@ -523,8 +523,8 @@ export class SwitchPage {
     if (!ignoring.length) return null;
     return make("div", {}, [
       make("small", { text: ignoring.length === ONE_NAME
-        ? `This one switches ${name} even while Automatic schedule is off:`
-        : `These switch ${name} even while Automatic schedule is off:` }),
+        ? `This one switches ${name} even while the Automatic schedule switch is off:`
+        : `These switch ${name} even while the Automatic schedule switch is off:` }),
       ...ignoring.flatMap((item) => [
         make("div", { className: "direct-use" }, [make("span", {}, [this.link(item)]), item.edit_path ? this.addCheckButton(item) : null]),
         this.addingCheck?.item.entity_id === item.entity_id ? this.addingCheck.preview.element : null,

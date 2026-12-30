@@ -85,11 +85,11 @@ export class MoveAutomation extends ChangeAutomation {
   }
 }
 
-// "Now uses Pump, and checks Pump's Automatic schedule"
+// "Now uses Pump, and checks Pump's Automatic schedule switch"
 function whatItDoesNow({ switches, schedules }) {
   return `Now ${[
     switches.length ? `uses ${listNames(switches)}` : null,
-    schedules.length ? `checks ${listNames(schedules.map((name) => `${name}'s Automatic schedule`))}` : null,
+    schedules.length ? `checks ${listNames(schedules.map((name) => `${name}'s Automatic schedule switch`))}` : null,
   ].filter(Boolean).join(", and ")}`;
 }
 

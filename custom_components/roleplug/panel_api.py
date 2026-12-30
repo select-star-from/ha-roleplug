@@ -703,7 +703,7 @@ def add_schedule_check(
     [entity_id] = entity_ids_of_switches(hass, [message["switch_id"]]) or [None]
     schedule = entity_id_of(hass, message["switch_id"], AUTOMATIC_SCHEDULE, ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE])
     if entity_id is None or schedule is None:
-        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer has an Automatic schedule.")
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer has an Automatic schedule switch.")
         return
     added = add_check(message["config"], with_registry_id(hass, entity_id), with_registry_id(hass, schedule))
     connection.send_result(message["id"], {

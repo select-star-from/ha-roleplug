@@ -16,7 +16,7 @@ import { inBold, listNames, make, say } from "./page-parts.js";
 
 const ADD_SCHEDULE_CHECK = "roleplug/add_schedule_check";
 const SCRIPT = "script";
-const WHEN_OFF = "While Automatic schedule is off,";
+const WHEN_OFF = "While the Automatic schedule switch is off,";
 // By where the check goes.
 const WHAT_WAITS = {
   everything: ({ item }) => say`${WHEN_OFF} ${inBold(item.name)} would do nothing${item.kind === SCRIPT ? ", even when you run it yourself" : ""}.`,
@@ -25,7 +25,7 @@ const WHAT_WAITS = {
 };
 const WHY_NOT = {
   blueprint: ({ item }) => say`${inBold(item.name)} is made from a blueprint, so RolePlug can't add the check.`,
-  already_checks: ({ item }) => say`${inBold(item.name)} already checks Automatic schedule.`,
+  already_checks: ({ item }) => say`${inBold(item.name)} already checks the Automatic schedule switch.`,
   not_found: ({ item, owner }) => say`${inBold(item.name)} no longer switches ${owner.name}.`,
 };
 
@@ -35,11 +35,11 @@ export class AddScheduleCheck extends ChangeAutomation {
   }
 
   get title() {
-    return say`Make ${inBold(this.item.name)} check Automatic schedule`;
+    return say`Make ${inBold(this.item.name)} check the Automatic schedule switch`;
   }
 
   get byHand() {
-    return `add a condition that ${this.owner.name}'s Automatic schedule is on.`;
+    return `add a condition that ${this.owner.name}'s Automatic schedule switch is on.`;
   }
 
   get canChange() {
