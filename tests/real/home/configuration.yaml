@@ -3,6 +3,7 @@ frontend:
 config:
 history:
 conversation:
+energy:
 notify:
 http:
   server_port: !env_var ROLEPLUG_TEST_PORT
