@@ -1,0 +1,39 @@
+# RolePlug in a real, running Home Assistant (tests/real/). Extra, and separate from validate.yml, so it
+# can be switched off by itself: Actions > Real Home Assistant > ... > Disable workflow.
+name: Real Home Assistant
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  journeys:
+    name: Whole journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # with the releases, to upgrade from
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # A virtual environment, or Home Assistant downloads what it needs again for every pretend home.
+      - run: |
+          python -m venv "$RUNNER_TEMP/home-assistant"
+          echo "$RUNNER_TEMP/home-assistant/bin" >> "$GITHUB_PATH"
+      - run: pip install -r tests/real/requirements.txt
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:real
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: what-went-wrong
+          path: test-results/real/

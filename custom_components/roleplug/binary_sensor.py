@@ -5,6 +5,8 @@ WHAT THIS DOES
     Partly on: some of the plugs are on and some are off. For a dashboard or an
     automation: turning the switch on then brings on the rest.
     Plug offline: one of its plugs dropped out, for an automation that notifies you.
+    Unknown while Home Assistant starts, so a plug that's still offline afterwards sets that
+    automation off again.
 """
 
 from typing import Any
@@ -14,8 +16,9 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.start import async_at_started
 
 from . import RolePlugEntry
 from .device_contents import PARTLY_ON, PLUG_OFFLINE, RUNNING
@@ -28,6 +31,7 @@ PARALLEL_UPDATES = 0
 PLUGS_ON = "plugs_on"
 PLUGS_OFF = "plugs_off"
 PLUGS_OFFLINE = "plugs_offline"
+STILL_STARTING = (CoreState.not_running, CoreState.starting)
 OUT_OF_SERVICE = "out_of_service"
 """Automations can check this, so putting a switch away doesn't look like the appliance finishing."""
 
@@ -100,8 +104,20 @@ class PlugOfflineSensor(VirtualSwitchEntity, BinarySensorEntity):
     def __init__(self, virtual_switch: VirtualSwitch) -> None:
         super().__init__(virtual_switch, PLUG_OFFLINE)
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(async_at_started(self.hass, self._home_assistant_started))
+
+    @callback
+    def _home_assistant_started(self, _hass: HomeAssistant) -> None:
+        self._refresh()
+
     @property
-    def is_on(self) -> bool:
+    def is_on(self) -> bool | None:
+        """Automations only notice it turning on once they're listening, which they all are when
+        Home Assistant has started. Plugs may also need until then to load."""
+        if self.hass.state in STILL_STARTING:
+            return None
         return bool(self.virtual_switch.plugs_offline)
 
     @property

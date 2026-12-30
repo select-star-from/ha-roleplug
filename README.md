@@ -326,7 +326,8 @@ actions:
 ```
 
 - **It keeps working when you swap the plug,** as the sensor belongs to the virtual switch.
-- **Still offline after Home Assistant restarts?** It tells you again.
+- **Still offline after Home Assistant restarts?** It tells you again. The sensor is unknown until Home Assistant has
+  started, so the 5 minutes start again too.
 - **An online plug isn't a working pump.** This can't tell you that the pump is broken or its float is stuck,
   and it can't reach you if the power cut also took out your internet or Home Assistant. Keep a separate water
   alarm.

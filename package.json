@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "lint": "eslint --max-warnings 0 .",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:real": "playwright test -c playwright.real.config.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

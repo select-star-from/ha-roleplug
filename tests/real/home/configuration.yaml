@@ -1,0 +1,60 @@
+# The pretend home for tests/real. Copied to a temporary folder for every run, so nothing here changes.
+frontend:
+config:
+history:
+conversation:
+energy:
+notify:
+http:
+  server_port: !env_var ROLEPLUG_TEST_PORT
+  server_host: 127.0.0.1
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+# Written by hand, so Home Assistant's editor can't change it.
+automation by hand: !include by_hand.yaml
+
+# The pretend plugs: what's behind each one remembers whether it's on, and whether it's plugged in.
+# They have no initial value, so a plug that was on, or unplugged, still is after a restart.
+input_boolean:
+  inside_1_power: { name: "Inside plug 1: power" }
+  inside_1_unplugged: { name: "Inside plug 1: unplugged" }
+  inside_2_power: { name: "Inside plug 2: power" }
+  inside_2_unplugged: { name: "Inside plug 2: unplugged" }
+  inside_3_power: { name: "Inside plug 3: power" }
+
+input_number:
+  inside_3_brightness: { name: "Inside plug 3: brightness", initial: 255, min: 0, max: 255, step: 1 }
+  inside_1_watts: { name: "Inside plug 1: watts", initial: 0, min: 0, max: 100000, step: 1 }
+
+template:
+  - switch:
+      - name: Plug 1
+        unique_id: plug_1
+        state: "{{ is_state('input_boolean.inside_1_power', 'on') }}"
+        availability: "{{ is_state('input_boolean.inside_1_unplugged', 'off') }}"
+        turn_on: { action: input_boolean.turn_on, target: { entity_id: input_boolean.inside_1_power } }
+        turn_off: { action: input_boolean.turn_off, target: { entity_id: input_boolean.inside_1_power } }
+      - name: Plug 2
+        unique_id: plug_2
+        state: "{{ is_state('input_boolean.inside_2_power', 'on') }}"
+        availability: "{{ is_state('input_boolean.inside_2_unplugged', 'off') }}"
+        turn_on: { action: input_boolean.turn_on, target: { entity_id: input_boolean.inside_2_power } }
+        turn_off: { action: input_boolean.turn_off, target: { entity_id: input_boolean.inside_2_power } }
+  - light:
+      - name: Plug 3
+        unique_id: plug_3
+        state: "{{ is_state('input_boolean.inside_3_power', 'on') }}"
+        level: "{{ states('input_number.inside_3_brightness') | int }}"
+        turn_on: { action: input_boolean.turn_on, target: { entity_id: input_boolean.inside_3_power } }
+        turn_off: { action: input_boolean.turn_off, target: { entity_id: input_boolean.inside_3_power } }
+        set_level:
+          - { action: input_number.set_value, target: { entity_id: input_number.inside_3_brightness }, data: { value: "{{ brightness }}" } }
+          - { action: input_boolean.turn_on, target: { entity_id: input_boolean.inside_3_power } }
+  - sensor:
+      - name: Plug 1 power
+        unique_id: plug_1_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ states('input_number.inside_1_watts') }}"
