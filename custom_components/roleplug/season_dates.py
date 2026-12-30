@@ -1,4 +1,4 @@
-"""In service by date: which day changes what.  (pure: no Home Assistant imports)
+"""In service dates: which day changes what.  (pure: no Home Assistant imports)
 
 WHAT THIS DOES
     A virtual switch can have a first day, a last day, or both, every year:

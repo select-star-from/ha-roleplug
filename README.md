@@ -112,8 +112,8 @@ conditions:
 Turning off a whole area or device turns off the virtual switch, but leaves its In service and
 Automatic schedule as they are.
 
-**In service by date.** A switch can follow dates every year: a first day, a last day, or both, such as
-December 1 to January 6. Set them with **Change** on *In service by date*, under Setup on the switch's
+**In service dates.** A switch can follow dates every year: a first day, a last day, or both, such as
+December 1 to January 6. Set them with **Change** on *In service dates*, under Setup on the switch's
 page, or under **Reconfigure** on the RolePlug integration page.
 
 - **First day:** just after midnight it goes in service. Any switch sharing its plugs goes out.
@@ -276,10 +276,10 @@ Only the name and what the switch controls are needed to create it. The rest can
 | Virtual switches | Other virtual switches this one turns on and off too. |
 | Counts as on | With several plugs: when any plug is on (the default), or only when every plug is on. Offline plugs are left out. |
 | Running | Shows when an appliance is really working: when it draws more than a number of watts for a number of seconds. It starts at 20 W for 5 seconds. Pick a number of watts between what it draws idle and working: the RolePlug page shows its past power as a graph and suggests one, if Home Assistant has enough of it. For an appliance that pauses partway, such as a washing machine, also set how long the power has to stay low before it counts as stopped. |
-| Energy use | Adds a running total in kWh, for the Energy dashboard, and the power now in watts. With a first day set under In service by date, also *Energy this season*. |
+| Energy use | Adds a running total in kWh, for the Energy dashboard, and the power now in watts. With a first day set under In service dates, also *Energy this season*. |
 | Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. On a power strip, check that it chose the right outlet's. |
 | Automatic schedule switch | Adds the switch your automations can check before they run. |
-| In service by date | A first day, a last day, or both, every year. |
+| In service dates | A first day, a last day, or both, every year. |
 | Offline plugs | How long a plug can be offline before there's a warning: 1, 8 or 24 hours (the default), or never. |
 
 ## When a plug stays offline
@@ -390,7 +390,7 @@ actions:
       entity_id: light.valentines_lights
 ```
 
-If this only follows the calendar, *In service by date* does it without an automation.
+If this only follows the calendar, *In service dates* does it without an automation.
 
 ## Remove RolePlug
 

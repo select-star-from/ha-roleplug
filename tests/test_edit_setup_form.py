@@ -223,7 +223,7 @@ async def test_schedule_section_names_the_toggle_to_check(hass: HomeAssistant):
 
 
 
-# ── In service by date ────────────────────────────────────────────────────
+# ── In service dates ────────────────────────────────────────────────────
 SEASON = "season"
 PICKED_START = "2026-12-01"
 PICKED_END = "2027-01-06"

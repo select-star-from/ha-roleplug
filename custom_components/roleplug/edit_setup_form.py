@@ -390,7 +390,7 @@ class EditSetupSteps:
         )
 
     async def async_step_season(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """In service by date. The date pickers give a year too; only the month and day are kept."""
+        """In service dates. The date pickers give a year too; only the month and day are kept."""
         problems = NO_PROBLEMS
         current = self.current
         if user_input is not None:

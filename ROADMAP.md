@@ -39,6 +39,7 @@ promised; it's a list to choose from.
 - **Not released yet:** on the Plugs tab, an automation or script that switches a plug directly can be
   changed to use its virtual switch instead, with a preview first and Undo afterwards.
   A switch's page lists the automations that switch it without checking its Automatic schedule.
+  Its dates are under In service, and are called *In service dates* under Setup.
 
 ## Next
 

@@ -4,8 +4,8 @@
  * WHAT THIS DOES
  *     Heading     name, entity ID, state, and the way to its device page
  *     Note        only when there are no plugs (offline plugs show in Assigned plugs)
- *     Controls    the switch itself; its brightness, if a plug behind it can dim; In service, and its dates if it has any (first
- *                 day, last day); Automatic schedule (if it has one),
+ *     Controls    the switch itself; its brightness, if a plug behind it can dim; In service, and its dates if it has
+ *                 any; Automatic schedule (if it has one),
  *                 with which automations check it, and which switch this one without checking. The (i) button opens the full explanation,
  *                 the same words as everywhere else (texts.js).
  *     Plugs       each assigned plug now, who shares it; add or remove plugs here
@@ -37,7 +37,7 @@ import {
   NODE_RED_NOTE, byName, canDim, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, make, makeIcon,
   problemBox, scrollingList, whatFailed,
 } from "./page-parts.js";
-import { iconOf, showDay, summaryRows } from "./setup-summary.js";
+import { iconOf, showDatesEveryYear, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
 
 function areOrIs(names) {
@@ -360,11 +360,10 @@ export class SwitchPage {
     const lines = [
       this.line("On / off", why || this.partlyOn(), this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) }), { extra: this.partlyOn() ? this.theRest() : this.dimmerInASwitch() }),
       this.brightness(Boolean(why)),
-      this.line("In service", null,
+      this.line("In service", this.serviceDates(),
         this.slider(inService, "In service", () => this.askAboutService(!inService)),
         { help: IN_SERVICE_HELP, extra: this.partlyInService() }),
       this.isAsking(ABOUT_SERVICE, inService) ? this.serviceQuestion() : null,
-      this.serviceDates(),
     ].filter(Boolean);
     const schedule = d.entities.automatic_schedule;
     if (schedule) {
@@ -498,17 +497,10 @@ export class SwitchPage {
     return this.turn(this.details.entities.automatic_schedule, on, `${this.details.name}'s Automatic schedule`);
   }
 
-  // In service by date, when set: the heading on one line, then First day and Last day side by
-  // side on the next, each date beside its label (nothing under the toggles, so nothing to line up
-  // with them). Only the dates that are set. Changed under Setup.
+  // "Dec 1 to Jan 6, every year", under In service. Changed under Setup.
   serviceDates() {
     const { in_service_from: starts, in_service_until: ends } = this.details.settings;
-    if (!starts && !ends) return null;
-    const date = (label, saved) => make("span", {}, [make("span", { className: "label", text: label }), document.createTextNode(` ${showDay(saved)}`)]);
-    return make("div", { className: "line-block dates" }, [
-      make("b", { text: "In service by date" }),
-      make("div", { className: "date-list" }, [starts ? date("First day", starts) : null, ends ? date("Last day", ends) : null].filter(Boolean)),
-    ]);
+    return showDatesEveryYear(starts, ends);
   }
 
   // Which automations and scripts check the Automatic schedule, one per line.
