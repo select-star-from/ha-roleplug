@@ -764,9 +764,19 @@ test("the Plugs tab says which plugs can dim, and finds them", async ({ page }) 
   await expect(page.getByText("Plug C", { exact: true })).toHaveCount(0);
 });
 
+test("choosing plugs shows what kind each is, and finds them by it", async ({ page }) => {
+  await answerUpToThePlugs(page, "Fountain", { answering: { "roleplug/add_choices": { ...REPLIES["adding: choices"], plugs: REPLIES["adding: choices"].plugs.map((plug) =>
+    (plug.name === "Plug B" ? { ...plug, manufacturer: "Zooz", model: "ZEN15", protocol: "Z-Wave" } : { ...plug, measures_power: false })) } } });
+  await expect(page.getByRole("checkbox", { name: "Plug B Zooz ZEN15 Z-Wave Measures power switch.plug_b" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Find a plug" }).fill("power z-wave");
+  await expect(page.getByRole("checkbox", { name: /^Plug B/ })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /^Plug A/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /^Plug C/ })).toBeChecked(); // a chosen plug always shows
+});
+
 test("choosing a dimmer for something that shows as a switch says it won't dim", async ({ page }) => {
   await answerUpToThePlugs(page, "Fountain", { changed: { "switch.plug_c": dimmer("Plug C") } });
-  await expect(page.getByRole("checkbox", { name: /^Plug C Dimmable/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /^Plug C .*Dimmable/ })).toBeChecked();
   const warning = page.getByText("Plug C can dim, but Fountain shows as a switch, so it only turns on and off. To dim, go back and choose Lights or decorations.");
   await expect(warning).toBeVisible();
   await page.getByRole("checkbox", { name: /^Plug C/ }).uncheck();

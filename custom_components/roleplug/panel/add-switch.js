@@ -26,7 +26,8 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { byName, canDim, dimmableFeature, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { byName, canDim, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
 import {
@@ -437,11 +438,9 @@ export class GuidedAdd {
     const sayDimming = () => { dimming.textContent = this.aboutDimming(); };
     sayDimming();
     const drawPlugs = (filter) => {
-      const words = filter.trim().toLowerCase();
-      const matching = this.choices.plugs.filter((plug) =>
-        a.plugs.includes(plug.entity_id) || !words || `${plug.name} ${plug.entity_id}`.toLowerCase().includes(words));
+      const matching = this.choices.plugs.filter((plug) => a.plugs.includes(plug.entity_id) || matches(plug, this.hass.states, filter));
       matching.sort((first, second) => Number(a.plugs.includes(second.entity_id)) - Number(a.plugs.includes(first.entity_id)));
-      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", { className: whyNot(plug.entity_id) ? "blocked" : "" }, [
+      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", { className: `plug ${whyNot(plug.entity_id) ? "blocked" : ""}` }, [
         make("input", {
           attributes: { type: "checkbox", checked: a.plugs.includes(plug.entity_id), disabled: Boolean(whyNot(plug.entity_id)) },
           on: { change: (event) => {
@@ -451,9 +450,12 @@ export class GuidedAdd {
             sayDimming();
           } },
         }),
-        document.createTextNode(plug.name),
-        canDim(this.hass.states, plug.entity_id) ? dimmableFeature() : null,
-        make("small", { text: plug.entity_id }),
+        make("span", { className: "two-lines" }, [
+          make("span", { text: plug.name }),
+          makerOf(plug) ? make("span", { className: "secondary", text: makerOf(plug) }) : null,
+        ]),
+        featuresOf(plug, this.hass.states),
+        make("small", { className: "id", text: plug.entity_id }),
         whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
       ])) : [make("p", { className: "message", text: "Nothing matches." })]));
     };
@@ -463,7 +465,7 @@ export class GuidedAdd {
       parts: [
         make("div", { className: "hint" }, this.explain("plugs")),
         make("label", { className: "field", text: "Find a plug", attributes: { for: "find" } }),
-        make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Plug 04", autocomplete: "off" },
+        make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand or protocol", autocomplete: "off" },
           on: { input: (event) => drawPlugs(event.target.value) } }),
         list,
         dimming,

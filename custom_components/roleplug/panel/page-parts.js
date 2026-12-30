@@ -62,18 +62,6 @@ export function canDim(states, entityId) {
   return (states[entityId]?.attributes.supported_color_modes || []).some((mode) => !CANNOT_DIM.includes(mode));
 }
 
-export const DIMMABLE = "Dimmable";
-const DIM_ICON = "mdi:brightness-6";
-
-// One fact about a plug. Without an icon, its name shows on a narrow page too.
-export function feature(name, iconName) {
-  return make("span", { className: "feature", attributes: { title: name } }, [iconName ? makeIcon(iconName) : null, make("span", { text: name })]);
-}
-
-export function dimmableFeature() {
-  return feature(DIMMABLE, DIM_ICON);
-}
-
 const ONE_NAME = 1;
 const INFO_ICON = "mdi:information-outline";
 const PROBLEM_ICON = "mdi:alert-circle-outline";
@@ -195,6 +183,8 @@ export function keepScroll(area, redraw) {
 
 // Said wherever automations and scripts are listed and Node-RED is set up: its flows live inside Node-RED.
 export const NODE_RED_NOTE = "Node-RED flows can't be shown.";
+
+const ONLY_FOR_SCREEN_READERS = "position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;";
 
 export const STYLE = `
   /* RolePlug's own sizes. Every other size is one of Home Assistant's (DESIGN.md). */
@@ -350,7 +340,20 @@ export const STYLE = `
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
   .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
   .plug-list + .hint:not(:empty) { margin: var(--ha-space-2) 0 0; }
-  .plug-list .feature { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
+  .plug-list label.plug { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 200px); }
+  .plug-list .plug small { margin: 0; text-align: right; overflow-wrap: anywhere; }
+  .plug-list .plug small.why { grid-column: 1 / -1; text-align: left; }
+  .plug-list .two-lines { overflow-wrap: anywhere; }
+  .plug-list .features { grid-column: 3; grid-template-columns: minmax(var(--ha-space-8), auto) repeat(2, var(--ha-space-8)); }
+  .plug-list .feature { margin-right: 0; }
+  .plug-list .feature ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
+  .plug-list .feature ha-icon + span { ${ONLY_FOR_SCREEN_READERS} }
+  .plug-list small.id { grid-column: 4; }
+  @container (max-width: 600px) {
+    /* Everything below the name. */
+    .plug-list label.plug { grid-template-columns: auto minmax(0, 1fr); }
+    .plug-list .features, .plug-list .plug small.id { grid-column: 2; text-align: left; }
+  }
   .plug-list p.group { margin: 0; padding: var(--ha-space-2) var(--ha-space-3); font-size: var(--ha-font-size-s); font-weight: var(--ha-font-weight-medium);
                        color: var(--secondary-text-color); background: var(--secondary-background-color); }
   .plug-list p.group + label { border-top: 0; }
@@ -458,7 +461,7 @@ export const STYLE = `
     /* Icons only; the names stay for screen readers. */
     .features { grid-template-columns: minmax(var(--ha-space-8), auto) minmax(var(--ha-space-8), auto) auto; }
     .feature ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
-    .feature ha-icon + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .feature ha-icon + span { ${ONLY_FOR_SCREEN_READERS} }
     /* Only the help for Assignable stays of the headings. */
     .plug-row.headings > [aria-hidden] { display: none; }
     .plug-row.headings { grid-template-areas: "plug toggle"; }

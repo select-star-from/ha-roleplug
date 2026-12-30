@@ -501,17 +501,35 @@
         {
           "entity_id": "switch.plug_a",
           "name": "Plug A",
-          "is_group": false
+          "is_group": false,
+          "device_id": "device_of_plug_a",
+          "manufacturer": null,
+          "model": null,
+          "model_id": null,
+          "protocol": null,
+          "measures_power": true
         },
         {
           "entity_id": "switch.plug_b",
           "name": "Plug B",
-          "is_group": false
+          "is_group": false,
+          "device_id": "device_of_plug_b",
+          "manufacturer": null,
+          "model": null,
+          "model_id": null,
+          "protocol": null,
+          "measures_power": true
         },
         {
           "entity_id": "switch.plug_c",
           "name": "Plug C",
-          "is_group": false
+          "is_group": false,
+          "device_id": "device_of_plug_c",
+          "manufacturer": null,
+          "model": null,
+          "model_id": null,
+          "protocol": null,
+          "measures_power": true
         }
       ],
       "areas": [
@@ -630,17 +648,35 @@
         {
           "entity_id": "switch.plug_a",
           "name": "Plug A",
-          "is_group": false
+          "is_group": false,
+          "device_id": "device_of_plug_a",
+          "manufacturer": null,
+          "model": null,
+          "model_id": null,
+          "protocol": null,
+          "measures_power": true
         },
         {
           "entity_id": "switch.plug_b",
           "name": "Plug B",
-          "is_group": false
+          "is_group": false,
+          "device_id": "device_of_plug_b",
+          "manufacturer": null,
+          "model": null,
+          "model_id": null,
+          "protocol": null,
+          "measures_power": true
         },
         {
           "entity_id": "switch.plug_c",
           "name": "Plug C",
-          "is_group": false
+          "is_group": false,
+          "device_id": "device_of_plug_c",
+          "manufacturer": null,
+          "model": null,
+          "model_id": null,
+          "protocol": null,
+          "measures_power": true
         }
       ],
       "areas": [
@@ -873,17 +909,35 @@
         {
           "entity_id": "switch.plug_a",
           "name": "Plug A",
-          "is_group": false
+          "is_group": false,
+          "device_id": "device_of_plug_a",
+          "manufacturer": null,
+          "model": null,
+          "model_id": null,
+          "protocol": null,
+          "measures_power": true
         },
         {
           "entity_id": "switch.plug_b",
           "name": "Plug B",
-          "is_group": false
+          "is_group": false,
+          "device_id": "device_of_plug_b",
+          "manufacturer": null,
+          "model": null,
+          "model_id": null,
+          "protocol": null,
+          "measures_power": true
         },
         {
           "entity_id": "switch.plug_c",
           "name": "Plug C",
-          "is_group": false
+          "is_group": false,
+          "device_id": "device_of_plug_c",
+          "manufacturer": null,
+          "model": null,
+          "model_id": null,
+          "protocol": null,
+          "measures_power": true
         }
       ],
       "areas": [
