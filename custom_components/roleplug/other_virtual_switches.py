@@ -47,7 +47,8 @@ def other_switches(hass: HomeAssistant, except_switch_id: str | None) -> list[Co
 
 
 def name_of(saved: ConfigSubentry) -> str:
-    return saved.data.get(NAME, saved.title)
+    name: str = saved.data.get(NAME, saved.title)
+    return name
 
 
 def names_of_other_switches(hass: HomeAssistant, except_switch_id: str | None) -> list[str]:
@@ -58,7 +59,7 @@ def running_switch_of(hass: HomeAssistant, switch_id: str) -> VirtualSwitch | No
     """The running VirtualSwitch with this id, or None if it isn't running
     (RolePlug disabled or failed to start, or the switch is starting right now)."""
     for entry in roleplug_entries(hass):
-        running_switches = getattr(entry, "runtime_data", None) or {}
+        running_switches: dict[str, VirtualSwitch] = getattr(entry, "runtime_data", None) or {}
         if switch_id in running_switches:
             return running_switches[switch_id]
     return None

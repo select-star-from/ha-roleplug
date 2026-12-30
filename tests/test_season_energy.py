@@ -47,6 +47,10 @@ def test_when_it_is_the_season(today, starts, ends, expected):
     assert in_season(today, starts, ends) == expected
 
 
+def test_a_first_day_that_cannot_be_read_starts_no_season():
+    assert in_season(date(2026, 12, 10), "13-45", JAN_6) is False
+
+
 def counted(first: date, starts: str = DEC_1, ends: str | None = JAN_6, *later: date) -> SeasonEnergy:
     """A count that began on the first of these days, and has seen the midnights of the others."""
     season = SeasonEnergy()

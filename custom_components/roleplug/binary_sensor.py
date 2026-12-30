@@ -9,6 +9,7 @@ WHAT THIS DOES
     automation off again.
 """
 
+from collections.abc import Callable
 from typing import Any
 
 from homeassistant.components.binary_sensor import (
@@ -46,7 +47,7 @@ async def async_setup_entry(
 
 def binary_sensor_entities_for(virtual_switch: VirtualSwitch) -> list[BinarySensorEntity]:
     """Running, if power monitoring is on, Partly on, if it can have several plugs, and Plug offline, if it has any."""
-    kinds = {RUNNING: RunningSensor, PARTLY_ON: PartlyOnSensor, PLUG_OFFLINE: PlugOfflineSensor}
+    kinds: dict[str, Callable[[VirtualSwitch], BinarySensorEntity]] = {RUNNING: RunningSensor, PARTLY_ON: PartlyOnSensor, PLUG_OFFLINE: PlugOfflineSensor}
     return [kind(virtual_switch) for key, kind in kinds.items() if key in virtual_switch.entities_needed]
 
 

@@ -278,3 +278,4 @@ def test_season_summary_puts_the_month_first() -> None:
     assert EditSetupSteps.season_summary({IN_SERVICE_FROM: "12-01", IN_SERVICE_UNTIL: "01-06"}) == "Dec 1 to Jan 6"
     assert EditSetupSteps.season_summary({IN_SERVICE_FROM: "11-25"}) == "from Nov 25"
     assert EditSetupSteps.season_summary({IN_SERVICE_UNTIL: "02-29"}) == "until Feb 29"
+    assert EditSetupSteps.season_summary({IN_SERVICE_FROM: "13-45"}) == "off"  # can't be read

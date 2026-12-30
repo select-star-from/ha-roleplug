@@ -5,6 +5,13 @@ addopts = "-p no:respx"  # its plugin loads httpx before Home Assistant can swap
 pythonpath = ["."]
 testpaths = ["tests"]
 
+[tool.mypy]
+files = ["custom_components/roleplug"]  # every file: none is left out, and none ignores an error
+python_version = "3.14"
+strict = true
+warn_unreachable = true     # code that can't run is usually a check that's wrong
+follow_imports = "silent"   # reads Home Assistant's own code for its types, but doesn't check it
+
 [tool.ruff]
 target-version = "py314"
 

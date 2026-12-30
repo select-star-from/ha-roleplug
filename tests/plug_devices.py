@@ -1,10 +1,12 @@
 """Test helper: a plug that sits on a device with its own power and energy sensors,
-the way most smart plugs show up in Home Assistant.
+the way most smart plugs show up in Home Assistant. And a power strip whose outlets are
+child devices: parts of the strip, each with a device page of its own.
 
 Only the registries are filled in (device and entities); that's all RolePlug reads
 to find a plug's power sensor.
 """
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry, entity_registry
 from pytest_homeassistant.common import MockConfigEntry
@@ -41,3 +43,38 @@ def register_plug_with_sensors(hass: HomeAssistant, plug_name: str) -> tuple[str
         register("sensor", f"_{POWER}", POWER),
         register("sensor", f"_{ENERGY}", ENERGY),
     )
+
+
+class StripWithChildDevices:
+    """A power strip: one device, with a child device for each outlet that's added.
+    Entities go on an outlet's child device, or on the strip itself if no outlet is named."""
+
+    def __init__(self, hass: HomeAssistant, integration: str = PLUG_MAKER, **device_fields) -> None:
+        self.hass = hass
+        self.integration = integration
+        self.entry: ConfigEntry = MockConfigEntry(domain=integration)
+        self.entry.add_to_hass(hass)
+        self.strip = device_registry.async_get(hass).async_get_or_create(
+            config_entry_id=self.entry.entry_id, **{"identifiers": {(integration, "strip")}, **device_fields}
+        )
+
+    def outlet_device(self, outlet: str) -> device_registry.ChildDeviceEntry:
+        return device_registry.async_get(self.hass).async_get_or_create_child(
+            config_entry_id=self.entry.entry_id,
+            identifiers={(self.integration, f"part-{outlet}")},
+            name=outlet,
+            parent_device_id=self.strip.id,
+        )
+
+    def add(self, domain: str, own_id: str, outlet: str | None = None, measures: str | None = None, **fields) -> str:
+        """Returns the entity id: <domain>.<own_id>."""
+        return entity_registry.async_get(self.hass).async_get_or_create(
+            domain,
+            self.integration,
+            own_id,
+            device_id=self.outlet_device(outlet).id if outlet else self.strip.id,
+            suggested_object_id=own_id,
+            original_device_class=measures,
+            config_entry=self.entry,
+            **fields,
+        ).entity_id

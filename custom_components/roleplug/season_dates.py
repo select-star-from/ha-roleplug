@@ -41,12 +41,14 @@ class Change(NamedTuple):
     in_service: bool
 
 
-def month_and_day(text: str | None) -> tuple[int, int] | None:
+def month_and_day(text: object) -> tuple[int, int] | None:
     """ "12-01" -> (12, 1). None for anything that isn't a day of the year."""
+    if not isinstance(text, str):
+        return None
     try:
         month_text, day_text = text.split("-")
         month, day = int(month_text), int(day_text)
-    except (AttributeError, ValueError):
+    except ValueError:
         return None
     if not FIRST_MONTH <= month <= LAST_MONTH or not FIRST_DAY <= day <= DAYS_IN_MONTH[month - 1]:
         return None
