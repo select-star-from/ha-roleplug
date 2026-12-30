@@ -61,7 +61,7 @@ def add_check(config: dict[str, Any], switch: dict[str, str | None], schedule: d
     if checks(config, schedule):
         return CheckAdded(config, why_not=ALREADY_CHECKS)
     config = deepcopy(config)
-    key = next((key for key in (*AUTOMATION_STEPS, SCRIPT_STEPS) if key in config), None)
+    key = next((key for key in (*AUTOMATION_STEPS, SCRIPT_STEPS) if key in config), AUTOMATION_STEPS[0])
     steps = listed(config.get(key))
     switching = [place for place, step in enumerate(steps) if isinstance(step, dict) and switches_a_plug(step, switch)]
     if not switching:

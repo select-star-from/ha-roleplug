@@ -701,7 +701,7 @@ def add_schedule_check(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
     """What would change if this automation or script checked the Automatic schedule. Changes nothing."""
-    [entity_id] = entity_ids_of_switches(hass, [message["switch_id"]]) or [None]
+    entity_id = next(iter(entity_ids_of_switches(hass, [message["switch_id"]])), None)
     schedule = entity_id_of(hass, message["switch_id"], AUTOMATIC_SCHEDULE, ENTITY_PLATFORM_OF[AUTOMATIC_SCHEDULE])
     if entity_id is None or schedule is None:
         connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer has an Automatic schedule switch.")
