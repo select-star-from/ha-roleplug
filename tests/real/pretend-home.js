@@ -7,11 +7,14 @@
  *     Afterwards, any error from RolePlug in Home Assistant's log fails the test.
  *     The rest are steps that several tests share.
  * WRITES
- *     On a failure, Home Assistant's log to test-results/, beside the screenshot.
+ *     On a failure, Home Assistant's log to test-results/, beside the screenshot. The end of it is
+ *     printed too, with the entities RolePlug had by then.
  */
 import { writeFileSync } from "node:fs";
 import { expect, test as plainTest } from "@playwright/test";
 import { HomeAssistant } from "./home-assistant.js";
+
+const LAST_OF_LOG = 6000; // characters
 
 export const test = plainTest.extend({
   startsWith: [null, { option: true }],
@@ -20,10 +23,13 @@ export const test = plainTest.extend({
     await home.signIn(page);
     await use(home);
     await page.goto("about:blank"); // or it keeps trying to reconnect
+    const failed = info.status !== info.expectedStatus;
+    const entities = failed && await madeByRolePlug(home).catch((error) => error.message);
     const log = home.log();
     await home.stop();
     const errors = log.split("\n").filter((line) => / (ERROR|CRITICAL) /.test(line) && line.includes("roleplug"));
-    if (info.status !== info.expectedStatus || errors.length) writeFileSync(info.outputPath("home-assistant.log"), log);
+    if (failed) console.log(info.title, entities, log.slice(-LAST_OF_LOG));
+    if (failed || errors.length) writeFileSync(info.outputPath("home-assistant.log"), log);
     expect(errors, "RolePlug's errors in Home Assistant's log").toEqual([]);
   },
 });
