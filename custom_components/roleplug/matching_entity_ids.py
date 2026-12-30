@@ -42,14 +42,14 @@ def endings_of(hass: HomeAssistant, switch_id: str) -> dict[str, str]:
     """{entity id: what comes after the chosen part}, the switch itself (nothing after it) first:
     {"switch.pump": "", "switch.pump_in_service": "_in_service"}. Empty for a deleted switch."""
     registry = entity_registry.async_get(hass)
-    endings = {}
+    endings: dict[str, str] = {}
     for saved in saved_switches(hass):
         if saved.subentry_id != switch_id:
             continue
         for key, platform in {THE_SWITCH: platform_of_the_switch(saved.data), **ENTITY_PLATFORM_OF}.items():
             entity_id = entity_id_of(hass, switch_id, key, platform)
             registered = registry.async_get(entity_id) if entity_id else None
-            if registered:
+            if entity_id and registered:
                 endings[entity_id] = f"_{slugify(registered.object_id_base)}" if registered.object_id_base else ""
     return endings
 

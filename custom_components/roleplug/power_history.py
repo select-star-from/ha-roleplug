@@ -74,10 +74,9 @@ def read_history(hass: HomeAssistant, sensors: list[str], start: datetime, end: 
 def look_at(sensors: list[list[Reading]], start: float, end: float) -> PowerSoFar:
     readings = add_up_readings(sensors)
     found = suggest_running(readings, end)
-    has_suggestion = isinstance(found, Suggestion)
     return PowerSoFar(
-        suggestion=found if has_suggestion else None,
-        why_not=None if has_suggestion else found,
+        suggestion=found if isinstance(found, Suggestion) else None,
+        why_not=None if isinstance(found, Suggestion) else found,
         start=start,
         end=end,
         watts=highest_watts(readings, start, end, STEPS_IN_GRAPH),

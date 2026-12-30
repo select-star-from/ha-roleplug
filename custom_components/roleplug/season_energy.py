@@ -19,7 +19,7 @@ WRITES
 """
 
 from datetime import date
-from typing import Any
+from typing import Any, TypeGuard
 
 from .power_monitoring import EnergyTotal
 from .season_dates import every_change_near, latest_change
@@ -37,13 +37,14 @@ FIRST_DAY = "first_day"
 COUNTING = "counting"
 
 
-def has_seasons(starts: str | None) -> bool:
+def has_seasons(starts: str | None) -> TypeGuard[str]:
     """A season needs a first day to start on."""
     return bool(starts)
 
 
 def in_season(today: date, starts: str, ends: str | None) -> bool:
-    return latest_change(today, starts, ends).in_service
+    latest = latest_change(today, starts, ends)
+    return latest is not None and latest.in_service
 
 
 def latest_first_day(today: date, starts: str, ends: str | None) -> date:

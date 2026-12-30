@@ -104,7 +104,7 @@ class VirtualSwitch:
         self.hass = hass
         self.roleplug_entry_id = roleplug_entry_id
         self.switch_id = saved.subentry_id
-        self.settings: dict = {**DEFAULT_SETTINGS, **saved.data}
+        self.settings: dict[str, Any] = {**DEFAULT_SETTINGS, **saved.data}
         self.name: str = self.settings.get(NAME, saved.title)
         self.plugs: list[str] = list(self.settings.get(PLUGS, []))
         """As chosen: plugs, and groups of plugs."""

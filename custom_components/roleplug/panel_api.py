@@ -45,7 +45,7 @@ from dataclasses import asdict
 from types import MappingProxyType
 from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
@@ -398,7 +398,7 @@ def describe_plugs_inside(hass: HomeAssistant, assigned: list[str]) -> list[dict
     def shown_name(entity_id: str) -> str:
         switch_id = virtual_switch_behind(hass, entity_id)
         state = hass.states.get(entity_id)
-        return names.get(switch_id) or (state.name if state else entity_id)
+        return (names.get(switch_id) if switch_id else None) or (state.name if state else entity_id)
 
     return [
         {
@@ -451,7 +451,7 @@ def assign_choices_now(
 
 
 def day_of_the_year(value: Any) -> str:
-    if month_and_day(value) is None:
+    if not isinstance(value, str) or month_and_day(value) is None:
         raise vol.Invalid("not a day of the year")
     return value
 
@@ -471,10 +471,11 @@ def dates_change(
 ) -> None:
     """None: nothing has been counted yet, so there's nothing to say."""
     running = running_switch_of(hass, message["switch_id"])
-    counted = running is not None and running.season_energy.kilowatt_hours is not None
-    happens = running.season_energy.what_happens(
-        dt_util.now().date(), message[IN_SERVICE_FROM], message[IN_SERVICE_UNTIL]
-    ) if counted else None
+    happens = None
+    if running is not None and running.season_energy.kilowatt_hours is not None:
+        happens = running.season_energy.what_happens(
+            dt_util.now().date(), message[IN_SERVICE_FROM], message[IN_SERVICE_UNTIL]
+        )
     connection.send_result(message["id"], {"energy_this_season": happens})
 
 
@@ -660,7 +661,7 @@ def move_automation(
     """What would change if this automation or script used the virtual switch instead of its plugs.
     Changes nothing: the page got the settings from Home Assistant's own editor."""
     switch = running_switch_of(hass, message["switch_id"])
-    [entity_id] = entity_ids_of_switches(hass, [message["switch_id"]]) or [None]
+    entity_id = next(iter(entity_ids_of_switches(hass, [message["switch_id"]])), None)
     if switch is None or entity_id is None:
         connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
         return

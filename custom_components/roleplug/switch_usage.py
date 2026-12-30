@@ -15,7 +15,7 @@ WRITES
 Node-RED flows aren't here: they live inside Node-RED. See node_red.py.
 """
 
-from typing import Any
+from typing import Any, TypedDict
 
 from homeassistant.components.automation import automations_with_entity
 from homeassistant.components.script import scripts_with_entity
@@ -33,22 +33,32 @@ CONFIG_ID = "id"
 FRIENDLY_NAME = "friendly_name"
 
 
-def automations_and_scripts_using(hass: HomeAssistant, entity_id: str) -> list[dict[str, str | None]]:
+class User(TypedDict):
+    """An automation or script that uses an entity."""
+
+    entity_id: str
+    name: str
+    kind: str
+    edit_path: str | None
+    """None if it has no editor page."""
+
+
+def automations_and_scripts_using(hass: HomeAssistant, entity_id: str) -> list[User]:
     """Automations first, then scripts, each sorted by name."""
     automations = [describe(hass, found, AUTOMATION) for found in automations_with_entity(hass, entity_id)]
     scripts = [describe(hass, found, SCRIPT) for found in scripts_with_entity(hass, entity_id)]
     return in_order([*automations, *scripts])
 
 
-def in_order(users: list[dict[str, str | None]]) -> list[dict[str, str | None]]:
+def in_order(users: list[User]) -> list[User]:
     return sorted(users, key=lambda user: (user["kind"] != AUTOMATION, str(user["name"]).casefold()))
 
 
-def switching_and_watching(hass: HomeAssistant, plug: str) -> tuple[list[dict[str, str | None]], list[dict[str, str | None]]]:
+def switching_and_watching(hass: HomeAssistant, plug: str) -> tuple[list[User], list[User]]:
     """Those that switch the plug, and those that only have it in a trigger or a condition."""
     plugs = with_registry_id(hass, plug)
 
-    def switches_it(user: dict[str, str | None]) -> bool:
+    def switches_it(user: User) -> bool:
         settings = settings_of_user(hass, user)
         return not settings or switches_a_plug(settings, plugs)  # can't tell: better to say so
 
@@ -58,7 +68,7 @@ def switching_and_watching(hass: HomeAssistant, plug: str) -> tuple[list[dict[st
 
 def checking_and_ignoring(
     hass: HomeAssistant, switch: str, schedule: str
-) -> tuple[list[dict[str, str | None]], list[dict[str, str | None]]]:
+) -> tuple[list[User], list[User]]:
     """Those that check the Automatic schedule, and those that switch the virtual switch without checking it.
     Found by the switch as well as the schedule: Home Assistant doesn't look inside template conditions."""
     switches, schedules = with_registry_id(hass, switch), with_registry_id(hass, schedule)
@@ -80,14 +90,14 @@ def with_registry_id(hass: HomeAssistant, entity_id: str) -> dict[str, str | Non
     return {entity_id: registered.id if registered else None}
 
 
-def settings_of_user(hass: HomeAssistant, user: dict[str, str | None]) -> dict[str, Any] | None:
+def settings_of_user(hass: HomeAssistant, user: User) -> dict[str, Any] | None:
     """The automation or script as written, with a blueprint filled in. None if it can't be read."""
     component = hass.data.get(user["kind"])
     entity = component.get_entity(user["entity_id"]) if component else None
     return getattr(entity, "raw_config", None)
 
 
-def describe(hass: HomeAssistant, entity_id: str, kind: str) -> dict[str, str | None]:
+def describe(hass: HomeAssistant, entity_id: str, kind: str) -> User:
     state = hass.states.get(entity_id)
     attributes = state.attributes if state else {}
     return {

@@ -10,6 +10,7 @@ WRITES
 """
 
 from collections.abc import Callable
+from typing import Final
 
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
@@ -17,8 +18,8 @@ from homeassistant.helpers.event import async_track_state_change_event
 WhenStateChanges = Callable[[str, str | None], None]
 """Called with (entity id, new state text, or None if the entity was removed)."""
 
-ENTITY_ID = "entity_id"
-NEW_STATE = "new_state"
+ENTITY_ID: Final = "entity_id"
+NEW_STATE: Final = "new_state"
 
 
 def read_state_now(hass: HomeAssistant, entity_id: str) -> str | None:

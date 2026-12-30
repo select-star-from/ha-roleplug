@@ -1,1 +1,2 @@
 ruff==0.17.8
+mypy==2.5.0  # needs requirements_test.txt too: it checks against Home Assistant's own types
