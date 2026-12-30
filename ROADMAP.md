@@ -37,20 +37,6 @@ promised; it's a list to choose from.
 
 ## Next
 
-### White temperature, color and effects
-Dimming is built. A plug can't color an ordinary lamp, as it only controls the power. But RolePlug accepts any
-light as a plug, so color bulbs, LED strips and permanent LEDs can be behind a virtual light, and for now it
-passes on only their brightness.
-
-**The rule stays:** a virtual light can do what the plugs behind it can do, without a setting.
-
-- **First, white temperature and color,** using Home Assistant's own light group as the example. The page
-  leaves choosing colors to Home Assistant's own light window.
-- **Then effects** (Home Assistant's word for animations). Harder, as each maker has its own list. Offer an
-  effect if any plug has it, and send it only to the plugs that do.
-- **Scenes** need nothing of their own: a Home Assistant scene saves a light's brightness and color. Scenes
-  stored in a device, such as a WLED preset, are separate from its light, and stay outside RolePlug.
-
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,
 offer **Point at <virtual switch> instead**, which changes that automation's target from the
@@ -122,6 +108,16 @@ some dishwashers dry for half an hour drawing nothing, and then pump once more. 
   the words beside its name. When a plug has two or more, one small heading above them could say it
   once, sitting close to the roles below it. With only one, the words stay beside the name.
   Decide after using the Plugs tab for a while.
+- **White temperature, color and effects** (possibly). A virtual light passes on only brightness and fades. A plug
+  can't color an ordinary lamp, as it only controls the power, so this is only for color bulbs, LED strips and
+  permanent LEDs used as plugs. Revisit if someone has those behind a virtual light and misses it.
+  - **The rule stays:** a virtual light can do what the plugs behind it can do, without a setting.
+  - **First, white temperature and color,** using Home Assistant's own light group as the example. The page
+    leaves choosing colors to Home Assistant's own light window.
+  - **Then effects** (Home Assistant's word for animations). Harder, as each maker has its own list. Offer an
+    effect if any plug has it, and send it only to the plugs that do.
+  - **Scenes** need nothing of their own: a Home Assistant scene saves a light's brightness and color. Scenes
+    stored in a device, such as a WLED preset, are separate from its light, and stay outside RolePlug.
 - **Each role remembers its own brightness** (to discuss). Turned on without a brightness, a light leaves the
   level to the plug. So if Christmas leaves shared LEDs at 30%, Valentine's comes on at 30% too, unless its
   automation sets one. RolePlug could remember the last level per virtual light and send that. It fits
