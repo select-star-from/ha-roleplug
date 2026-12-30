@@ -14,24 +14,23 @@ promised; it's a list to choose from.
   and "only one in service" looks inside groups too. Groups the devices know themselves, such as
   Zigbee groups, still get one command. Groups that don't say what's in them count as one plug.
 - **0.5.0:** a virtual switch can control other virtual switches, to any depth, and pausing one
-  pauses the switches in it too, if the saved answer is yes. This is the first part of the groups
-  below: one energy total, and taking a group out of service, are still to come.
+  pauses the switches in it too, if the saved answer is yes (0.6.0 replaced those answers with one rule).
 
-- **0.6.0:** a virtual switch adds up the power and energy of the virtual switches in it, and says
-  when the same energy is counted twice. *Partly on* shows when only some plugs are on, and the
-  page can turn the rest on or off. What's done to a switch happens to the switches in it too: out
-  of service, back in, and pausing.
-
-- **Not released yet:** turning off a whole area no longer takes its switches out of service or pauses
-  them, and one outlet of a power strip no longer counts the whole strip's power.
-  Running can wait a while before it turns off, so a washing machine that pauses doesn't look finished.
-  *Energy this season* says what a switch with dates used since its first day.
-  The page says when the Energy dashboard counts the same energy twice, and how to fix it.
-  The page of a switch with virtual switches in it lists every plug behind it, and the way to each.
-  RolePlug suggests when something counts as running, from a graph of its past power.
-  A plug that stays offline shows up in Home Assistant's Repairs, if its switch is in service. Each switch
-  says how long that is: 1, 8 or 24 hours, or never. A *Plug offline* sensor turns on
-  right away, for your own automations.
+- **0.6.0:** what's done to a virtual switch happens to the switches in it too: out of service, back
+  in, and pausing. It adds up their power and energy, and its page lists every plug behind it, and
+  the way to each. *Partly on* shows when only some plugs are on, and the page can turn the rest on
+  or off.
+  *Energy this season* says what a switch with dates used since its first day. The page says when the
+  Energy dashboard counts the same energy twice, and how to fix it.
+  RolePlug suggests when something counts as running, from a graph of its past power. Running can wait
+  a while before it turns off, so a washing machine that pauses doesn't look finished.
+  A plug that stays offline shows up in Home Assistant's Repairs, if its switch is in service. Each
+  switch says how long that is: 1, 8 or 24 hours, or never. A *Plug offline* sensor turns on right
+  away, for your own automations.
+  The Plugs tab shows each plug's maker, model and protocol, and whether it measures power. A switch's
+  entity IDs can be changed to match its name.
+  Turning off a whole area no longer takes its switches out of service or pauses them, and one outlet
+  of a power strip no longer counts the whole strip's power.
 
 ## Next
 
