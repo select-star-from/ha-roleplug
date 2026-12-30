@@ -5,7 +5,7 @@
  * RolePlug starts again after each of these, and the page has to stay where it is meanwhile.
  */
 import { expect } from "@playwright/test";
-import { installRolePlug, madeByRolePlug, numberOf, press, stateOnceThere, test } from "./pretend-home.js";
+import { installRolePlug, madeByRolePlug, numberOf, openPlugs, press, stateOnceThere, test } from "./pretend-home.js";
 
 const WATTS = "input_number.inside_1_watts";
 const LOTS_OF_WATTS = 100_000; // so the energy total has something in it within a second
@@ -111,4 +111,18 @@ test("a virtual switch from adding it to deleting it", async ({ page, home }) =>
     await home.restart();
     expect(await madeByRolePlug(home)).toEqual({});
   });
+});
+
+test("entity IDs show as the user's Home Assistant profile says, until the page's own switch is used", async ({ page, home }) => {
+  await installRolePlug(home);
+  const id = page.getByText("switch.plug_1", { exact: true });
+  await openPlugs(page, home);
+  await expect(id).toHaveCount(0);
+  await home.send({ type: "frontend/set_user_data", key: "core", value: { showEntityIdPicker: true } });
+  await openPlugs(page, home);
+  await expect(id).toBeVisible();
+  await page.getByRole("switch", { name: "Show entity IDs" }).click();
+  await expect(id).toHaveCount(0);
+  await openPlugs(page, home);
+  await expect(id).toHaveCount(0);
 });
