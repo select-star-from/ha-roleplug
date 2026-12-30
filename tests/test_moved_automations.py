@@ -14,7 +14,7 @@ from custom_components.roleplug.panel_api import (
     MOVED_AUTOMATIONS,
     REMEMBER_MOVE,
 )
-from custom_components.roleplug.switch_usage import automations_and_scripts_switching
+from custom_components.roleplug.switch_usage import switching_and_watching
 
 from .fake_plugs import PLUG_A, PLUG_B, add_fake_plugs
 from .roleplug_setup import create_switch, roleplug_entry
@@ -95,14 +95,14 @@ async def test_change_it_and_put_it_back(hass: HomeAssistant, hass_ws_client, ed
     found = await answer_to(hass, hass_ws_client, MOVE_AUTOMATION, switch_id=editor.porch, config=before)
     await answer_to(hass, hass_ws_client, REMEMBER_MOVE, kind=kind, config_id=config_id, name="It", switch_name="Porch", before=before, after=found["config"])
     await editor(kind, config_id, found["config"])
-    assert kind not in [each["kind"] for each in automations_and_scripts_switching(hass, PLUG_A)]
-    assert kind in [each["kind"] for each in automations_and_scripts_switching(hass, PORCH)]
+    assert kind not in [each["kind"] for each in switching_and_watching(hass, PLUG_A)[0]]
+    assert kind in [each["kind"] for each in switching_and_watching(hass, PORCH)[0]]
 
     [record] = (await answer_to(hass, hass_ws_client, MOVED_AUTOMATIONS))["moved"]
     assert await editor(kind, config_id) == record["after"], "or Undo would think someone changed it"
     await editor(kind, config_id, record["before"])
     assert await editor(kind, config_id) == before
-    assert kind in [each["kind"] for each in automations_and_scripts_switching(hass, PLUG_A)]
+    assert kind in [each["kind"] for each in switching_and_watching(hass, PLUG_A)[0]]
     await answer_to(hass, hass_ws_client, FORGET_MOVE, kind=kind, config_id=config_id)
     assert (await answer_to(hass, hass_ws_client, MOVED_AUTOMATIONS))["moved"] == []
 

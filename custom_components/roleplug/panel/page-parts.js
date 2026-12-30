@@ -360,6 +360,8 @@ export const STYLE = `
   .switch-link.out-of-service b, .switch-link.out-of-service ha-icon { color: var(--secondary-text-color); }
   button.warn-pill { display: inline-flex; align-items: center; gap: var(--ha-space-2); border: 0; text-align: left;
                      background: var(--roleplug-warning-tint); }
+  button.warn-pill.quiet { background: none; color: var(--secondary-text-color); }
+  .direct-use + .direct-heading, .move-preview + .direct-heading { margin-top: var(--ha-space-3); }
   button.warn-pill ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
   .c-toggle { display: flex; align-items: center; gap: var(--ha-space-2); }
   .plug-block { background: var(--secondary-background-color); border-top: var(--roleplug-line); }

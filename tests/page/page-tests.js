@@ -7,7 +7,7 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { answerNext, answerNextWith, changeAutomation, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
+import { answerNext, answerNextWith, changeAutomation, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage, REPLIES } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
 const PUMP_PAGE = "/switch/id_of_Pump";
@@ -130,6 +130,23 @@ test("a changed automation is no longer flagged, as soon as Home Assistant has r
   // Until now the recorded answer still had it, as just before the reload. This is the next one.
   await answerNextWith(page, "roleplug/plugs", "plugs tab", ({ plugs }) => ({ plugs: plugs.map((plug) => ({ ...plug, used_by: [] })) }));
   await expect(page.getByRole("button", { name: /switch Plug A directly/ })).toHaveCount(0);
+});
+
+const TELL_ME = { entity_id: "automation.tell_me", name: "Tell me", kind: "automation", edit_path: "/config/automation/edit/tell_me" };
+const alsoWatched = ({ plugs }) => ({ plugs: plugs.map((plug) => (plug.name === "Plug C" || plug.name === "Plug A" ? { ...plug, watched_by: [TELL_ME] } : plug)) });
+
+test("automations that only watch a plug are listed without a warning", async ({ page }) => {
+  const plugs = alsoWatched(REPLIES["plugs tab"]);
+  await openPage(page, "/plugs", { answering: { "roleplug/plugs": { ...REPLIES["plugs tab"], ...plugs } } });
+  await expect(page.getByRole("radio", { name: "Switched directly (1)" })).toBeVisible();
+  await page.getByRole("button", { name: /only watch Plug C/ }).click();
+  await expect(page.getByText("Watched by", { exact: true })).toBeVisible();
+  await expect(page.getByText("If you replace Plug C, change these by hand.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tell me" })).toHaveAttribute("href", TELL_ME.edit_path);
+  await expect(page.getByRole("button", { name: /instead/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /switch Plug A directly/ }).click();
+  await expect(page.getByText("Also watched by", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /instead/ })).toHaveCount(1); // only for the one that switches it
 });
 
 test("Keep takes the change off the list and leaves the automation alone", async ({ page }) => {

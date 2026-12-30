@@ -30,6 +30,7 @@ const CONNECTION_LOST = { type: "result", success: false, error: { code: 3, mess
 const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url)));
 export const MESSAGES = read("messages.json");
 const { states, replies } = read("replies.json");
+export const REPLIES = replies;
 
 // {step: {power: {title: "x"}}} -> {"step.power.title": "x"}, as Home Assistant sends them.
 function flattened(texts, before = "") {

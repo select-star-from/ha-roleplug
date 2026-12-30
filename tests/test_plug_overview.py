@@ -126,7 +126,7 @@ async def test_lists_the_automations_and_scripts_that_switch_a_plug_directly(has
     await hass.async_block_till_done()
     plugs = await ask_for_plugs(hass, hass_ws_client)
     assert [item["entity_id"] for item in plugs[PLUG_A]["used_by"]] == ["automation.plug_a_in_the_morning", "script.all_off"]
-    assert plugs[PLUG_B]["used_by"] == []
+    assert plugs[PLUG_B]["used_by"] == plugs[PLUG_B]["watched_by"] == []
 
 
 async def test_says_whether_node_red_is_set_up(hass: HomeAssistant, hass_ws_client):
