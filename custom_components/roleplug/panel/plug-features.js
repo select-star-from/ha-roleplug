@@ -26,11 +26,13 @@ function feature(name, iconName) {
   return make("span", { className: "feature", attributes: { title: name } }, [iconName ? makeIcon(iconName) : null, make("span", { text: name })]);
 }
 
-export function featuresOf(plug, states) {
+// onlyIcons: leaves out a protocol without an icon, as its name would push the rest out of line.
+export function featuresOf(plug, states, { onlyIcons = false } = {}) {
   const dims = canDim(states, plug.entity_id);
-  if (!plug.protocol && !plug.measures_power && !dims) return null;
+  const protocol = onlyIcons && !PROTOCOL_ICONS[plug.protocol] ? null : plug.protocol;
+  if (!protocol && !plug.measures_power && !dims) return null;
   return make("span", { className: "secondary features" }, [
-    plug.protocol ? feature(plug.protocol, PROTOCOL_ICONS[plug.protocol]) : make("span"),
+    protocol ? feature(protocol, PROTOCOL_ICONS[protocol]) : make("span"),
     plug.measures_power ? feature(MEASURES_POWER, POWER_ICON) : make("span"),
     dims ? feature(DIMMABLE, DIM_ICON) : null,
   ]);

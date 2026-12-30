@@ -33,6 +33,7 @@ import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { iconOf } from "./setup-summary.js";
+import { entityIdOf, entityIdsSwitch } from "./show-entity-ids.js";
 
 const LIST_PLUGS = "roleplug/plugs";
 const SET_ASSIGNABLE = "roleplug/set_assignable";
@@ -80,6 +81,7 @@ export class PlugList {
         make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand or protocol", "aria-label": "Search plugs", autocomplete: "off" },
           on: { input: (event) => { this.words = event.target.value.trim().toLowerCase(); this.draw(); } } }),
         this.filters,
+        entityIdsSwitch(hass, () => this.draw()),
       ]),
       this.moved.element,
       this.list,
@@ -210,7 +212,8 @@ export class PlugList {
           // Red when a virtual switch depends on it; otherwise just a fact.
           offline ? make("span", { className: `secondary ${plug.switches.length ? "needed" : ""}`, text: "Unavailable" }) : null,
         ]),
-        make("span", { className: "secondary", text: makerOf(plug) || plug.entity_id }),
+        makerOf(plug) ? make("span", { className: "secondary", text: makerOf(plug) }) : null,
+        entityIdOf(plug, this.plugs, this.hass),
         featuresOf(plug, this.hass.states),
       ]),
     ]);

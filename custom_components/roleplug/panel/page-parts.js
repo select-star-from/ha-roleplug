@@ -340,20 +340,13 @@ export const STYLE = `
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
   .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
   .plug-list + .hint:not(:empty) { margin: var(--ha-space-2) 0 0; }
-  .plug-list label.plug { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 200px); }
-  .plug-list .plug small { margin: 0; text-align: right; overflow-wrap: anywhere; }
-  .plug-list .plug small.why { grid-column: 1 / -1; text-align: left; }
+  .plug-list label.plug { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .plug-list .plug small.why { grid-column: 1 / -1; }
   .plug-list .two-lines { overflow-wrap: anywhere; }
-  .plug-list .features { grid-column: 3; grid-template-columns: minmax(var(--ha-space-8), auto) repeat(2, var(--ha-space-8)); }
+  .plug-list .features { grid-template-columns: repeat(3, var(--ha-space-8)); }
   .plug-list .feature { margin-right: 0; }
   .plug-list .feature ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
   .plug-list .feature ha-icon + span { ${ONLY_FOR_SCREEN_READERS} }
-  .plug-list small.id { grid-column: 4; }
-  @container (max-width: 600px) {
-    /* Everything below the name. */
-    .plug-list label.plug { grid-template-columns: auto minmax(0, 1fr); }
-    .plug-list .features, .plug-list .plug small.id { grid-column: 2; text-align: left; }
-  }
   .plug-list p.group { margin: 0; padding: var(--ha-space-2) var(--ha-space-3); font-size: var(--ha-font-size-s); font-weight: var(--ha-font-weight-medium);
                        color: var(--secondary-text-color); background: var(--secondary-background-color); }
   .plug-list p.group + label { border-top: 0; }
@@ -395,6 +388,9 @@ export const STYLE = `
   .plug-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-3); margin: 0 0 var(--ha-space-4); }
   .plug-tools .search { flex: 1 1 240px; max-width: 360px; }
   .filters { display: flex; flex-wrap: wrap; gap: var(--ha-space-2); }
+  .ids-switch { display: flex; align-items: center; justify-content: flex-end; gap: var(--ha-space-2); min-height: var(--roleplug-target); margin-left: auto; color: var(--secondary-text-color); }
+  .ids-switch span { cursor: pointer; }
+  .secondary.entity-id { font-family: var(--ha-font-family-code); }
   button.filter, button.warn-pill { position: relative; min-height: var(--roleplug-pill); padding: 0 var(--ha-space-3);
                                     border-radius: var(--ha-border-radius-pill); color: var(--primary-text-color); }
   button.filter::after, button.warn-pill::after { content: ""; position: absolute; inset: var(--roleplug-pill-reach) 0; }

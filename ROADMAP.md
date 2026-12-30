@@ -42,7 +42,7 @@ is promised.
   A switch's page lists the automations that switch it without checking its Automatic schedule.
   Its dates are under In service, and are called *In service dates* under Setup.
   The list for choosing plugs shows and finds each plug's maker, protocol and whether it measures power, as the
-  Plugs tab does.
+  Plugs tab does. *Show entity IDs* shows the entity IDs in both.
 
 ## Next
 

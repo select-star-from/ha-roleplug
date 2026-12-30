@@ -40,7 +40,8 @@ swapped, you change the plugs behind it and nothing else needs to know.
 - 🔌 **Every plug at a glance.** The Plugs tab lists each plug with the virtual switches it's
   assigned to, and flags automations or scripts that switch a plug directly, around its virtual
   switch. Plugs you'd never assign can be left out of the plug choices. It shows each plug's maker, protocol,
-  and whether it measures power, and so does the list for choosing plugs. You can search for any of them.
+  and whether it measures power, and so does the list for choosing plugs. You can search for any of them. *Show entity IDs*
+  shows those too.
 
 ## How it works
 

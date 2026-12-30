@@ -34,6 +34,7 @@ import {
   DAYS_IN_MONTH, LIGHTS, MONTHS, SHOW_AS_LIGHT, SHOWS_ON_WHEN_ALL, SHOWS_ON_WHEN_ANY, asksRunning, chosenDates, chosenSensors,
   everySensor, hasPower, severalPlugs, showDates, summaryRows, tracksEnergy, tracksRunning, WARN_OFFLINE,
 } from "./setup-summary.js";
+import { entityIdOf, entityIdsSwitch } from "./show-entity-ids.js";
 import { loadTexts, showText } from "./texts.js";
 
 const ADD_CHOICES = "roleplug/add_choices";
@@ -453,20 +454,22 @@ export class GuidedAdd {
         make("span", { className: "two-lines" }, [
           make("span", { text: plug.name }),
           makerOf(plug) ? make("span", { className: "secondary", text: makerOf(plug) }) : null,
+          entityIdOf(plug, this.choices.plugs, this.hass),
         ]),
-        featuresOf(plug, this.hass.states),
-        make("small", { className: "id", text: plug.entity_id }),
+        featuresOf(plug, this.hass.states, { onlyIcons: true }),
         whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
       ])) : [make("p", { className: "message", text: "Nothing matches." })]));
     };
     drawPlugs("");
+    const find = make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand or protocol", autocomplete: "off" },
+      on: { input: () => drawPlugs(find.value) } });
     return {
       title: `Which plugs power ${this.name}?`,
       parts: [
         make("div", { className: "hint" }, this.explain("plugs")),
         make("label", { className: "field", text: "Find a plug", attributes: { for: "find" } }),
-        make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand or protocol", autocomplete: "off" },
-          on: { input: (event) => drawPlugs(event.target.value) } }),
+        find,
+        entityIdsSwitch(this.hass, () => drawPlugs(find.value)),
         list,
         dimming,
       ],
