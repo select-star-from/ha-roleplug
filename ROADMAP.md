@@ -52,12 +52,16 @@ can't dim.
 - It can dim if at least one plug behind it can, also inside groups and other virtual switches.
 - Setting 40% sets every plug that can dim to 40%. The others just turn on. Turning on without a
   brightness leaves the level to each plug.
-- It shows the average brightness of the plugs that are on and can dim. Plugs that only turn on and off
-  don't count.
+- It shows the brightness that was asked for, so the slider stays where you put it while plugs fade or
+  round the number. If a plug is then dimmed on its own, it shows what the plugs really are: that plug's
+  level, or the average of the dimmable ones that are on if there are several. The same after a restart, or
+  when turned on without a brightness, as nothing was asked for then.
 - An offline plug still counts as able to dim, so the slider doesn't come and go.
 - Fades (Home Assistant's *transition*) are passed on too, for turning on and off.
-- The page: a brightness slider on the switch's page, and *Can dim* in the Plugs tab's details. If a
-  dimmer is behind a virtual switch that shows as a switch, say that it only turns on and off there.
+- The page: a brightness slider on the switch's page. A *Can dim* icon beside protocol and power on the
+  Plugs tab, found by its search too, and the same icon in the list for choosing plugs. If a dimmer is behind a virtual switch that shows as a switch, say that it only turns on and off there.
+- Swapping a dimmer for a plug that can't dim: the page says so before saving, as an automation that asks
+  for 40% would then turn the lamp on at full, without an error.
 - README: dimming, and that a dimmer plug is for lamps that can dim, not for motors or appliances.
 
 **Step 2: white temperature and color.** The same rule, using Home Assistant's own light group as the
@@ -70,12 +74,9 @@ it only to the plugs that do.
 works with a virtual light as each step arrives. Scenes stored in a device, such as a WLED preset, are
 separate from its light, and stay outside RolePlug.
 
-**To decide:**
-- **Swapping a dimmer for a plug that can't dim.** An automation that asks for 40% then gets a lamp at
-  full, without an error. Suggested: say so on the page before saving.
-- **Shared plugs.** Christmas leaves the LEDs at 30%, and Valentine's then comes on at 30% too, unless its
-  automation sets a brightness. Each role could remember its own. Suggested: leave it to the plug at first,
-  and see if it bothers anyone.
+**To decide: shared plugs.** Christmas leaves the LEDs at 30%, and Valentine's then comes on at 30% too, unless its
+automation sets a brightness. Each role could remember its own. Suggested: leave it to the plug at first,
+as many dimmers can be set to come on at a fixed level, and RolePlug would override that.
 
 ### Move automations from a plug to its virtual switch
 The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,
