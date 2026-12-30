@@ -7,9 +7,8 @@
  *
  * On a failure, the screenshot and Home Assistant's log are in test-results/.
  */
-import { writeFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
-import { HomeAssistant } from "./home-assistant.js";
+import { expect } from "@playwright/test";
+import { openPlugs, press, test } from "./pretend-home.js";
 
 const PLUG = "switch.plug_1";
 const PORCH = "switch.porch_lights";
@@ -18,31 +17,7 @@ const FLAG = /switch Plug 1 directly/;
 
 const FORTY_PERCENT = 102; // of 255
 
-let home;
-
-test.beforeEach(async ({ page }) => {
-  home = await HomeAssistant.start();
-  await home.signIn(page);
-});
-
-test.afterEach(async ({ page }, info) => {
-  if (!home) return;
-  await page.goto("about:blank"); // or it keeps trying to reconnect
-  const log = home.log();
-  await home.stop();
-  home = null;
-  const errors = log.split("\n").filter((line) => / (ERROR|CRITICAL) /.test(line) && line.includes("roleplug"));
-  if (info.status !== info.expectedStatus || errors.length) writeFileSync(info.outputPath("home-assistant.log"), log);
-  expect(errors, "RolePlug's errors in Home Assistant's log").toEqual([]);
-});
-
-const press = (page, name) => page.getByRole("button", { name, exact: true }).click();
-const openPlugs = async (page) => {
-  await page.goto(`${home.address}/roleplug/plugs`);
-  await expect(page.getByText("switch.plug_1", { exact: true })).toBeVisible();
-};
-
-test("move an automation from a plug to its virtual switch, restart, and undo it", async ({ page }) => {
+test("move an automation from a plug to its virtual switch, restart, and undo it", async ({ page, home }) => {
   const before = home.savedAutomations();
 
   await test.step("install RolePlug and add Porch Lights on plug 1", async () => {
@@ -62,7 +37,7 @@ test("move an automation from a plug to its virtual switch, restart, and undo it
   });
 
   await test.step("the Plugs tab tells switching from watching", async () => {
-    await openPlugs(page);
+    await openPlugs(page, home);
     await page.getByRole("button", { name: FLAG }).click();
     await expect(page.getByRole("button", { name: /^Use Porch Lights instead/ })).toHaveCount(3);
     await expect(page.getByText("Also watched by", { exact: true })).toBeVisible();
@@ -101,7 +76,7 @@ test("move an automation from a plug to its virtual switch, restart, and undo it
   });
 
   await test.step("undo", async () => {
-    await openPlugs(page);
+    await openPlugs(page, home);
     await press(page, "Undo On at dusk");
     await expect(page.getByRole("region", { name: "Changed by RolePlug" })).toHaveCount(0);
     expect(home.savedAutomations()).toBe(before);
@@ -112,14 +87,14 @@ test("move an automation from a plug to its virtual switch, restart, and undo it
   });
 });
 
-test("a brightness goes along to a virtual light", async ({ page }) => {
+test("a brightness goes along to a virtual light", async ({ page, home }) => {
   await home.ask("POST", "/api/config/config_entries/flow", { handler: "roleplug" });
   await home.send({ type: "roleplug/add_switch", settings: {
     name: "Desk Lamp", show_as: "light", plugs: ["light.plug_3"], virtual_switches: [], shows_on_when: "any",
     track_running: false, track_energy: false, schedule_switch: false,
   } });
   const brightness = async (light) => (await home.ask("GET", `/api/states/${light}`)).attributes.brightness;
-  await openPlugs(page);
+  await openPlugs(page, home);
   await page.getByRole("button", { name: /switch Plug 3 directly/ }).click();
   await press(page, "Use Desk Lamp instead of Plug 3 in Reading light");
   await expect(page.getByText("Turn on Plug 3 at 40% becomes Turn on Desk Lamp at 40%")).toBeVisible();
