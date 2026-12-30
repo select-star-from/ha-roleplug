@@ -1,5 +1,11 @@
 {
   "states": {
+    "automation.pump_off_at_night": {
+      "state": "on",
+      "attributes": {
+        "friendly_name": "Pump off at night"
+      }
+    },
     "automation.water_the_garden": {
       "state": "on",
       "attributes": {
@@ -249,7 +255,15 @@
               "in_service_entity_id": "switch.pump_in_service"
             }
           ],
-          "used_by": [],
+          "used_by": [
+            {
+              "entity_id": "automation.pump_off_at_night",
+              "name": "Pump off at night",
+              "kind": "automation",
+              "edit_path": "/config/automation/edit/night"
+            }
+          ],
+          "watched_by": [],
           "device_id": "device_of_plug_a",
           "manufacturer": null,
           "model": null,
@@ -271,6 +285,7 @@
             }
           ],
           "used_by": [],
+          "watched_by": [],
           "device_id": "device_of_plug_b",
           "manufacturer": null,
           "model": null,
@@ -284,6 +299,7 @@
           "assignable": true,
           "switches": [],
           "used_by": [],
+          "watched_by": [],
           "device_id": "device_of_plug_c",
           "manufacturer": null,
           "model": null,
@@ -293,6 +309,102 @@
         }
       ],
       "node_red": false
+    },
+    "moving: Pump off at night uses plug A": {
+      "config": {
+        "id": "night",
+        "alias": "Pump off at night",
+        "triggers": [
+          {
+            "trigger": "state",
+            "entity_id": "switch.plug_a",
+            "to": "on"
+          }
+        ],
+        "actions": [
+          {
+            "action": "switch.turn_off",
+            "target": {
+              "entity_id": "switch.pump"
+            }
+          }
+        ]
+      },
+      "moves": [
+        {
+          "verb": "turn_off",
+          "settings": {},
+          "plugs": [
+            "Plug A"
+          ],
+          "also": []
+        }
+      ],
+      "still_used_in": [
+        "trigger"
+      ]
+    },
+    "changed by RolePlug: nothing": {
+      "moved": []
+    },
+    "changed: Pump off at night": {
+      "saved": true
+    },
+    "changed by RolePlug: Pump off at night": {
+      "moved": [
+        {
+          "kind": "automation",
+          "config_id": "night",
+          "name": "Pump off at night",
+          "switches": [
+            "Pump"
+          ],
+          "before": {
+            "id": "night",
+            "alias": "Pump off at night",
+            "triggers": [
+              {
+                "trigger": "state",
+                "entity_id": "switch.plug_a",
+                "to": "on"
+              }
+            ],
+            "actions": [
+              {
+                "action": "switch.turn_off",
+                "target": {
+                  "entity_id": "switch.plug_a"
+                }
+              }
+            ]
+          },
+          "after": {
+            "id": "night",
+            "alias": "Pump off at night",
+            "triggers": [
+              {
+                "trigger": "state",
+                "entity_id": "switch.plug_a",
+                "to": "on"
+              }
+            ],
+            "actions": [
+              {
+                "action": "switch.turn_off",
+                "target": {
+                  "entity_id": "switch.pump"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "refused: Pump off at night": {
+      "saved": true
+    },
+    "no undo for Pump off at night": {
+      "saved": true
     },
     "Pump's page": {
       "id": "id_of_Pump",

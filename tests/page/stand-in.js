@@ -6,8 +6,10 @@
  *     It answers the page's messages with what RolePlug really said: replies.json, recorded and
  *     kept up to date by tests/test_page_replies.py. A message that isn't in messages.json is an
  *     error, so the page can't start sending something RolePlug was never asked.
+ *     An automation's settings, as Home Assistant's editor gives them, are the ones in messages.json.
  *     failNext: the next message or action of one kind fails instead, as when the connection drops.
  *     answerNext: the next message of one kind gets another message's recorded reply.
+ *     changeAutomation: someone edits an automation while the page is open.
  *     changeState: an entity changes while the page is open.
  *     messagesSent: what the page has sent.
  * READS
@@ -37,10 +39,11 @@ function flattened(texts, before = "") {
 }
 const english = JSON.parse(readFileSync(new URL("translations/en.json", INTEGRATION)));
 const texts = Object.fromEntries(flattened(english.config_subentries.virtual_switch));
+const automations = Object.fromEntries(Object.values(MESSAGES).filter(({ config }) => config).map(({ config }) => [`config/automation/config/${config.id}`, config]));
 const answers = Object.entries(MESSAGES).map(([title, message]) => ({ message, reply: title === "texts" ? { texts } : replies[title] }));
 
 // Runs in the browser: the parts of Home Assistant's "hass" the page uses.
-function startHomeAssistant({ answers, states, failing, answering, connectionLost, narrowBelow, pageAddress }) {
+function startHomeAssistant({ answers, automations, states, failing, answering, connectionLost, narrowBelow, pageAddress }) {
   // The same message, whatever order its fields are in.
   const inOrder = (value) => (value && typeof value === "object" && !Array.isArray(value)
     ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, inOrder(value[key])])) : value);
@@ -58,6 +61,13 @@ function startHomeAssistant({ answers, states, failing, answering, connectionLos
     config: { components: [] },
     states,
     callService: async (domain, service, data) => { window.sent.push({ domain, service, data }); failIfAsked(`${domain}.${service}`); },
+    callApi: async (method, path, settings) => {
+      window.sent.push({ method, path, ...(settings ? { settings } : {}) });
+      failIfAsked(`${method} ${path}`);
+      if (!automations[path]) throw { status_code: 404, body: { message: "Resource not found" } };
+      if (method === "POST") automations[path] = structuredClone(settings);
+      return structuredClone(automations[path]);
+    },
     callWS: async (message) => {
       window.sent.push(message);
       failIfAsked(message.type);
@@ -83,6 +93,7 @@ function startHomeAssistant({ answers, states, failing, answering, connectionLos
     hass = { ...hass, states: { ...hass.states, [entityId]: { ...hass.states[entityId], state } } };
     page.hass = hass;
   };
+  window.changeAutomation = (path, changes) => { automations[path] = { ...automations[path], ...changes }; };
   showAddress();
   document.body.append(page);
 }
@@ -109,7 +120,7 @@ export async function openPage(page, address, { theme = "light", failing = null,
   const now = Object.fromEntries(Object.entries(changed).map(([entityId, state]) => [entityId, { ...states[entityId], ...(typeof state === "string" ? { state } : state) }]));
   await page.goto(HOME_ASSISTANT + PAGE_ADDRESS + address);
   await page.addScriptTag({ type: "module", url: `${PAGE_FILES}roleplug-panel.js` });
-  await page.evaluate(startHomeAssistant, { answers, states: { ...states, ...now }, failing, answering, connectionLost: CONNECTION_LOST, narrowBelow: NARROW_BELOW, pageAddress: PAGE_ADDRESS });
+  await page.evaluate(startHomeAssistant, { answers, automations, states: { ...states, ...now }, failing, answering, connectionLost: CONNECTION_LOST, narrowBelow: NARROW_BELOW, pageAddress: PAGE_ADDRESS });
 }
 
 /* kind  a message's type, or an action such as "switch.turn_on" */
@@ -146,5 +157,9 @@ export const contrastOf = (locator) => locator.evaluate((element) => {
   const [darker, lighter] = [behind, brightness(getComputedStyle(element).color)].sort((one, other) => one - other);
   return (lighter + 0.05) / (darker + 0.05);
 });
+
+/* Someone edits an automation in Home Assistant while the page is open. path: "config/automation/config/<id>" */
+export const changeAutomation = (page, path, changes) =>
+  page.evaluate(([changed, to]) => window.changeAutomation(changed, to), [path, changes]);
 
 export const messagesSent = (page) => page.evaluate(() => window.sent);

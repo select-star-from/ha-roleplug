@@ -242,6 +242,21 @@ Requires Home Assistant 2026.12 or newer. The Marketplace was called HACS before
 To change a switch later, open it in the RolePlug list. Each setting has its own **Change**, plugs can be
 added or removed right there, and **Delete** is at the bottom of Setup.
 
+### Move your automations to the virtual switch
+
+Automations you already have still switch the plug itself. That goes around the virtual switch: they carry on
+while it's out of service, and need editing when you swap the plug. The **Plugs** tab flags them. Open the
+flag and choose **Use Porch Lights instead** to see what would change, then **Change this automation**.
+
+- **Only on, off and toggle change.** A brightness or a fade goes along if the virtual switch is a light that can
+  do that: "Turn on Plug 7 at 40%" becomes "Turn on Porch Lights at 40%". Triggers, conditions, templates,
+  blueprints and actions with other settings stay as they are. RolePlug lists them so you can check them.
+- **Only automations that switch the plug are flagged.** One that just watches it, such as "when Plug 7 turns
+  on, tell me", is listed under *Watched by* without a warning. Change those by hand when you replace the plug.
+- **Undo** puts the automation back as it was. It's at the top of the Plugs tab until you choose **Keep**. If
+  you've edited the automation since, it asks first, as undoing would lose your edit.
+- **Automations written by hand in YAML** and Node-RED flows can't be changed from here.
+
 ## Settings
 
 Only the name and what the switch controls are needed to create it. The rest can wait.

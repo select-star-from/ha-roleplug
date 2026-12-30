@@ -22,7 +22,7 @@ from .other_virtual_switches import entity_id_of, name_of, saved_switches
 from .plug_choices import every_plug, name_of_plug, unassignable_plugs
 from .plug_details import describe_plug
 from .settings_keys import ICON, PLUGS, SHOW_AS, SHOW_AS_SWITCH
-from .switch_usage import automations_and_scripts_using
+from .switch_usage import switching_and_watching
 
 
 def describe_every_plug(hass: HomeAssistant) -> list[dict[str, Any]]:
@@ -30,17 +30,20 @@ def describe_every_plug(hass: HomeAssistant) -> list[dict[str, Any]]:
     owners = switches_of_each_plug(hass)
     plugs = set(every_plug(hass)) | set(owners)
     unassignable = unassignable_plugs(hass)
-    described = [
-        {
-            "entity_id": plug,
-            "name": name_of_plug(hass, plug),
-            "assignable": plug not in unassignable,
-            "switches": owners.get(plug, []),
-            "used_by": automations_and_scripts_using(hass, plug),
-            **describe_plug(hass, plug),
-        }
-        for plug in plugs
-    ]
+    described = []
+    for plug in plugs:
+        switching, watching = switching_and_watching(hass, plug)
+        described.append(
+            {
+                "entity_id": plug,
+                "name": name_of_plug(hass, plug),
+                "assignable": plug not in unassignable,
+                "switches": owners.get(plug, []),
+                "used_by": switching,
+                "watched_by": watching,
+                **describe_plug(hass, plug),
+            }
+        )
     return sorted(described, key=lambda plug: plug["name"].casefold())
 
 

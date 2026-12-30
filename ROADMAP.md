@@ -36,13 +36,10 @@ promised; it's a list to choose from.
   choosing plugs show which ones can. The two columns of a switch's page are closer in length, and long
   lists of plugs or virtual switches scroll inside their card.
 
-## Next
+- **Not released yet:** on the Plugs tab, an automation or script that switches a plug directly can be
+  changed to use its virtual switch instead, with a preview first and Undo afterwards.
 
-### Move automations from a plug to its virtual switch
-The Plugs tab lists the automations and scripts that switch a plug directly. Beside each,
-offer **Point at <virtual switch> instead**, which changes that automation's target from the
-plug to the virtual switch. Switching over becomes one click per automation instead of
-editing each by hand.
+## Next
 
 ### A simple schedule builder
 On a switch's page: "On at sunset, off at 23:00". It creates an ordinary Home Assistant
@@ -59,7 +56,8 @@ switch's ⓘ explanation.
 On a switch's page: "These automations switch Christmas Lights but don't check its Automatic
 schedule", so pausing wouldn't stop them. Perhaps one click adds the check to an automation.
 Open concern: changing someone's automation is risky, so it would need a clear preview of the
-change and an easy way to undo it.
+change and an easy way to undo it. Both exist now, for moving an automation from a plug to its virtual
+switch, and can be used here too.
 
 ### Groups: one rule
 Built, and meant to stay this simple. A group is an ordinary virtual switch with other virtual

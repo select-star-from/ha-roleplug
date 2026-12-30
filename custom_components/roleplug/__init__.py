@@ -28,6 +28,7 @@ from homeassistant.helpers.typing import ConfigType
 from .config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
 from .device import put_new_device_in_area
 from .device_contents import unique_id_for
+from .moved_automations import load_moved_automations, moved_automations
 from .offline_watch import load_offline_watch, offline_watch
 from .panel import add_panel, remove_panel, serve_panel_files
 from .panel_api import register_panel_api
@@ -68,6 +69,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await load_plug_choices(hass)
     await load_changes_made(hass)
     await load_offline_watch(hass)
+    await load_moved_automations(hass)
     await Store(hass, OLD_SCHEDULES_VERSION, OLD_SCHEDULES_FILE).async_remove()
     await serve_panel_files(hass)
     return True
@@ -132,6 +134,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: RolePlugEntry) -> None:
     await plug_choices(hass).forget()
     await changes_made(hass).forget()
     await offline_watch(hass).forget()
+    await moved_automations(hass).forget_everything()
 
 
 async def restart_after_change(hass: HomeAssistant, entry: RolePlugEntry) -> None:
