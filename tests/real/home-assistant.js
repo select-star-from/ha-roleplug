@@ -6,6 +6,7 @@
  *     there and makes a user. restart, stop.
  *     start("v0.3.0"): the same, with that release of RolePlug, taken from this project's git history.
  *     useThisRolePlug: swaps it for the code in this folder, as an update does. Only while it's stopped.
+ *     addAutomation: one written as text, such as an example from the README.
  *     ask: Home Assistant's own API, signed in as that user. stateOf, savedAutomations, savedSwitches.
  *     signIn: a browser page starts out signed in, so no test depends on the login screen.
  * READS
@@ -15,7 +16,7 @@
  */
 import { execFileSync, spawn } from "node:child_process";
 import { randomInt } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -202,6 +203,12 @@ export class HomeAssistant {
 
   async stateOf(entityId) {
     return (await this.ask("GET", `/api/states/${entityId}`)).state;
+  }
+
+  async addAutomation(id, yaml) {
+    const [first, ...others] = [`id: ${id}`, ...yaml.trim().split("\n")];
+    appendFileSync(join(this.folder, "automations.yaml"), [`- ${first}`, ...others.map((line) => `  ${line}`), ""].join("\n"));
+    await this.ask("POST", "/api/services/automation/reload", {});
   }
 
   savedAutomations() {

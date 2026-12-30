@@ -4,7 +4,7 @@
  */
 import { expect } from "@playwright/test";
 import { FIRST_RELEASE, newestRelease } from "./home-assistant.js";
-import { test } from "./pretend-home.js";
+import { EVERYDAY, addSwitch, installRolePlug, stateOnceThere, test } from "./pretend-home.js";
 
 const PORCH = "light.porch_lights";
 const FOUNTAIN = "switch.fountain";
@@ -12,7 +12,6 @@ const ENERGY = "sensor.porch_lights_energy";
 const LOTS_OF_WATTS = 100_000; // so the energy total has something in it within a second
 const DAY_MS = 24 * 60 * 60 * 1000;
 const inDays = (days) => new Date(Date.now() + days * DAY_MS).toISOString().slice("2026-".length, "2026-12-31".length); // "12-31"
-const EVERYDAY = { shows_on_when: "any", track_running: false, track_energy: false, schedule_switch: false };
 const PORCH_SETTINGS = {
   ...EVERYDAY, name: "Porch Lights", show_as: "light", icon: "mdi:string-lights", plugs: ["switch.plug_1"], schedule_switch: true,
   track_running: true, track_energy: true, power_sensors: ["sensor.plug_1_power"], running_above_watts: 12, running_for_seconds: 1,
@@ -41,16 +40,12 @@ async function settingsInUse(home) {
 }
 
 async function setUp(home, hasOutside) {
-  await home.ask("POST", "/api/config/config_entries/flow", { handler: "roleplug" });
-  await home.send({ type: "roleplug/add_switch", settings: PORCH_SETTINGS });
-  await home.send({ type: "roleplug/add_switch", settings: FOUNTAIN_SETTINGS });
-  if (hasOutside) {
-    const { switches } = await home.send({ type: "roleplug/switches" });
-    const porch = switches.find((each) => each.name === "Porch Lights");
-    await home.send({ type: "roleplug/add_switch", settings: { ...OUTSIDE_SETTINGS, virtual_switches: [porch.id] } });
-  }
+  await installRolePlug(home);
+  const porch = await addSwitch(home, PORCH_SETTINGS);
+  await addSwitch(home, FOUNTAIN_SETTINGS);
+  if (hasOutside) await addSwitch(home, { ...OUTSIDE_SETTINGS, virtual_switches: [porch] });
   await home.send({ type: "roleplug/set_assignable", entity_id: "light.plug_3", assignable: false });
-  await expect.poll(() => home.stateOf(`${FOUNTAIN}_in_service`).catch(() => "not there yet")).toBe("off"); // by its dates
+  await expect.poll(() => stateOnceThere(home, `${FOUNTAIN}_in_service`)).toBe("off"); // by its dates
 }
 
 async function useIt(home) {
