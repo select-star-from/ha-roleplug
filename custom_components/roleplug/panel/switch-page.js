@@ -22,6 +22,7 @@
  *     first, then swaps them in one step (the roleplug.put_in_service action).
  *     In service and Automatic schedule take the virtual switches in this one along: it says who
  *     first, and shows when only some of them are.
+ *     More than ten plugs or switches in a card scroll inside it.
  * READS
  *     "roleplug/switch" (panel_api.py) when the page opens; live states from Home Assistant.
  * WRITES
@@ -33,8 +34,8 @@
 import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
 import {
-  NODE_RED_NOTE, byName, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, loadCountedTwice, make, makeIcon,
-  problemBox, whatFailed,
+  NODE_RED_NOTE, byName, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, make, makeIcon,
+  problemBox, scrollingList, whatFailed,
 } from "./page-parts.js";
 import { iconOf, showDay, summaryRows } from "./setup-summary.js";
 import { loadTexts, showText } from "./texts.js";
@@ -169,7 +170,7 @@ export class SwitchPage {
       ...d.switches_inside.flatMap((inside) => [inside.in_service_entity_id, inside.schedule_entity_id]),
       ...[...d.plugs, ...d.switches_inside].flatMap((each) => each.shared_with.flatMap((other) =>
         [other, ...other.inside].map((one) => one.in_service_entity_id)))].filter(Boolean);
-    keepFocus(this.element, () => this.element.replaceChildren(...[
+    keepFocus(this.element, () => keepScroll(this.element, () => this.element.replaceChildren(...[
       this.backLink(),
       this.heading(),
       this.note(),
@@ -180,7 +181,7 @@ export class SwitchPage {
         make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.virtual_switches.length ? this.everyPlug() : null, this.partOf()].filter(Boolean)),
       ]),
       this.setup(),
-    ].filter(Boolean)));
+    ].filter(Boolean))));
   }
 
   backLink() {
@@ -521,7 +522,7 @@ export class SwitchPage {
       ]);
     });
     return this.section("Assigned plugs", [
-      ...(rows.length ? rows : [make("p", { className: "hint", text: "None yet." })]),
+      ...(rows.length ? scrollingList("Assigned plugs", rows) : [make("p", { className: "hint", text: "None yet." })]),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Add plug", attributes: { type: "button" }, on: { click: () => this.edit("plugs") } }),
       ]),
@@ -546,7 +547,7 @@ export class SwitchPage {
       : `None. Choose any that should turn on and off with ${d.name}.`;
     return this.section("Assigned virtual switches", [
       make("p", { className: "hint", text: hint }),
-      ...rows,
+      ...scrollingList("Assigned virtual switches", rows),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Choose virtual switches", attributes: { type: "button" }, on: { click: () => this.edit("switches") } }),
       ]),
@@ -573,7 +574,7 @@ export class SwitchPage {
       ]);
     });
     return this.section("Every plug", rows.length
-      ? [make("p", { className: "hint", text: `All the plugs behind ${d.name}, each listed once.` }), ...rows]
+      ? [make("p", { className: "hint", text: `All the plugs behind ${d.name}, each listed once.` }), ...scrollingList("Every plug", rows)]
       : [make("p", { className: "hint", text: "None of the assigned virtual switches has a plug yet." })]);
   }
 

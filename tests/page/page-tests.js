@@ -7,7 +7,7 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { answerNext, answerNextWith, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage } from "./stand-in.js";
+import { answerNext, answerNextWith, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage, REPLIES } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
 const DESKTOP = { width: 1440, height: 1000 };
@@ -444,6 +444,43 @@ test("virtual switches are in name order, with those out of service last", async
   await expect(names).toHaveText(["Garden", "Pond", "Pump"]);
   await openPage(page, "", { changed: { "switch.pond_in_service": "off" } });
   await expect(names).toHaveText(["Garden", "Pump", "Pond"]);
+});
+
+const withPlugs = (count) => {
+  const [plug] = REPLIES["Pump's page"].plugs;
+  return { ...REPLIES["Pump's page"], plugs: Array.from({ length: count }, (_, number) => ({ ...plug, entity_id: `switch.strip_${number + 1}` })) };
+};
+const openWithPlugs = (page, count) => openPage(page, PUMP_PAGE, {
+  answering: { "roleplug/switch": withPlugs(count) }, changed: Object.fromEntries(withPlugs(count).plugs.map((plug) => [plug.entity_id, { state: "on", attributes: {} }])),
+});
+
+test("ten plugs all show, and more than that scroll inside the card", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openWithPlugs(page, 10);
+  await expect(page.getByText("switch.strip_10", { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Assigned plugs" })).toHaveCount(0);
+
+  await openWithPlugs(page, 20);
+  const list = page.getByRole("group", { name: "Assigned plugs" });
+  const shows = (number) => list.evaluate((box, index) => box.children[index].getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom, number - 1);
+  await expect.poll(() => shows(11)).toBe(false);
+  expect(await shows(10)).toBe(true);
+  await expect(list).toHaveClass("scroll-list more-below");
+  await list.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => shows(20)).toBe(true);
+  await expect(list).toHaveClass("scroll-list more-above");
+});
+
+test("a scrolled list stays where it was when a plug changes", async ({ page }) => {
+  await openWithPlugs(page, 20);
+  const list = page.getByRole("group", { name: "Assigned plugs" });
+  await expect.poll(() => list.evaluate((box) => { box.scrollTop = 100; return box.scrollTop; })).toBe(100);
+  await list.focus();
+  await changeState(page, "switch.strip_1", "off");
+  await expect(list.getByText("Off", { exact: true })).toHaveCount(1);
+  expect(await list.evaluate((box) => box.scrollTop)).toBe(100);
+  await expect(list).toBeFocused();
 });
 
 // Setup used to sit in the right column, which made that one more than twice as long as the left.
