@@ -12,6 +12,7 @@ import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState
 const PHONE = { width: 375, height: 740 };
 const DESKTOP = { width: 1440, height: 1000 };
 const TARGET = 40; // DESIGN.md
+const LISTED_LINK = 28; // DESIGN.md
 const LOPSIDED = 1.6; // times as long as the other column
 const PUMP_PAGE = "/switch/id_of_Pump";
 const GARDEN_PAGE = "/switch/id_of_Garden";
@@ -905,6 +906,24 @@ for (const [size, window] of Object.entries({ phone: PHONE, desktop: DESKTOP }))
     }
   });
 }
+
+test("the links under Part of are easy to press", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const garden = { id: "id_of_Garden", name: "Garden" };
+  const long = { id: "id_of_another", name: LONG_NAME };
+  const links = page.locator(".chain a");
+  const partOf = (...chains) => openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...REPLIES["Pump's page"], groups_above: chains } } });
+
+  await partOf([garden]);
+  expect(await pressableHeight(links)).toBeGreaterThanOrEqual(TARGET);
+  await partOf([garden], [{ ...garden, name: "Terrace" }], [long], [garden]);
+  for (const link of await links.all()) expect.soft(await pressableHeight(link), await link.textContent()).toBeGreaterThanOrEqual(LISTED_LINK);
+  await partOf([long, garden]); // over more than one line
+  for (const [link, id] of [[links.first(), long.id], [links.last(), garden.id]]) {
+    await link.click();
+    expect(new URL(page.url()).pathname).toContain(id);
+  }
+});
 
 for (const theme of THEMES) {
   test(`whatever is red can be read: ${theme}`, async ({ page }) => {

@@ -415,6 +415,9 @@ export const STYLE = `
   .line .what b a.icon-only ha-icon { --mdc-icon-size: var(--ha-space-4); }
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
   .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
+  /* Room to press, in the space that's already around the link: padding doesn't move the lines. A link by itself has more. */
+  .chain a { padding: var(--ha-space-2) 0; }
+  .chain:only-of-type a:only-of-type { padding: var(--ha-space-3) 0; }
   .plug-list + .hint:not(:empty) { margin: var(--ha-space-2) 0 0; }
   .plug-list .features { grid-template-columns: repeat(3, var(--ha-space-8)); }
   .plug-list .feature { margin-right: 0; }

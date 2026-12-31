@@ -41,7 +41,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Links in a list with other controls:** plain name, then `iconLink()`, so the card isn't all blue. Entity IDs only where two names are the same.
 - **Entity IDs in a list of plugs:** one press away, with `entityIdsSwitch()` above the list. Where two names are the same, they always show.
 - **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.
-- **Targets:** things to press have a target of at least 40px. What's drawn, including the hover background, fits the content: a small icon or pill can look smaller, with its target extended past its edge.
+- **Targets:** things to press have a target of at least 40px. What's drawn, including the hover background, fits the content: a small icon or pill can look smaller, with its target extended past its edge. Links listed under each other in a card can have less, at least 28px, so the list doesn't fall apart.
 - **Hover:** a faint tint of the button's own color (Material's state layer), not the gray surface color.
 - **Icons:** Material Design Icons through `ha-icon`, never text symbols such as ⓘ, ⚠ or ×.
 - **Toggles:** apply immediately, with no Save button.
