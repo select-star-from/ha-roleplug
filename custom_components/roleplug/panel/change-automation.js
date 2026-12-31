@@ -14,7 +14,7 @@
  *     "roleplug/remember_move", "roleplug/forget_move": the list of what can be undone.
  */
 
-import { goTo, inBold, make, problemBox, say, whatFailed } from "./page-parts.js";
+import { focusHeading, goTo, inBold, make, problemBox, say, whatFailed } from "./page-parts.js";
 
 const REMEMBER_MOVE = "roleplug/remember_move";
 export const FORGET_MOVE = "roleplug/forget_move";
@@ -69,6 +69,7 @@ export class ChangeAutomation {
   }
 
   fill(parts, saveButton = null) {
+    const hadFocus = this.element.contains(this.element.getRootNode().activeElement);
     this.element.replaceChildren(
       make("h3", { text: this.title }),
       ...parts.filter(Boolean),
@@ -79,6 +80,7 @@ export class ChangeAutomation {
         saveButton,
       ])
     );
+    if (hadFocus) focusHeading(this.element); // what it says may have changed, so not back on the button
   }
 
   async save() {

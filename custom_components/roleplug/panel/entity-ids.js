@@ -12,7 +12,7 @@
  *     "roleplug/change_entity_ids"  only when asked; checked there (matching_entity_ids.py)
  */
 
-import { make, problemBox, whatFailed } from "./page-parts.js";
+import { focusHeading, make, problemBox, whatFailed } from "./page-parts.js";
 
 const ENTITY_ID_CHANGES = "roleplug/entity_id_changes";
 const CHANGE_ENTITY_IDS = "roleplug/change_entity_ids";
@@ -93,6 +93,9 @@ export class ChangeEntityIds {
       ])
     );
     this.drawList();
+    // After a new name, Enter in the box would change the IDs. Someone pressing it twice on Save hasn't read this yet.
+    if (this.renamed) focusHeading(this.element);
+    else this.box.focus();
   }
 
   keepButton() {

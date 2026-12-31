@@ -786,6 +786,105 @@ for (const theme of THEMES) {
   });
 }
 
+// ── By keyboard ───────────────────────────────────────────────────────────
+// Focus used to land on whatever took the place of the button pressed: Cancel, and a second Enter switched the plug.
+const byKeyboard = async (page, control) => {
+  await control.focus();
+  await page.keyboard.press("Enter");
+};
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const heading = (page, name) => page.getByRole("heading", { name, exact: true });
+const actions = async (page) => (await messagesSent(page)).filter(({ service }) => service);
+
+test("a question starts at its heading, and Cancel goes back to its Change button", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await byKeyboard(page, button(page, "Change Energy use"));
+  await expect(question(page)).toBeFocused();
+  await byKeyboard(page, button(page, "Cancel"));
+  await expect(button(page, "Change Energy use")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(question(page)).toBeFocused();
+  expect(await actions(page)).toEqual([]);
+});
+
+test("Delete starts on Cancel, so pressing Enter twice deletes nothing", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await byKeyboard(page, button(page, "Delete Pump"));
+  await expect(button(page, "Cancel")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Delete Pump")).toBeFocused();
+  expect((await messagesSent(page)).filter(({ type }) => type === "roleplug/delete_switch")).toEqual([]);
+});
+
+for (const answer of ["Cancel", "Take Garden out of service"]) {
+  test(`a question about others goes back to its toggle: ${answer}`, async ({ page }) => {
+    await openPage(page, GARDEN_PAGE);
+    const toggle = page.getByRole("switch", { name: "In service", exact: true });
+    await byKeyboard(page, toggle);
+    await byKeyboard(page, button(page, answer));
+    await expect(button(page, answer)).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  });
+}
+
+test("removing a plug by keyboard doesn't end up on another plug's Remove", async ({ page }) => {
+  await openWithPlugs(page, 3);
+  await answerNextWith(page, "roleplug/switch", "Pump's page", () => ({ plugs: withPlugs(3).plugs.slice(1) }));
+  await page.evaluate(() => { window.answering["roleplug/update_switch"] = { switch_id: "id_of_Pump" }; });
+  await byKeyboard(page, button(page, "Remove switch.strip_1 from Pump"));
+  await expect(button(page, "Remove switch.strip_1 from Pump")).toHaveCount(0);
+  await expect(heading(page, "Assigned plugs")).toBeFocused();
+  await changeState(page, "switch.strip_2", "off"); // it stays there when the page is redrawn
+  await expect(heading(page, "Assigned plugs")).toBeFocused();
+});
+
+test("after changing an automation, and when Undo asks, focus is at the heading", async ({ page }) => {
+  await openPage(page, "/plugs");
+  await byKeyboard(page, page.getByRole("button", { name: /switch Plug A directly/ }));
+  const use = page.getByRole("button", { name: /^Use Pump instead/ });
+  await byKeyboard(page, use);
+  await byKeyboard(page, button(page, "Close"));
+  await expect(use).toBeFocused();
+  await page.keyboard.press("Enter");
+  await failNext(page, "POST config/automation/config/night");
+  await byKeyboard(page, button(page, "Change this automation"));
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(heading(page, "Use Pump instead of Plug A")).toBeFocused();
+  await answerNext(page, "roleplug/moved_automations", "changed by RolePlug: Pump off at night");
+  await byKeyboard(page, button(page, "Change this automation"));
+  await expect(heading(page, "Changed by RolePlug")).toBeFocused();
+  await changeAutomation(page, "config/automation/config/night", { mode: "single" });
+  await byKeyboard(page, button(page, "Undo Pump off at night"));
+  await expect(button(page, "Undo and lose later changes")).toBeVisible();
+  await expect(heading(page, "Changed by RolePlug")).toBeFocused();
+  await byKeyboard(page, button(page, "Cancel"));
+  await expect(button(page, "Undo Pump off at night")).toBeFocused();
+});
+
+test("the entity ID question starts in its box, but at its heading after a new name", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await byKeyboard(page, button(page, "Change Entity ID"));
+  await expect(page.getByRole("textbox", { name: "Entity ID" })).toBeFocused();
+  await byKeyboard(page, button(page, "Keep entity IDs"));
+  await expect(button(page, "Change Entity ID")).toBeFocused();
+  await press(page, "Change Name");
+  await page.getByRole("textbox", { name: "Name" }).fill("Garden Pump");
+  await page.keyboard.press("Enter");
+  await expect(heading(page, "Change the entity IDs to match the name?")).toBeFocused();
+});
+
+test("Next stays Next when it changes to Skip, and doesn't turn into Create", async ({ page }) => {
+  await answerUpToThePlugs(page, "Fountain");
+  await byKeyboard(page, button(page, "Next"));
+  await expect(button(page, "Skip")).toBeFocused();
+  await page.keyboard.press("Enter");
+  for (let each = 0; each < 3; each += 1) { // running, energy, schedule
+    await page.getByRole("radio", { name: /^No/ }).click();
+    await byKeyboard(page, button(page, "Next"));
+  }
+  await expect(heading(page, "Ready to create it?")).toBeFocused();
+});
+
 // ── Dimming ───────────────────────────────────────────────────────────────
 const LIGHT_ID = "light.pump";
 const DIMS = { supported_color_modes: ["brightness"] };

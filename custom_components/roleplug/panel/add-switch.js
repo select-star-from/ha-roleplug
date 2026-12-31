@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { byName, canDim, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { byName, canDim, focusHeading, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
@@ -168,6 +168,7 @@ export class GuidedAdd {
     };
     this.at = "kind";
     this.seen = new Set();
+    this.shown = false; // a question has been drawn
     this.backToSummary = false;
     this.problem = "";
     this.inTheWay = [];
@@ -356,13 +357,16 @@ export class GuidedAdd {
         make("button", {
           className: "main",
           text: label,
-          attributes: { type: "button" },
+          // Next, Skip and Save are one button. Create isn't: pressing Enter twice on Next mustn't create it.
+          attributes: { type: "button", "data-control": isSummary ? null : "next" },
           on: { click: () => (isSummary ? this.create() : this.next()) },
         }),
       ]),
     ];
     keepFocus(this.element, () => this.element.replaceChildren(...parts.filter(Boolean)));
     if (TYPING_QUESTIONS.includes(this.at)) this.element.querySelector("input.text, select").focus();
+    else if (!this.shown) focusHeading(this.element);
+    this.shown = true;
   }
 
   // A list of big answer buttons. Picking one marks it; Next moves on.
@@ -883,7 +887,7 @@ export class GuidedAdd {
   }
 
   drawFinished() {
-    this.element.replaceChildren(make("div", { className: "finished" }, [
+    keepFocus(this.element, () => this.element.replaceChildren(make("div", { className: "finished" }, [
       make("h2", { text: `${this.created.name} is ready` }),
       make("p", { className: "hint", text: `Use ${this.created.entityId} in your automations and dashboards. It's in the RolePlug list now.` }),
       make("div", { className: "buttons" }, [
@@ -891,7 +895,7 @@ export class GuidedAdd {
         make("button", { className: "main", text: "Back to the list", attributes: { type: "button" }, on: { click: () => this.onDone() } }),
         make("span", { className: "space" }),
       ]),
-    ]));
+    ])));
   }
 
   // ── Small helpers ──────────────────────────────────────────────────────
