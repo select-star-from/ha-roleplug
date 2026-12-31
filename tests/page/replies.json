@@ -564,6 +564,7 @@
           "Garden"
         ]
       },
+      "power_added_up_twice": [],
       "groups_above": [
         [
           {
@@ -993,6 +994,7 @@
         ],
         "energy_above": []
       },
+      "power_added_up_twice": [],
       "groups_above": [],
       "used_by": [],
       "schedule_used_by": [],

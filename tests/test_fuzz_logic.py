@@ -17,6 +17,13 @@ from custom_components.roleplug.power_monitoring import (
     add_up_watts,
     read_watts,
 )
+from custom_components.roleplug.powercalc_sensors import (
+    PowercalcSensor,
+    added_up_twice,
+    counted_by_energy_sensor,
+    estimate_for_plug,
+    totals_including,
+)
 from custom_components.roleplug.season_dates import (
     as_text,
     change_due,
@@ -49,6 +56,20 @@ power = made_up.floats(0, MOST_WATTS).map(str)
 words = made_up.text("abcdefinxyABCDEFINXY ")
 sensor_state = made_up.one_of(made_up.none(), power, words, made_up.sampled_from(["nan", "inf", "-inf", "unavailable"]))
 any_day = made_up.dates(date(LEAP_YEAR, 1, 1), date(LEAP_YEAR, 12, 31)).map(lambda day: as_text(day.month, day.day))
+
+# What another integration saved: usually as expected, but it can be anything.
+plug_or_sensor = made_up.sampled_from(["switch.a", "sensor.own", "sensor.dummy"])
+anything = plug_or_sensor | made_up.text() | made_up.sampled_from([None, True, 5, 0.5, ["switch.a"], [], {"id": "switch.a"}, {}])
+saved_by_powercalc = made_up.dictionaries(
+    made_up.sampled_from(["entity_id", "appliance_power_sensor", "fixed", "linear", "playbook"]), anything
+)
+powercalc_sensor = made_up.builds(
+    PowercalcSensor,
+    entity_id=made_up.sampled_from(["sensor.x", "sensor.y", "sensor.z"]),
+    own_id=made_up.sampled_from(["setup_total", "setup_total_energy", "pc", "pc_energy"]) | made_up.text(),
+    setup_id=made_up.sampled_from([None, "setup"]),
+    setup=saved_by_powercalc,
+)
 
 
 def tree_of(inside: dict[str, list[str]]):
@@ -86,6 +107,18 @@ def test_a_switch_is_offered_only_if_assigning_it_makes_no_loop(inside, group, a
     if group not in everything_inside(tree, group):
         after = tree_of({**inside, group: [*inside[group], added]})
         assert would_loop(tree, group, added) == (group in everything_inside(after, group))
+
+
+# ── What Powercalc saved ──────────────────────────────────────────────────
+@always
+@given(made_up.lists(powercalc_sensor, unique_by=lambda sensor: sensor.entity_id), powercalc_sensor)
+def test_whatever_powercalc_saved_there_is_an_answer(sensors, energy):
+    known = {each.entity_id for each in sensors}
+    chosen = ["sensor.own", *known]
+    assert set(estimate_for_plug("switch.a", sensors)) <= known
+    assert set(totals_including(["sensor.own"], sensors)) <= known
+    assert all(isinstance(each, str) for each in counted_by_energy_sensor(energy, sensors))
+    assert set(added_up_twice(chosen, sensors, {"switch.a": ["sensor.own"]})) <= set(chosen)
 
 
 # ── Dates and text ────────────────────────────────────────────────────────

@@ -96,7 +96,10 @@ from .other_virtual_switches import (
 )
 from .plug_choices import name_of_plug, plug_choices, plugs_on_offer
 from .plug_overview import describe_every_plug
-from .plug_power_sensors import power_sensors_of_plugs
+from .plug_power_sensors import (
+    chosen_sensors_added_up_twice,
+    power_sensors_of_plugs,
+)
 from .plug_sharing import (
     OtherSwitch,
     switches_sharing_plugs,
@@ -391,6 +394,7 @@ def describe_one_switch_fully(hass: HomeAssistant, saved: ConfigSubentry) -> dic
         "power_from_switches": power_from_switches(
             hass, switch_id, settings.get(PLUGS, []), settings.get(VIRTUAL_SWITCHES, [])
         ),
+        "power_added_up_twice": chosen_sensors_added_up_twice(hass, settings.get(POWER_SENSORS) or []),
         "groups_above": describe_chains_above(hass, switch_id),
         "used_by": automations_and_scripts_using(hass, described["entity_id"]) if described["entity_id"] else [],
         "schedule_used_by": automations_and_scripts_using(hass, schedule) if schedule else [],

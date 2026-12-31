@@ -331,6 +331,26 @@ test("changing the dates says what happens to energy this season, before saving"
   await expect(page.getByRole("status")).toHaveText("This also removes Energy this season, now at 0.0 kWh. The energy total stays.");
 });
 
+test("power sensors that count the same power are named, and can be reviewed", async ({ page }) => {
+  const pump = REPLIES["Pump's page"];
+  const chosen = ["sensor.plug_a_power", "sensor.plug_b_power"];
+  const twice = { ...pump, power_added_up_twice: chosen, settings: { ...pump.settings, power_sensors: chosen } };
+  await openPage(page, PUMP_PAGE);
+  await expect(page.getByRole("button", { name: "Review power sensors" })).toHaveCount(0);
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": twice } });
+  await expect(page.getByText(/^.+ and .+ have some of the same power in them, so Pump shows too much\./)).toBeVisible();
+  await press(page, "Review power sensors");
+  await expect(question(page)).toHaveText("Which sensors measure the power for Pump?");
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(chosen.length);
+});
+
+test("a switch's page still opens if RolePlug was updated and Home Assistant hasn't restarted", async ({ page }) => {
+  const before = { ...REPLIES["Pump's page"] };
+  delete before.power_added_up_twice;
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": before } });
+  await expect(page.getByRole("heading", { name: "Power", exact: true })).toBeVisible();
+});
+
 const COUNTED_TWICE = { "roleplug/energy_counted_twice": { counted_twice: [
   { way_out: "set_upstream", first: "Pump", second: "Garden", switch_ids: ["id_of_Pump", "id_of_Garden"] },
   { way_out: "plugs_own", first: "Pump", second: "Plug A energy", switch_ids: ["id_of_Pump"] },
