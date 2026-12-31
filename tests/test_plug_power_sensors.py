@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 
 from custom_components.roleplug.plug_power_sensors import (
+    chosen_sensors_added_up_twice,
     device_measures_power,
     power_sensors_beside_energy_sensor,
     power_sensors_of_plugs,
@@ -186,3 +187,12 @@ async def test_what_each_energy_sensor_beside_powercalc_counts(hass: HomeAssista
     assert set(power_sensors_beside_energy_sensor(hass, own_energy)) == {own, total}
     assert set(power_sensors_beside_energy_sensor(hass, device_energy)) == {device, total}
     assert set(power_sensors_beside_energy_sensor(hass, total_energy)) == {own, device, total}
+
+
+async def test_the_plugs_own_sensor_and_an_estimate_for_it_are_the_same_power(hass: HomeAssistant):
+    plug, own, _energy = register_plug_with_sensors(hass, "plug_d")
+    _other_plug, other, _energy = register_plug_with_sensors(hass, "plug_e")
+    estimate, _energy = PowercalcOn(hass, plug, fixed=FIFTY_WATTS).add_estimate("heater_power")
+    device_power, _energy = PowercalcOn(hass, _other_plug).add_estimate("device_power")
+    assert chosen_sensors_added_up_twice(hass, [own, other, device_power, estimate, "sensor.gone"]) == [own, estimate]
+    assert chosen_sensors_added_up_twice(hass, [own, other, device_power]) == []

@@ -4,6 +4,7 @@ import pytest
 
 from custom_components.roleplug.powercalc_sensors import (
     PowercalcSensor,
+    added_up_twice,
     counted_by_energy_sensor,
     estimate_for_plug,
     totals_including,
@@ -68,3 +69,31 @@ def test_what_an_energy_sensor_counts(energy, expected):
 def test_sensors_set_up_in_yaml_belong_together_by_their_ids():
     first, second = PowercalcSensor("sensor.first", "lamp"), PowercalcSensor("sensor.second", "fan")
     assert counted_by_energy_sensor(PowercalcSensor("sensor.energy", "lamp_energy"), [first, second]) == ["sensor.first"]
+
+
+ESTIMATE = PowercalcSensor("sensor.estimate", "pc_3", "third_setup", FIFTY_WATTS)
+FOR_NO_ENTITY, ALSO_FOR_NO_ENTITY = [
+    PowercalcSensor(f"sensor.{each}", each, each, {"entity_id": "sensor.dummy", "fixed": {"power": 5}}) for each in ("router", "doorbell")
+]
+SECOND_ESTIMATE = PowercalcSensor("sensor.second_estimate", "pc_4", "fourth_setup", FIFTY_WATTS)
+
+
+@pytest.mark.parametrize(("chosen", "twice"), [
+    ([MEASURED], []),
+    ([MEASURED, DEVICE_POWER], []),  # the plug's own watt is really used too
+    ([MEASURED, TOTAL_POWER], [MEASURED, TOTAL_POWER]),
+    ([DEVICE_POWER, TOTAL_POWER], [DEVICE_POWER, TOTAL_POWER]),
+    ([MEASURED, DEVICE_POWER, TOTAL_POWER], [MEASURED, DEVICE_POWER, TOTAL_POWER]),
+    ([MEASURED, ESTIMATE], [MEASURED, ESTIMATE]),
+    ([ESTIMATE, SECOND_ESTIMATE], [ESTIMATE, SECOND_ESTIMATE]),
+    ([MEASURED, OF_ANOTHER_PLUG], []),
+    ([ESTIMATE, OF_ANOTHER_PLUG], []),
+    ([FOR_NO_ENTITY, ALSO_FOR_NO_ENTITY], []),
+    ([OF_ANOTHER_PLUG, TOTAL_POWER, "sensor.fridge", MEASURED], [TOTAL_POWER, MEASURED]),
+])
+def test_which_chosen_sensors_have_the_same_power_in_them(chosen, twice):
+    def ids(sensors):
+        return [each if isinstance(each, str) else each.entity_id for each in sensors]
+
+    from_powercalc = [each for each in chosen if isinstance(each, PowercalcSensor)]
+    assert added_up_twice(ids(chosen), from_powercalc, {PLUG: [MEASURED]}) == ids(twice)

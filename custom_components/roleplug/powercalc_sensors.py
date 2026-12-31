@@ -25,6 +25,8 @@ POWERCALC = "powercalc"
 
 # What Powercalc calls things in its saved setup.
 ESTIMATED_PLUG = "entity_id"
+NO_ENTITY = "sensor.dummy"
+"""Saved instead of a plug when the estimate isn't for any entity."""
 MEASURED_BY = "appliance_power_sensor"
 """The plug's own power sensor, which Total power includes."""
 ENTERED_BY_SOMEONE = ("fixed", "linear", "playbook")
@@ -32,6 +34,8 @@ ENTERED_BY_SOMEONE = ("fixed", "linear", "playbook")
 TOTAL = "_total"
 """How the ids of Total power and Total energy go on, after the id of the saved setup."""
 ID_SEPARATOR = "_"
+APPLIANCE, PLUG_ITSELF = "appliance", "plug itself"
+"""Whose power is in a sensor."""
 ONE = 1
 
 
@@ -50,16 +54,20 @@ class PowercalcSensor:
         total = f"{self.setup_id}{TOTAL}"
         return self.setup_id is not None and (self.own_id == total or self.own_id.startswith(total + ID_SEPARATOR))
 
+    @property
+    def plug(self) -> str | None:
+        plug: str | None = self.setup.get(ESTIMATED_PLUG)
+        return None if plug == NO_ENTITY else plug
+
+    @property
+    def is_an_estimate(self) -> bool:
+        """Of what the appliance uses, entered by someone."""
+        return not self.is_a_total and any(self.setup.get(how) for how in ENTERED_BY_SOMEONE)
+
 
 def estimate_for_plug(plug: str, power_sensors: list[PowercalcSensor]) -> list[str]:
     """What the appliance on this plug uses. Empty if none says so, or several do."""
-    found = [
-        each.entity_id
-        for each in power_sensors
-        if not each.is_a_total
-        and each.setup.get(ESTIMATED_PLUG) == plug
-        and any(each.setup.get(how) for how in ENTERED_BY_SOMEONE)
-    ]
+    found = [each.entity_id for each in power_sensors if each.is_an_estimate and each.plug == plug]
     return found if len(found) == ONE else []
 
 
@@ -79,4 +87,24 @@ def counted_by_energy_sensor(energy: PowercalcSensor, power_sensors: list[Powerc
         each.entity_id
         for each in same_setup
         if each.is_a_total or energy.own_id.startswith(each.own_id + ID_SEPARATOR)
+    ]
+
+
+def added_up_twice(chosen: list[str], power_sensors: list[PowercalcSensor], measured_at: dict[str, list[str]]) -> list[str]:
+    """Which of the chosen sensors, added together, have the same power in them. In the order chosen.
+    Device power beside the plug's own measurement is fine: that's another watt or so, really used.
+    power_sensors: Powercalc's among the chosen. measured_at: {plug: its own power sensors}."""
+    in_it: dict[str, set[tuple[str, str | None]]] = {each: set() for each in chosen}
+    for each in power_sensors:
+        if each.is_an_estimate or each.is_a_total:
+            appliance = (APPLIANCE, each.plug or each.setup_id)
+            in_it[each.entity_id].add(appliance)
+            measured = [*measured_at.get(each.plug or "", []), each.setup.get(MEASURED_BY)]
+            for sensor in in_it.keys() & set(measured):
+                in_it[sensor].add(appliance)
+        if not each.is_an_estimate:
+            in_it[each.entity_id].add((PLUG_ITSELF, each.setup_id or each.own_id))
+    return [
+        each for each in in_it
+        if any(in_it[each] & power for other, power in in_it.items() if other != each)
     ]

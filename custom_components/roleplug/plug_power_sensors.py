@@ -10,6 +10,7 @@ WHAT THIS DOES
     The other way round too: the power sensors that count the same electricity as an energy sensor.
     Powercalc can add its estimates to a plug's device. They never go with the plug's own measurements,
     and stand in for them only if there are none (powercalc_sensors.py says which can).
+    And which of the sensors someone chose have the same power in them.
 READS
     The entity registry (which device each plug is on, and what else is on it), the device
     registry (which devices are parts of one strip), and what Powercalc saved for its sensors.
@@ -29,6 +30,7 @@ from .outlet_power import sensors_of_outlet_in_parts
 from .powercalc_sensors import (
     POWERCALC,
     PowercalcSensor,
+    added_up_twice,
     counted_by_energy_sensor,
     estimate_for_plug,
     totals_including,
@@ -72,6 +74,18 @@ def power_sensors_beside_energy_sensor(hass: HomeAssistant, energy_sensor: str) 
             found = power_sensors_of_plug(hass, outlet)
             return [*found, *totals_including(found, from_powercalc)]
     return []
+
+
+def chosen_sensors_added_up_twice(hass: HomeAssistant, chosen: list[str]) -> list[str]:
+    """Those with the same power in them. Only looks at Powercalc's, beside each other and the plugs' own."""
+    entities = entity_registry.async_get(hass)
+    registered = [each for sensor in chosen if (each := entities.async_get(sensor))]
+    from_powercalc = [as_powercalc_sensor(hass, each) for each in registered if each.platform == POWERCALC and not each.disabled_by]
+    measured_at = {
+        plug: sensors_of_plug(plug, entities_on_strip_of(hass, plug), is_power_sensor_in_use)
+        for plug in {each.plug for each in from_powercalc if each.plug}
+    }
+    return added_up_twice(chosen, from_powercalc, measured_at)
 
 
 def device_measures_power(hass: HomeAssistant, plug: str) -> bool:

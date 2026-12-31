@@ -757,7 +757,17 @@ export class SwitchPage {
       const [year, ...day] = countedFrom.split("-");
       tiles.push(tile("Energy this season", reading(season), `From ${showDay(day.join("-"))}, ${year}`));
     }
-    return this.section("Power", [make("div", { className: "tiles" }, tiles), this.countedTwiceNote()].filter(Boolean));
+    return this.section("Power", [make("div", { className: "tiles" }, tiles), this.addedUpTwiceNote(), this.countedTwiceNote()].filter(Boolean));
+  }
+
+  // Among the sensors chosen for this switch. Changing them is up to the user.
+  addedUpTwiceNote() {
+    const sensors = this.details.power_added_up_twice;
+    if (!sensors.length) return null;
+    return make("div", { className: "note counted-twice", attributes: { role: "status" } }, [
+      make("p", { text: `${listNames(sensors.map((sensor) => this.name(sensor)))} have some of the same power in them, so ${this.details.name} shows too much. If a plug has a power sensor of its own, keep only that one.` }),
+      make("button", { className: "plain", text: "Review power sensors", attributes: { type: "button" }, on: { click: () => this.edit("pickSensor") } }),
+    ]);
   }
 
   countedTwiceNote() {
