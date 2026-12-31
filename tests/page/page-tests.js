@@ -7,7 +7,7 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { answerNext, answerNextWith, changeAutomation, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage, REPLIES } from "./stand-in.js";
+import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage, REPLIES } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
 const DESKTOP = { width: 1440, height: 1000 };
@@ -17,6 +17,7 @@ const GARDEN_PAGE = "/switch/id_of_Garden";
 const LOOKUP = "roleplug/plug_power_sensors";
 const THEMES = ["light", "dark"];
 const READABLE = 4.5; // DESIGN.md
+const STANDS_OUT = 8; // of 255, between two shades of gray
 const EVERY_VIEW = {
   "the list": (page) => openPage(page, ""),
   "the Plugs tab": (page) => openPage(page, "/plugs"),
@@ -764,6 +765,20 @@ for (const [view, open] of Object.entries(EVERY_VIEW)) {
     const tooWide = await page.locator("html, main, .card").evaluateAll((boxes) =>
       boxes.filter((box) => box.scrollWidth > box.clientWidth).map((box) => `${box.localName}.${box.className}`));
     expect(tooWide).toEqual([]);
+  });
+}
+
+for (const theme of THEMES) {
+  test(`Off can still be seen and read with the mouse on its row: ${theme}`, async ({ page }) => {
+    await openPage(page, "", { theme, changed: { "switch.pond": "off" } });
+    const row = page.getByRole("button", { name: /^Pond/ });
+    const label = row.getByText("Off", { exact: true });
+    const before = await backgroundOf(row);
+    await row.hover();
+    expect(await backgroundOf(row)).not.toEqual(before);
+    const [[around], [behind]] = [await backgroundOf(row), await backgroundOf(label)];
+    expect(Math.abs(around - behind)).toBeGreaterThanOrEqual(STANDS_OUT);
+    expect(await contrastOf(label)).toBeGreaterThanOrEqual(READABLE);
   });
 }
 

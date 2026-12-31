@@ -300,7 +300,7 @@ export const STYLE = `
   .row-item + .row-item { border-top: var(--roleplug-line); }
   button.row { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); text-align: left;
                background: transparent; color: inherit; border: 0; padding: var(--ha-space-2) var(--ha-space-4); min-height: var(--roleplug-row); }
-  button.row:hover { background: var(--secondary-background-color); }
+  button.row:hover, button.row:hover .chip.off { background: var(--roleplug-hover-plain); }
   button.row:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); }
   ha-icon { color: var(--state-icon-color); flex: 0 0 auto; }
   .name { flex: 1 1 260px; min-width: 0; }
@@ -341,7 +341,7 @@ export const STYLE = `
   .choice { display: flex; gap: var(--ha-space-3); align-items: center; text-align: left; width: 100%; min-height: var(--roleplug-row);
             padding: var(--ha-space-3) var(--ha-space-4); border-radius: var(--ha-border-radius-md); border: var(--roleplug-line);
             background: transparent; color: inherit; }
-  .choice:hover { background: var(--secondary-background-color); }
+  .choice:hover { background: var(--roleplug-hover-plain); }
   /* The thicker line is drawn inside, so choosing doesn't move anything. */
   .choice.chosen { border-color: var(--primary-color); box-shadow: inset 0 0 0 var(--ha-border-width-sm) var(--primary-color);
                    background: var(--roleplug-primary-tint); }

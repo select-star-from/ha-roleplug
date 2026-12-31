@@ -160,6 +160,18 @@ export const contrastOf = (locator) => locator.evaluate((element) => {
   return (lighter + 0.05) / (darker + 0.05);
 });
 
+/* The color an element really has, with what's see-through painted over what's around it: [red, green, blue]. */
+export const backgroundOf = (locator) => locator.evaluate((element) => {
+  const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const around = [];
+  for (let box = element; box; box = box.parentElement || box.getRootNode().host) around.unshift(getComputedStyle(box).backgroundColor);
+  for (const color of around) {
+    paint.fillStyle = color;
+    paint.fillRect(0, 0, 1, 1);
+  }
+  return [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3);
+});
+
 /* Someone edits an automation in Home Assistant while the page is open. path: "config/automation/config/<id>" */
 export const changeAutomation = (page, path, changes) =>
   page.evaluate(([changed, to]) => window.changeAutomation(changed, to), [path, changes]);
