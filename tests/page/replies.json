@@ -359,6 +359,7 @@
           "switches": [
             "Pump"
           ],
+          "schedules": [],
           "before": {
             "id": "night",
             "alias": "Pump off at night",
@@ -404,6 +405,101 @@
       "saved": true
     },
     "no undo for Pump off at night": {
+      "saved": true
+    },
+    "adding the check: Water the garden": {
+      "config": {
+        "id": "watering",
+        "alias": "Water the garden",
+        "triggers": [
+          {
+            "trigger": "event",
+            "event_type": "test_watering"
+          }
+        ],
+        "actions": [
+          {
+            "action": "switch.turn_on",
+            "target": {
+              "entity_id": "switch.pump"
+            }
+          }
+        ],
+        "conditions": [
+          {
+            "condition": "state",
+            "entity_id": "switch.pump_automatic_schedule",
+            "state": "on"
+          }
+        ]
+      },
+      "waits": "everything",
+      "why_not": null,
+      "also": []
+    },
+    "check added: Water the garden": {
+      "saved": true
+    },
+    "changed by RolePlug: Water the garden": {
+      "moved": [
+        {
+          "kind": "automation",
+          "config_id": "watering",
+          "name": "Water the garden",
+          "switches": [],
+          "schedules": [
+            "Pump"
+          ],
+          "before": {
+            "id": "watering",
+            "alias": "Water the garden",
+            "triggers": [
+              {
+                "trigger": "event",
+                "event_type": "test_watering"
+              }
+            ],
+            "actions": [
+              {
+                "action": "switch.turn_on",
+                "target": {
+                  "entity_id": "switch.pump"
+                }
+              }
+            ]
+          },
+          "after": {
+            "id": "watering",
+            "alias": "Water the garden",
+            "triggers": [
+              {
+                "trigger": "event",
+                "event_type": "test_watering"
+              }
+            ],
+            "actions": [
+              {
+                "action": "switch.turn_on",
+                "target": {
+                  "entity_id": "switch.pump"
+                }
+              }
+            ],
+            "conditions": [
+              {
+                "condition": "state",
+                "entity_id": "switch.pump_automatic_schedule",
+                "state": "on"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "check not added: Water the garden": {
+      "saved": true
+    },
+    "no undo for Water the garden": {
       "saved": true
     },
     "Pump's page": {

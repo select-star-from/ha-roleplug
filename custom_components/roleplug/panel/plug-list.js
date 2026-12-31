@@ -29,7 +29,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { iconOf } from "./setup-summary.js";
@@ -41,8 +41,6 @@ const SWITCH_PAGE = "/roleplug/switch/";
 const DEVICE_PAGE = "/config/devices/device/";
 const ONLINE = ["on", "off"];
 const ONE = 1;
-const LOOK_AGAIN_MS = 300;
-const LOOKS = 10; // Home Assistant reloads an automation just after saving it
 const AUTOMATION_ICON = "mdi:robot";
 const SCRIPT_ICON = "mdi:script-text";
 const SCRIPT = "script";
@@ -109,11 +107,10 @@ export class PlugList {
 
   // Load again until what was just saved shows, or for a few seconds at most.
   async loadUntil(shows) {
-    for (let look = 0; look < LOOKS; look += 1) {
+    await lookUntil(async () => {
       await this.load();
-      if (this.problem || shows()) return;
-      await new Promise((resolve) => { setTimeout(resolve, LOOK_AGAIN_MS); });
-    }
+      return this.problem || shows();
+    });
   }
 
   async wasMoved(plug, item) {

@@ -14,6 +14,7 @@ test("energy counted twice is said, and fixed in the Energy settings", async ({ 
   const tree = await addSwitch(home, { ...COUNTS, name: "Tree", plugs: ["switch.plug_1"], power_sensors: ["sensor.plug_1_power"] });
   await addSwitch(home, { ...COUNTS, name: "Christmas", virtual_switches: [tree] });
   await expect.poll(() => stateOnceThere(home, CHRISTMAS)).toBe("0.0");
+  // The old name for the electrical devices. Home Assistant 2027.1 calls them "devices", and takes this one until 2028.1.
   const inDashboard = (...devices) => home.send({ type: "energy/save_prefs", device_consumption: devices });
   const openTree = async () => {
     await page.goto(`${home.address}/roleplug/switch/${tree}`);
