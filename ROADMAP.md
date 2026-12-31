@@ -37,7 +37,7 @@ is promised.
   choosing plugs show which ones can. The two columns of a switch's page are closer in length, and long
   lists of plugs or virtual switches scroll inside their card.
 
-- **Not released yet:** on the Plugs tab, an automation or script that switches a plug directly can be
+- **0.7.0:** on the Plugs tab, an automation or script that switches a plug directly can be
   changed to use its virtual switch instead, with a preview first and Undo afterwards.
   A switch's page lists the automations that switch it without checking its Automatic schedule, and can
   add the check, with the same preview and Undo.
@@ -46,6 +46,8 @@ is promised.
   Plugs tab does. *Show entity IDs* shows the entity IDs in both.
   An outlet of a power strip that Home Assistant shows as a device of its own, inside the strip's, has its
   maker, protocol and power sensor again.
+  Powercalc's estimates no longer count as what a plug measures, and a switch's page says when its power
+  sensors count the same power twice. The warning about energy counted twice also works on Home Assistant 2027.1.
 
 ## Next
 
