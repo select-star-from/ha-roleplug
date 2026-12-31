@@ -8,10 +8,19 @@ two switches sharing a plug are never in service at the same time.
 from datetime import timedelta
 
 import pytest
+from homeassistant.auth.const import (
+    GROUP_ID_ADMIN,
+    GROUP_ID_READ_ONLY,
+    GROUP_ID_USER,
+)
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
-from homeassistant.core import HomeAssistant, State
+from homeassistant.core import Context, HomeAssistant, State
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import (
+    ServiceValidationError,
+    Unauthorized,
+    UnknownUser,
+)
 from homeassistant.helpers.event import async_track_state_change_event
 from pytest_homeassistant.common import (
     async_fire_time_changed,
@@ -65,8 +74,10 @@ async def press(hass: HomeAssistant, service: str, entity_id: str) -> None:
     await hass.async_block_till_done()
 
 
-async def put_in_service(hass: HomeAssistant, entity_id: str) -> None:
-    await hass.services.async_call(DOMAIN, "put_in_service", {"entity_id": entity_id}, blocking=True)
+async def put_in_service(hass: HomeAssistant, entity_id: str, user_id: str | None = None) -> None:
+    await hass.services.async_call(
+        DOMAIN, "put_in_service", {"entity_id": entity_id}, blocking=True, context=Context(user_id=user_id)
+    )
     await hass.async_block_till_done()
 
 
@@ -147,6 +158,32 @@ async def test_put_in_service_action_refuses_other_entities(hass: HomeAssistant)
     await christmas_and_valentines(hass)
     with pytest.raises(ServiceValidationError):
         await put_in_service(hass, LEDS)
+
+
+async def user_in(hass: HomeAssistant, group: str) -> str:
+    """The first user is the owner, who may do everything, so there's one before this one."""
+    await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
+    return (await hass.auth.async_create_user("Housemate", group_ids=[group])).id
+
+
+async def test_an_ordinary_user_may_use_the_put_in_service_action(hass: HomeAssistant):
+    await christmas_and_valentines(hass)
+    await put_in_service(hass, VALENTINES_SWITCH, await user_in(hass, GROUP_ID_USER))
+    assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_ON
+
+
+async def test_a_read_only_user_cannot_use_the_put_in_service_action(hass: HomeAssistant):
+    await christmas_and_valentines(hass)
+    with pytest.raises(Unauthorized):
+        await put_in_service(hass, VALENTINES_SWITCH, await user_in(hass, GROUP_ID_READ_ONLY))
+    assert state_of(hass, VALENTINES_IN_SERVICE) == STATE_OFF
+    assert state_of(hass, CHRISTMAS_IN_SERVICE) == STATE_ON
+
+
+async def test_a_user_who_is_gone_cannot_use_the_put_in_service_action(hass: HomeAssistant):
+    await christmas_and_valentines(hass)
+    with pytest.raises(UnknownUser):
+        await put_in_service(hass, VALENTINES_SWITCH, "deleted_user")
 
 
 async def test_shared_plugs_section_only_appears_when_plugs_are_shared(hass: HomeAssistant):

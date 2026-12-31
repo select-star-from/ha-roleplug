@@ -245,6 +245,15 @@ pip install -r requirements_test.txt
 pytest
 ```
 
+An error in Home Assistant's log, or a warning about RolePlug, fails the test it happens in. If the test
+causes it on purpose, put `@pytest.mark.expect_in_log("part of the message")` above it.
+
+### The next Home Assistant
+
+Every day, the workflow *Next Home Assistant* runs these tests and mypy on the newest Home Assistant, betas
+included. They come out about a week before a release. It holds nothing else up. If it fails, it opens an
+issue, and closes it once all is well again.
+
 ### The page's tests
 
 They open the page in a real browser and click through it, with a stand-in for Home Assistant:

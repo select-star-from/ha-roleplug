@@ -46,6 +46,14 @@ def test_steady_draw_above_threshold_counts_as_running_after_the_delay():
     assert rule.is_running(LONG_ENOUGH) is True
 
 
+def test_power_that_goes_up_and_down_above_the_threshold_does_not_start_the_delay_again():
+    """A pump or a computer never draws exactly the same."""
+    rule = make_rule()
+    rule.new_reading(RUNNING_WATTS, START)
+    rule.new_reading(RUNNING_WATTS + 1, JUST_TOO_SOON)
+    assert rule.is_running(LONG_ENOUGH) is True
+
+
 def test_rule_says_when_to_check_again():
     """The wiring uses this to re-check once the delay has passed, even if no new reading arrives."""
     rule = make_rule()
