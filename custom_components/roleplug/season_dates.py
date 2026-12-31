@@ -11,6 +11,7 @@ WHAT THIS DOES
     the range may run over New Year (December 1 to January 6).
     February 29: as a first day, it falls on March 1 in other years. As a last
     day, it's February 28 in other years, so the switch goes out on March 1 either way.
+    As both, the one day is March 1 in other years, so it goes out on March 2.
 READS
     The dates and today's date.
 WRITES
@@ -31,7 +32,7 @@ MARCH_FIRST = (3, 1)
 FEBRUARY_28TH = (FEBRUARY, 28)
 ONE_DAY = timedelta(days=1)
 YEARS_TO_LOOK = 2
-"""Enough to find the changes before and after today, even for a range over New Year."""
+"""Enough to find the changes before and after today."""
 
 
 class Change(NamedTuple):
@@ -83,14 +84,15 @@ def last_day_in(year: int, month: int, day: int) -> date:
 
 
 def changes_in(year: int, starts: str | None, ends: str | None) -> list[Change]:
-    """The changes that belong to this year's turn: going in, going out, or both."""
+    """The changes this year's dates bring: going in, going out, or both.
+    For a range over New Year, going out ends the range that started the year before."""
     first, last = month_and_day(starts), month_and_day(ends)
     changes = []
     if first:
         changes.append(Change(first_day_in(year, *first), True))
     if last:
-        over_new_year = first is not None and last < first
-        changes.append(Change(last_day_in(year + 1 if over_new_year else year, *last) + ONE_DAY, False))
+        falls_on = first_day_in if last == first else last_day_in  # one day only: it ends the day it starts
+        changes.append(Change(falls_on(year, *last) + ONE_DAY, False))
     return changes
 
 
