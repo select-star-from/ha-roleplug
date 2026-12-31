@@ -121,8 +121,9 @@ export class PlugList {
   }
 
   // ── Drawing ────────────────────────────────────────────────────────────
-  draw() {
-    keepFocus(this.element, () => this.drawAll());
+  // focusOn: the control to go back to, when what it opened is closed.
+  draw(focusOn = null) {
+    keepFocus(this.element, () => this.drawAll(), { to: focusOn });
   }
 
   drawAll() {
@@ -186,7 +187,7 @@ export class PlugList {
       this.assignedTo(plug),
       !anyDirect ? null : make("span", { className: `c-direct ${expandable ? "" : "empty-cell"}` }, [expandable ? make("button", {
         className: flagged ? "warn-pill" : "warn-pill quiet",
-        attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": `${uses}. ${isOpen ? "Hide" : "Show"} them` },
+        attributes: { type: "button", "data-control": `uses of ${plug.entity_id}`, "aria-expanded": String(isOpen), "aria-label": `${uses}. ${isOpen ? "Hide" : "Show"} them` },
         on: { click: toggleOpen },
       }, [makeIcon(flagged ? WARNING_ICON : WATCHING_ICON), make("span", { text: flagged ? countOf(plug.used_by) : `${plug.watched_by.length} watching` }), makeIcon(isOpen ? OPEN_ICON : CLOSED_ICON)]) : null]),
       make("span", { className: "c-toggle" }, [this.assignableToggle(plug)]),
@@ -262,10 +263,11 @@ export class PlugList {
   moveButton(plug, item, owner) {
     const key = `${plug.entity_id} ${item.entity_id} ${owner.id}`;
     const isOpen = this.moving?.key === key;
-    const close = () => { this.moving = null; this.draw(); };
+    const label = `Use ${owner.name} instead of ${plug.name} in ${item.name}`;
+    const close = () => { this.moving = null; this.draw(label); };
     return make("button", {
       className: "plain", text: `Use ${owner.name} instead`,
-      attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": `Use ${owner.name} instead of ${plug.name} in ${item.name}` },
+      attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": label },
       on: { click: () => {
         if (isOpen) return close();
         this.moving = { key, preview: new MoveAutomation(this.hass, { item, plug, owner, onClose: close, onSaved: () => this.wasMoved(plug, item) }) };

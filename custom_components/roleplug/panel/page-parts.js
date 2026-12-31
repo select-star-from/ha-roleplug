@@ -5,7 +5,7 @@
  *     make(): builds one element. Text always goes in as text, never as HTML,
  *         so a switch called "<b>Pump</b>" shows exactly that.
  *     iconOnly(), iconLink(), infoButton(): the round icon buttons.
- *     keepFocus(): redraws without losing a keyboard user's place.
+ *     keepFocus(), focusHeading(): redraw without losing a keyboard user's place.
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
  *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
  *     listNames(): "Tree, Porch Lights and Garden".
@@ -145,21 +145,45 @@ export function infoButton(label, open, toggle) {
 }
 
 // Redrawing replaces every element, which would drop a keyboard user's focus back to the top of the
-// page. This puts it back on the same control: the one with the same name, or else in the same place.
+// page. This puts it back on the same control. If that's gone, it goes to the heading above it, where
+// pressing Enter again does nothing: never to another control, which could switch or delete something.
+// to: the name of the control to go to instead, such as the one that opened what's now closed.
 const CONTROLS = "button, a[href], input, select, .scroll-list";
-const nameOfControl = (control) => control.getAttribute("aria-label") || control.id || control.textContent;
+const HEADINGS = "h2, h3";
 
-export function keepFocus(area, redraw) {
-  const focused = area.getRootNode().activeElement;
-  const before = [...area.querySelectorAll(CONTROLS)];
-  const place = before.indexOf(focused);
-  if (place === -1) return redraw();
-  const name = nameOfControl(focused);
-  const sameNameBefore = before.slice(0, place).filter((control) => nameOfControl(control) === name).length;
+// data-control: for a control whose words change, or that shares them with another.
+export const nameOfControl = (control) => control.dataset.control || control.getAttribute("aria-label") || control.id || control.textContent;
+
+export function keepFocus(area, redraw, { to = null } = {}) {
+  const root = area.getRootNode();
+  const focused = root.activeElement;
+  if (!area.contains(focused)) return redraw();
+  const name = to ?? nameOfControl(focused);
+  const allNamed = () => [...area.querySelectorAll(CONTROLS)].filter((control) => nameOfControl(control) === name);
+  const which = Math.max(0, allNamed().indexOf(focused));
+  const heading = headingAbove(focused)?.textContent;
   redraw();
-  const after = [...area.querySelectorAll(CONTROLS)];
-  const again = after.filter((control) => nameOfControl(control) === name)[sameNameBefore] || after[place];
+  if (root.activeElement === focused && to === null) return;
+  const again = to === null && focused.isConnected ? focused : allNamed()[which];
   if (again) again.focus({ preventScroll: true });
+  else focusHeading(area, heading);
+}
+
+function headingAbove(element) {
+  for (let box = element; box; box = box.parentElement) {
+    const heading = box.matches(HEADINGS) ? box : box.querySelector(HEADINGS);
+    if (heading) return heading;
+  }
+  return null;
+}
+
+// text: which heading, if it's still there. Otherwise the first in the area or around it, or the page if it has none.
+export function focusHeading(area, text = null) {
+  const heading = [...area.querySelectorAll(HEADINGS)].find((each) => each.textContent === text)
+    || headingAbove(area) || area.closest("main");
+  if (!heading) return;
+  heading.tabIndex = -1; // it can get focus, but Tab skips it
+  heading.focus({ preventScroll: true });
 }
 
 // Look until it shows, or for a few seconds at most: Home Assistant reloads an automation just after saving it.
@@ -268,6 +292,7 @@ export const STYLE = `
   /* Narrow layouts go by the page's own width (@container), because Home Assistant's sidebar takes some of the window. */
   main { container-type: inline-size; max-width: var(--ha-content-width-wide); margin: 0 auto; padding: var(--ha-space-6) var(--ha-space-4); box-sizing: border-box; }
   :focus-visible { outline: var(--ha-border-width-md) solid var(--primary-color); outline-offset: var(--ha-border-width-md); }
+  main:focus-visible { outline: none; } /* only a place to carry on from (focusHeading) */
   button { font: inherit; cursor: pointer; }
   button.main, button.plain { border: 0; border-radius: var(--ha-border-radius-pill); min-height: var(--roleplug-target);
                               padding: var(--ha-space-2) var(--ha-space-4); font-weight: var(--ha-font-weight-medium); }

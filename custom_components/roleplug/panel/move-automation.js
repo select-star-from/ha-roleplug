@@ -18,7 +18,7 @@
  */
 
 import { ChangeAutomation, FORGET_MOVE, NOT_FOUND, button, same, settingsPath, why } from "./change-automation.js";
-import { inBold, listNames, make, problemBox, say, whatFailed } from "./page-parts.js";
+import { inBold, keepFocus, listNames, make, problemBox, say, whatFailed } from "./page-parts.js";
 
 const MOVE_AUTOMATION = "roleplug/move_automation";
 const MOVED_AUTOMATIONS = "roleplug/moved_automations";
@@ -113,7 +113,12 @@ export class MovedAutomations {
     this.draw();
   }
 
-  draw() {
+  // focusOn: the control to go back to, when what it opened is closed.
+  draw(focusOn = null) {
+    keepFocus(this.element, () => this.drawAll(), { to: focusOn });
+  }
+
+  drawAll() {
     this.element.replaceChildren();
     if (!this.moved.length && !this.problem) return;
     this.element.append(make("div", { className: this.className, attributes: { role: "region", "aria-label": "Changed by RolePlug" } }, [
@@ -128,7 +133,7 @@ export class MovedAutomations {
       return make("div", { className: "move-preview", attributes: { role: "alert" } }, [
         make("p", { text: say`${inBold(each.name)} was changed again after RolePlug changed it. Undo puts back the version from before RolePlug, so the later changes are lost.` }),
         make("div", { className: "buttons tight" }, [
-          button("Cancel", () => { this.asking = null; this.draw(); }),
+          button("Cancel", () => { this.asking = null; this.draw(`Undo ${each.name}`); }),
           button("Undo and lose later changes", () => this.undo(each, true), "plain danger"),
         ]),
       ]);

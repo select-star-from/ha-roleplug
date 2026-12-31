@@ -66,7 +66,9 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - A phone at 375px wide, with no sideways scrolling. Use `@container`, not `@media`: Home Assistant's sidebar takes some of the window
 - Light and dark themes
 - Long names and ten or more plugs
-- Keyboard use, with visible focus and targets of at least 40px (see Targets), except links inside a sentence. Redraw through `keepFocus()`
+- Keyboard use, with visible focus and targets of at least 40px (see Targets), except links inside a sentence. Redraw through `keepFocus()`.
+  Focus goes back to the control that opened something once that closes. If the control is gone, it goes to the card's
+  heading, never to another control: pressing Enter twice must not switch or delete anything. Delete starts on Cancel
 - Reduced motion
 
 ## Before showing a design
