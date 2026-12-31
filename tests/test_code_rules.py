@@ -14,7 +14,7 @@ RULES = PROJECT / "CONTRIBUTING.md"
 PURE_MARK = "(pure: no Home Assistant imports)"
 """At the end of a logic file's first line."""
 HOME_ASSISTANT = "homeassistant"
-CODE_FILES = ("custom_components/roleplug/**/*.py", "custom_components/roleplug/**/*.js", "scripts/*.py", "tests/*.py", "tests/page/*.js", "tests/real/*.js")
+CODE_FILES = ("custom_components/roleplug/**/*.py", "custom_components/roleplug/**/*.js", "scripts/*.py", "tests/*.py", "tests/powercalc/*.py", "tests/page/*.js", "tests/real/*.js")
 FILE_NAME = re.compile(r"\b\w[\w-]*\.(?:py|js)\b")
 
 

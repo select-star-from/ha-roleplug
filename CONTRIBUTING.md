@@ -214,6 +214,8 @@ tests/
     pretend-home.js            gives each test its own Home Assistant, and checks its log for errors
     home-assistant.js          starts and stops that Home Assistant, and signs in
     home/                      its pretend home: three plugs, one that dims, and a few automations
+  powercalc/                 beside the real Powercalc, once a week (workflow Powercalc)
+    test_with_powercalc.py     RolePlug tells apart the sensors that Powercalc's own forms set up
   test_diagnostics.py        the diagnostics file to attach to a bug report
   test_plugs_offline_log.py  what the log says when every plug is offline, and when one is back
   test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
@@ -256,6 +258,20 @@ causes it on purpose, put `@pytest.mark.expect_in_log("part of the message")` ab
 Every day, the workflow *Next Home Assistant* runs these tests and mypy on the newest Home Assistant, betas
 included. They come out about a week before a release. It holds nothing else up. If it fails, it opens an
 issue, and closes it once all is well again.
+
+### The newest Powercalc
+
+Every Tuesday, the workflow *Powercalc* runs `tests/powercalc/` with Powercalc's latest release and its
+development version. They set up sensors through Powercalc's own forms, so they notice when it saves
+something differently than `powercalc_sensors.py` expects. It holds nothing else up. If it fails, it opens an
+issue, and closes it once all is well again. `pytest` leaves these tests out, unless `POWERCALC` says where
+Powercalc is:
+
+```
+git clone --depth 1 https://github.com/bramstroker/homeassistant-powercalc ../powercalc
+pip install -r tests/powercalc/requirements.txt
+POWERCALC=../powercalc pytest tests/powercalc
+```
 
 ### The page's tests
 
