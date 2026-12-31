@@ -7,10 +7,11 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState, contrastOf, failNext, listen, MESSAGES, messagesSent, openPage, REPLIES, saidSince } from "./stand-in.js";
+import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState, contrastOf, failNext, listen, MESSAGES, messagesSent, openPage, pressableHeight, REPLIES, saidSince } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
 const DESKTOP = { width: 1440, height: 1000 };
+const TARGET = 40; // DESIGN.md
 const LOPSIDED = 1.6; // times as long as the other column
 const PUMP_PAGE = "/switch/id_of_Pump";
 const GARDEN_PAGE = "/switch/id_of_Garden";
@@ -886,6 +887,22 @@ for (const theme of THEMES) {
     const [[around], [behind]] = [await backgroundOf(row), await backgroundOf(label)];
     expect(Math.abs(around - behind)).toBeGreaterThanOrEqual(STANDS_OUT);
     expect(await contrastOf(label)).toBeGreaterThanOrEqual(READABLE);
+  });
+}
+
+for (const [size, window] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
+  test(`the Plugs tab's filters and the checkboxes for dates are easy to press: ${size}`, async ({ page }) => {
+    await page.setViewportSize(window);
+    await openPage(page, "/plugs");
+    const filters = await page.locator("button.filter").all();
+    expect(filters.length).toBeGreaterThan(1);
+    for (const filter of filters) expect.soft(await pressableHeight(filter), await filter.textContent()).toBeGreaterThanOrEqual(TARGET);
+    await openPage(page, PUMP_PAGE);
+    await press(page, "Change In service dates");
+    await page.getByRole("radio", { name: /^Yes/ }).click();
+    for (const label of ["First day: goes in service", "Last day: out of service the day after"]) {
+      expect.soft(await pressableHeight(page.locator("label", { hasText: label })), label).toBeGreaterThanOrEqual(TARGET);
+    }
   });
 }
 

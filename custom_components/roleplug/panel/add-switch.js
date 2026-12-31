@@ -706,7 +706,7 @@ export class GuidedAdd {
         make("label", { className: "field" }, [
           make("input", { attributes: { type: "checkbox", id: `${id}-uses`, checked: a[uses] },
             on: { change: (event) => { a[uses] = event.target.checked; this.problem = ""; this.draw(); } } }),
-          document.createTextNode(` ${label}`),
+          make("span", { text: label }),
         ]),
         make("select", { attributes: { id: `${id}-month`, "aria-label": `${label}: month`, disabled: off },
           on: { change: (event) => { keep(Number(event.target.value), now()[1]); this.draw(); } } }, // the month decides the days offered

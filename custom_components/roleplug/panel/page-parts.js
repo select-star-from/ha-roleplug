@@ -393,7 +393,8 @@ export const STYLE = `
   .day-fields { display: flex; gap: 0 var(--ha-space-6); flex-wrap: wrap; }
   .value.with-icon { display: flex; align-items: center; gap: var(--ha-space-2); }
   .value.with-icon ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
-  label.field input[type="checkbox"] { margin: 0 var(--ha-space-1) 0 0; }
+  .day-field label.field { display: flex; align-items: center; gap: var(--ha-space-2); min-height: var(--roleplug-target); margin: var(--ha-space-2) 0 0; }
+  .day-field input[type="checkbox"] { flex: 0 0 auto; margin: 0; }
   .day-field select { width: auto; margin-right: var(--ha-space-2); }
   input.text, input.number, select { width: 100%; box-sizing: border-box; min-height: var(--ha-space-11); padding: var(--ha-space-2) var(--ha-space-3);
                        font: inherit; color: var(--primary-text-color); background: var(--card-background-color);
@@ -467,6 +468,8 @@ export const STYLE = `
                                     border-radius: var(--ha-border-radius-pill); color: var(--primary-text-color); }
   button.filter::after, button.warn-pill::after { content: ""; position: absolute; inset: var(--roleplug-pill-reach) 0; }
   button.filter { border: var(--ha-border-width-sm) solid var(--outline-color); background: transparent; }
+  /* The reach is measured from inside the border. */
+  button.filter::after { inset: calc(var(--roleplug-pill-reach) - var(--ha-border-width-sm)) calc(-1 * var(--ha-border-width-sm)); }
   button.filter.chosen { background: var(--roleplug-primary-tint); border-color: transparent; }
   .plug-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(180px, 2fr) 220px 110px;
               gap: var(--ha-space-4); align-items: center; padding: var(--ha-space-2) var(--ha-space-4); min-height: var(--roleplug-row);
