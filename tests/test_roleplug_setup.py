@@ -7,6 +7,7 @@ own device, and takes its device and entities with it when it is deleted.
 
 from types import MappingProxyType
 
+import pytest
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant
@@ -180,12 +181,12 @@ async def test_a_switch_saved_with_one_power_sensor_keeps_it(hass: HomeAssistant
 ONE_ENTRY_PER_SWITCH = 1
 
 
-async def test_an_entry_from_the_first_test_version_says_what_to_do(hass: HomeAssistant, caplog):
+@pytest.mark.expect_in_log("Delete it, add RolePlug again", "Error migrating entry")
+async def test_an_entry_from_the_first_test_version_says_what_to_do(hass: HomeAssistant):
     entry = MockConfigEntry(domain=DOMAIN, title=PORCH, version=ONE_ENTRY_PER_SWITCH, data={})
     entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is config_entries.ConfigEntryState.MIGRATION_ERROR
-    assert "Delete it, add RolePlug again" in caplog.text
 
 
 async def test_an_area_or_a_switch_that_is_gone_moves_nothing(hass: HomeAssistant):

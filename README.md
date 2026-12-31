@@ -408,7 +408,8 @@ Powercalc is a separate project, and RolePlug works the same without it.
 
 `roleplug.put_in_service` puts a virtual switch in service from an automation or script. Any other virtual
 switch sharing one of its plugs is taken out of service first, in the same step. Turning on the *In service*
-switch instead is refused while another switch has the plug in service.
+switch instead is refused while another switch has the plug in service. Someone with a read-only account can't
+use the action.
 
 | Field | Required | What it is |
 |---|---|---|

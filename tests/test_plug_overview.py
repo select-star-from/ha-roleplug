@@ -6,6 +6,7 @@ it's then left out when choosing plugs for a virtual switch, except by a switch 
 already has it. New plugs are assignable.
 """
 
+import pytest
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
@@ -197,6 +198,7 @@ async def test_reconfigure_hides_unassignable_plugs_but_not_the_switches_own(has
     assert PLUG_A not in hidden
 
 
+@pytest.mark.expect_in_log("Unauthorized")
 async def test_only_admins_can_change_assignable(hass: HomeAssistant, hass_ws_client, hass_read_only_access_token):
     await start_web_server(hass)
     await add_fake_plugs(hass, PLUG_A)
