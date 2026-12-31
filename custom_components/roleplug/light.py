@@ -9,11 +9,10 @@ WHAT THIS DOES
 from typing import Any
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_TRANSITION,
     ColorMode,
     LightEntity,
     LightEntityFeature,
+    LightServiceArgument,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -80,7 +79,7 @@ class TheVirtualLight(TheSwitchItself, LightEntity):
         return {"plugs": self.virtual_switch.plug_states}
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.virtual_switch.turn_on(kwargs.get(ATTR_BRIGHTNESS), kwargs.get(ATTR_TRANSITION))
+        await self.virtual_switch.turn_on(kwargs.get(LightServiceArgument.BRIGHTNESS), kwargs.get(LightServiceArgument.TRANSITION))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.virtual_switch.turn_off(kwargs.get(ATTR_TRANSITION))
+        await self.virtual_switch.turn_off(kwargs.get(LightServiceArgument.TRANSITION))
