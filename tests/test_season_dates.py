@@ -17,7 +17,7 @@ SUMMER_ENDS = "08-31"
 YEAR = 2026
 NEXT_YEAR = YEAR + 1
 JANUARY, FEBRUARY, MARCH, JUNE, SEPTEMBER, OCTOBER, NOVEMBER, DECEMBER = 1, 2, 3, 6, 9, 10, 11, 12
-FIRST, SIXTH, SEVENTH, FOURTEENTH, TWENTIETH, TWENTY_NINTH, LAST_OF_OCTOBER = 1, 6, 7, 14, 20, 29, 31
+FIRST, SECOND, SIXTH, SEVENTH, FOURTEENTH, TWENTIETH, TWENTY_NINTH, LAST_OF_OCTOBER = 1, 2, 6, 7, 14, 20, 29, 31
 LEAP_DAY = "02-29"
 LEAP_YEAR = 2028
 ONE_DAY_ONLY = "10-31"
@@ -103,6 +103,13 @@ def test_a_first_day_of_29_february_falls_on_1_march_in_other_years():
 def test_a_last_day_of_29_february_goes_out_on_1_march_every_year():
     assert latest_change(date(YEAR, MARCH, FIRST), None, LEAP_DAY) == Change(date(YEAR, MARCH, FIRST), False)
     assert latest_change(date(LEAP_YEAR, MARCH, FIRST), None, LEAP_DAY) == Change(date(LEAP_YEAR, MARCH, FIRST), False)
+
+
+def test_only_29_february_is_one_day_every_year():
+    assert latest_change(date(YEAR, MARCH, FIRST), LEAP_DAY, LEAP_DAY) == Change(date(YEAR, MARCH, FIRST), True)
+    assert latest_change(date(YEAR, MARCH, SECOND), LEAP_DAY, LEAP_DAY) == Change(date(YEAR, MARCH, SECOND), False)
+    assert latest_change(date(LEAP_YEAR, FEBRUARY, TWENTY_NINTH), LEAP_DAY, LEAP_DAY) == Change(date(LEAP_YEAR, FEBRUARY, TWENTY_NINTH), True)
+    assert latest_change(date(LEAP_YEAR, MARCH, FIRST), LEAP_DAY, LEAP_DAY) == Change(date(LEAP_YEAR, MARCH, FIRST), False)
 
 
 def test_one_date_alone_waits_for_its_day_when_first_set():

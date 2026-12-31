@@ -11,6 +11,7 @@ WHAT THIS DOES
     the range may run over New Year (December 1 to January 6).
     February 29: as a first day, it falls on March 1 in other years. As a last
     day, it's February 28 in other years, so the switch goes out on March 1 either way.
+    As both, the one day is March 1 in other years, so it goes out on March 2.
 READS
     The dates and today's date.
 WRITES
@@ -90,7 +91,8 @@ def changes_in(year: int, starts: str | None, ends: str | None) -> list[Change]:
     if first:
         changes.append(Change(first_day_in(year, *first), True))
     if last:
-        changes.append(Change(last_day_in(year, *last) + ONE_DAY, False))
+        falls_on = first_day_in if last == first else last_day_in  # one day only: it ends the day it starts
+        changes.append(Change(falls_on(year, *last) + ONE_DAY, False))
     return changes
 
 
