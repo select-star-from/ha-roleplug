@@ -248,6 +248,11 @@ pytest
 An error in Home Assistant's log, or a warning about RolePlug, fails the test it happens in. If the test
 causes it on purpose, put `@pytest.mark.expect_in_log("part of the message")` above it.
 
+### The oldest Home Assistant
+
+On every push, *Tests on the oldest Home Assistant* runs these tests on the version in `hacs.json`, the oldest
+RolePlug says it works with. So code for a newer Home Assistant has to keep working there too.
+
 ### The next Home Assistant
 
 Every day, the workflow *Next Home Assistant* runs these tests and mypy on the newest Home Assistant, betas

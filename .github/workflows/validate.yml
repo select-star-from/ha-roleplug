@@ -64,6 +64,19 @@ jobs:
       - run: pip install -r requirements_test.txt
       - run: pytest
 
+  oldest-tests:
+    name: Tests on the oldest Home Assistant
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      # The oldest one RolePlug says it works with. The other tests use a newer one.
+      # habluetooth 10.0 removed recover_adapter, which the test harness of 2026.12 patches.
+      - run: pip install "pytest-homeassistant==$(jq -er .homeassistant hacs.json)" hypothesis "habluetooth<10"
+      - run: pytest
+
   page-tests:
     name: Page tests
     runs-on: ubuntu-latest
