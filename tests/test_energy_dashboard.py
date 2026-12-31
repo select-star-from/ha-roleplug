@@ -2,7 +2,7 @@
 In the end-to-end tests Christmas holds Tree and Porch, each on a plug of its own."""
 
 import pytest
-from homeassistant.components.energy.data import async_get_manager
+from homeassistant.components.energy.data import EnergyManager, async_get_manager
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import mock_component
 
@@ -82,7 +82,10 @@ async def put_in_dashboard(hass: HomeAssistant, *devices: dict) -> None:
     if "energy" not in hass.config.components:
         mock_component(hass, "energy")
     manager = await async_get_manager(hass)
-    await manager.async_update({"device_consumption": list(devices)})
+    if "devices" in EnergyManager.default_preferences():  # Home Assistant 2027.1 and newer
+        await manager.async_update({"devices": [{"resource": "electricity", **each} for each in devices]})
+    else:
+        await manager.async_update({"device_consumption": list(devices)})
 
 
 async def counted_twice(hass: HomeAssistant, hass_ws_client) -> list[tuple]:
@@ -99,6 +102,28 @@ async def test_a_switch_and_the_one_it_is_in(hass: HomeAssistant, hass_ws_client
         hass, {"stat_consumption": CHRISTMAS_ENERGY}, {"stat_consumption": TREE_ENERGY, "included_in_stat": CHRISTMAS_ENERGY}
     )
     assert await counted_twice(hass, hass_ws_client) == []
+
+
+@pytest.mark.parametrize("saved", [
+    pytest.param({
+        "device_consumption": [{"stat_consumption": CHRISTMAS_ENERGY}, {"stat_consumption": TREE_ENERGY}],
+        "device_consumption_gas": [{"stat_consumption": TREE_PLUG_ENERGY}],
+    }, id="up to 2026.12"),
+    pytest.param({
+        "devices": [
+            {"resource": "electricity", "stat_consumption": CHRISTMAS_ENERGY},
+            {"resource": "gas", "stat_consumption": TREE_PLUG_ENERGY},
+            {"resource": "electricity", "stat_consumption": TREE_ENERGY},
+        ],
+    }, id="from 2027.1"),
+])
+async def test_only_electricity_counts_however_home_assistant_saves_it(hass: HomeAssistant, hass_ws_client, saved):
+    """Both ways of saving it, whichever Home Assistant runs this. Tree's plug would be a second pair if gas counted."""
+    await start_web_server(hass)
+    house = await christmas_house(hass, tree={TRACK_ENERGY: True})
+    mock_component(hass, "energy")
+    (await async_get_manager(hass)).data = saved
+    assert await counted_twice(hass, hass_ws_client) == [(SET_UPSTREAM, TREE, CHRISTMAS, [house.tree, house.christmas])]
 
 
 async def test_a_plugs_own_sensor_goes_by_the_name_it_has_in_the_dashboard(hass: HomeAssistant, hass_ws_client):
