@@ -10,6 +10,8 @@ WHAT THIS DOES
     a smart bulb's, is saved the same way as Device power, so it's never taken for the appliance's.
     Nor is a sensor set up in YAML, as nothing is saved for it.
     Each energy sensor adds up one of those power sensors, and its id starts with that one's.
+    Powercalc can change what it saves at any time. Anything unexpected counts as not saved: then a sensor
+    isn't suggested, or power counted twice isn't noticed, but everything else keeps working.
 READS
     Powercalc's sensors on a plug's device: their ids, and what Powercalc saved for each.
 WRITES
@@ -56,13 +58,21 @@ class PowercalcSensor:
 
     @property
     def plug(self) -> str | None:
-        plug: str | None = self.setup.get(ESTIMATED_PLUG)
+        plug = self.saved_text(ESTIMATED_PLUG)
         return None if plug == NO_ENTITY else plug
+
+    @property
+    def measured_by(self) -> str | None:
+        return self.saved_text(MEASURED_BY)
 
     @property
     def is_an_estimate(self) -> bool:
         """Of what the appliance uses, entered by someone."""
         return not self.is_a_total and any(self.setup.get(how) for how in ENTERED_BY_SOMEONE)
+
+    def saved_text(self, name: str) -> str | None:
+        saved = self.setup.get(name)
+        return saved if isinstance(saved, str) and saved else None
 
 
 def estimate_for_plug(plug: str, power_sensors: list[PowercalcSensor]) -> list[str]:
@@ -73,15 +83,14 @@ def estimate_for_plug(plug: str, power_sensors: list[PowercalcSensor]) -> list[s
 
 def totals_including(measured: list[str], power_sensors: list[PowercalcSensor]) -> list[str]:
     """Those that have one of these measurements in them."""
-    return [each.entity_id for each in power_sensors if each.is_a_total and each.setup.get(MEASURED_BY) in measured]
+    return [each.entity_id for each in power_sensors if each.is_a_total and each.measured_by in measured]
 
 
 def counted_by_energy_sensor(energy: PowercalcSensor, power_sensors: list[PowercalcSensor]) -> list[str]:
     """The power sensors with the same electricity in them. Empty if nothing says which those are."""
     same_setup = [each for each in power_sensors if each.setup_id == energy.setup_id]
     if energy.is_a_total:
-        measured = energy.setup.get(MEASURED_BY)
-        return [*(each.entity_id for each in same_setup), *([measured] if measured else [])]
+        return [*(each.entity_id for each in same_setup), *([energy.measured_by] if energy.measured_by else [])]
     # Total power has Device power in it, so Device energy is in there too.
     return [
         each.entity_id
@@ -99,7 +108,7 @@ def added_up_twice(chosen: list[str], power_sensors: list[PowercalcSensor], meas
         if each.is_an_estimate or each.is_a_total:
             appliance = (APPLIANCE, each.plug or each.setup_id)
             in_it[each.entity_id].add(appliance)
-            measured = [*measured_at.get(each.plug or "", []), each.setup.get(MEASURED_BY)]
+            measured = [*measured_at.get(each.plug or "", []), each.measured_by]
             for sensor in in_it.keys() & set(measured):
                 in_it[sensor].add(appliance)
         if not each.is_an_estimate:

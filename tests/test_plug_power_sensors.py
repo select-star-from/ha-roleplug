@@ -196,3 +196,28 @@ async def test_the_plugs_own_sensor_and_an_estimate_for_it_are_the_same_power(ha
     device_power, _energy = PowercalcOn(hass, _other_plug).add_estimate("device_power")
     assert chosen_sensors_added_up_twice(hass, [own, other, device_power, estimate, "sensor.gone"]) == [own, estimate]
     assert chosen_sensors_added_up_twice(hass, [own, other, device_power]) == []
+
+
+@pytest.mark.parametrize("odd", [["switch.plug_d"], {"id": "switch.plug_d"}, 5, True, None, ""], ids=str)
+@pytest.mark.parametrize("saved_as", ["entity_id", "appliance_power_sensor", "fixed"])
+async def test_something_unexpected_from_powercalc_never_gets_in_the_way_of_the_plugs_own(hass: HomeAssistant, saved_as, odd):
+    plug, own, own_energy = register_plug_with_sensors(hass, "plug_d")
+    powercalc = PowercalcOn(hass, plug, **{"fixed": FIFTY_WATTS, "appliance_power_sensor": own})
+    hass.config_entries.async_update_entry(powercalc.entry, data={**powercalc.entry.data, saved_as: odd})
+    estimate, estimated_energy = powercalc.add_estimate("heater_power")
+    total, total_energy = powercalc.add_totals("total_power")
+    assert power_sensors_of_plugs(hass, [plug]) == [own]
+    assert own in power_sensors_beside_energy_sensor(hass, own_energy)
+    # What these find doesn't matter here, only that they answer.
+    for energy in (estimated_energy, total_energy):
+        power_sensors_beside_energy_sensor(hass, energy)
+    chosen_sensors_added_up_twice(hass, [own, estimate, total])
+
+
+@pytest.mark.expect_in_log("has a non string unique_id")
+async def test_an_odd_id_from_powercalc_does_not_get_in_the_way_either(hass: HomeAssistant):
+    plug, own, own_energy = register_plug_with_sensors(hass, "plug_d")
+    odd = PowercalcOn(hass, plug, fixed=FIFTY_WATTS).add("heater_power", 12345)
+    assert power_sensors_of_plugs(hass, [plug]) == [own]
+    assert power_sensors_beside_energy_sensor(hass, own_energy) == [own]
+    assert chosen_sensors_added_up_twice(hass, [own, odd]) == [own, odd]

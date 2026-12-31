@@ -344,6 +344,13 @@ test("power sensors that count the same power are named, and can be reviewed", a
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(chosen.length);
 });
 
+test("a switch's page still opens if RolePlug was updated and Home Assistant hasn't restarted", async ({ page }) => {
+  const before = { ...REPLIES["Pump's page"] };
+  delete before.power_added_up_twice;
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": before } });
+  await expect(page.getByRole("heading", { name: "Power", exact: true })).toBeVisible();
+});
+
 const COUNTED_TWICE = { "roleplug/energy_counted_twice": { counted_twice: [
   { way_out: "set_upstream", first: "Pump", second: "Garden", switch_ids: ["id_of_Pump", "id_of_Garden"] },
   { way_out: "plugs_own", first: "Pump", second: "Plug A energy", switch_ids: ["id_of_Pump"] },

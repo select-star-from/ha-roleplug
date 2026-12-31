@@ -111,7 +111,8 @@ def as_powercalc_sensor(hass: HomeAssistant, registered: RegistryEntry) -> Power
     setup = hass.config_entries.async_get_entry(setup_id) if setup_id else None
     # Newer versions of Powercalc keep some of it in the options.
     saved = {**setup.data, **setup.options} if setup else {}
-    return PowercalcSensor(registered.entity_id, registered.unique_id, setup_id, saved)
+    # Home Assistant only warns about an id that isn't text.
+    return PowercalcSensor(registered.entity_id, str(registered.unique_id), setup_id, saved)
 
 
 def sensors_of_plug(plug: str, strip: StripEntities, is_wanted: Callable[[RegistryEntry], bool]) -> list[str]:

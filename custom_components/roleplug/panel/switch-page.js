@@ -763,7 +763,7 @@ export class SwitchPage {
   // Among the sensors chosen for this switch. Changing them is up to the user.
   addedUpTwiceNote() {
     const sensors = this.details.power_added_up_twice;
-    if (!sensors.length) return null;
+    if (!sensors?.length) return null; // not there yet if RolePlug was updated and Home Assistant hasn't restarted
     return make("div", { className: "note counted-twice", attributes: { role: "status" } }, [
       make("p", { text: `${listNames(sensors.map((sensor) => this.name(sensor)))} have some of the same power in them, so ${this.details.name} shows too much. If a plug has a power sensor of its own, keep only that one.` }),
       make("button", { className: "plain", text: "Review power sensors", attributes: { type: "button" }, on: { click: () => this.edit("pickSensor") } }),
