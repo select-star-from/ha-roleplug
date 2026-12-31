@@ -1,3 +1,2 @@
-pytest-homeassistant==2026.12.4  # brings the Home Assistant of the same version; no older than hacs.json asks for
+pytest-homeassistant==2027.1.0b0  # brings the Home Assistant of the same version; no older than hacs.json asks for
 hypothesis  # makes up the input for tests/test_fuzz_logic.py
-habluetooth<10  # 10.0 removed recover_adapter, which the test harness still patches; lift when it catches up
