@@ -24,7 +24,7 @@ from custom_components.roleplug.settings_keys import (
 
 from .fake_plugs import PLUG_A, PLUG_B, PLUG_C, add_fake_plugs
 from .fake_plugs import POWER_SENSOR as FAKE_POWER_SENSOR
-from .plug_devices import register_plug_with_sensors
+from .plug_devices import PowercalcOn, register_plug_with_sensors
 from .roleplug_setup import (
     answer,
     create_switch,
@@ -176,6 +176,20 @@ async def test_power_section_suggests_every_plugs_own_power_sensor(hass: HomeAss
     dehumidifier = await create_switch(hass, DEHUMIDIFIER, [first_plug, second_plug])
     result = await open_section(hass, dehumidifier, "power")
     assert suggested_value(result, POWER_SENSORS) == [first_sensor, second_sensor]
+
+
+async def test_sensors_chosen_before_stay_chosen_whatever_is_suggested_now(hass: HomeAssistant):
+    """Even Powercalc's beside the plug's own, which count some power twice: that's for people to change."""
+    plug, own, _energy = register_plug_with_sensors(hass, "plug_d")
+    device_power, _energy = PowercalcOn(hass, plug, appliance_power_sensor=own).add_estimate("device_power")
+    chosen = {TRACK_ENERGY: True, POWER_SENSORS: [own, device_power]}
+    dehumidifier = await create_switch(hass, DEHUMIDIFIER, [plug], **chosen)
+    result = await open_section(hass, dehumidifier, "plugs")
+    await answer(hass, result, {PLUGS: [plug], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ANY_PLUG_IS_ON})
+    await hass.async_block_till_done()
+    assert settings_of(hass, dehumidifier)[POWER_SENSORS] == [own, device_power]
+    result = await open_section(hass, dehumidifier, "power")
+    assert suggested_value(result, POWER_SENSORS) == [own, device_power]
 
 
 async def test_running_needs_a_power_sensor(hass: HomeAssistant):

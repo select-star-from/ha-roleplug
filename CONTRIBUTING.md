@@ -96,6 +96,7 @@ custom_components/roleplug/
   plug_protocol.py           Z-Wave, Zigbee, Wi-Fi...: worked out from its integration and IDs      (pure)
   plug_power_sensors.py      finds the power sensor on a plug's own device, or on the strip it's part of
   outlet_power.py            which power sensor belongs to which outlet of a power strip         (pure)
+  powercalc_sensors.py       which of Powercalc's sensors is the appliance's, and what each counts (pure)
   move_automations.py        points an automation at a virtual switch instead of its plugs       (pure)
   schedule_check.py          makes an automation check a virtual switch's Automatic schedule       (pure)
   moved_automations.py       remembers how an automation was before RolePlug changed it, for Undo
@@ -218,7 +219,8 @@ tests/
   test_plug_overview.py      the Plugs tab's list, and Assignable in every plug picker
   test_plug_details.py       a plug's maker, model, protocol and power monitoring
   test_plug_protocol.py                                      logic, no Home Assistant needed
-  test_plug_power_sensors.py finding a plug's own power sensor
+  test_plug_power_sensors.py finding a plug's own power sensor, also beside Powercalc's
+  test_powercalc_sensors.py                                  logic, no Home Assistant needed
   test_move_automations.py   pointing an automation at a virtual switch instead of its plug       (pure)
   test_schedule_check.py     making an automation check the Automatic schedule                     (pure)
   test_moved_automations.py  end to end, through Home Assistant's own editor: change it, undo it
@@ -226,7 +228,8 @@ tests/
   test_settings_upgrades.py  older saved settings brought up to date                     (pure)
   test_roleplug_setup.py     installing RolePlug; one device per switch; deleting a switch
   conftest.py                a stand-in for Home Assistant's web pages, which RolePlug needs
-  plug_devices.py            helpers: a plug's device with its own power sensors; a strip with child devices as outlets
+  plug_devices.py            helpers: a plug's device with its own power sensors; a strip with child devices as outlets;
+                             Powercalc's sensors on a plug's device
   roleplug_setup.py          helpers: install RolePlug, add, change and edit switches like the UI does
 ```
 
@@ -235,7 +238,7 @@ tests/
 Logic tests run on Windows too (after `pip install -r requirements_test.txt`), in a few seconds:
 
 ```
-pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_running_suggestion.py tests/test_offline_plugs.py tests/test_move_automations.py tests/test_schedule_check.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_dimming.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_code_rules.py tests/test_fuzz_logic.py
+pytest -p no:pytest_homeassistant tests/test_switch_state.py tests/test_power_monitoring.py tests/test_running_suggestion.py tests/test_offline_plugs.py tests/test_move_automations.py tests/test_schedule_check.py tests/test_setup_checks.py tests/test_plug_commands.py tests/test_device_contents.py tests/test_plug_sharing.py tests/test_dimming.py tests/test_look_inside.py tests/test_loop_guard.py tests/test_switch_tree.py tests/test_settings_upgrades.py tests/test_season_dates.py tests/test_plug_protocol.py tests/test_outlet_power.py tests/test_powercalc_sensors.py tests/test_code_rules.py tests/test_fuzz_logic.py
 ```
 
 All tests need Home Assistant's test harness, which only runs on Linux (on Windows: WSL):
