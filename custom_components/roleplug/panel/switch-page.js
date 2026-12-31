@@ -98,6 +98,7 @@ export class SwitchPage {
     this.details = null;
     this.texts = {};
     this.problem = "";
+    this.said = false; // whether the problem has been on screen
     this.asking = null; // { about: "in service" or "schedule", on }: the open question, when others go along
     this.confirmingDelete = false;
     this.helpOpen = null;
@@ -185,13 +186,14 @@ export class SwitchPage {
       this.heading(),
       this.note(),
       this.fightingNote(),
-      this.problem ? problemBox(this.problem) : null,
+      this.problem ? problemBox(this.problem, { said: this.said }) : null,
       make("div", { className: "page-columns" }, [
         make("div", { className: "column" }, [this.controls(), d.entities.power ? this.power() : null, this.usedBy()].filter(Boolean)),
         make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.virtual_switches.length ? this.everyPlug() : null, this.partOf()].filter(Boolean)),
       ]),
       this.setup(),
     ].filter(Boolean))));
+    this.said = true;
   }
 
   backLink() {
@@ -608,13 +610,19 @@ export class SwitchPage {
     await this.run(`Couldn't turn ${on ? "on" : "off"} ${name}`, () => this.hass.callService(domain, on ? "turn_on" : "turn_off", { entity_id: entityId }));
   }
 
+  // Shown at the next draw.
+  failed(problem) {
+    this.problem = problem;
+    this.said = false;
+  }
+
   // couldnt: what to say if it fails, before the reason.
   async run(couldnt, action) {
     this.problem = "";
     try {
       await action();
     } catch (error) {
-      this.problem = whatFailed(couldnt, error);
+      this.failed(whatFailed(couldnt, error));
     }
     this.draw();
   }
@@ -734,10 +742,10 @@ export class SwitchPage {
       if (reply.problems) {
         const [first] = Object.values(reply.problems);
         const names = listNames((reply.in_the_way || []).map((other) => other.name));
-        this.problem = `${couldnt}: ${problemInWords(this.texts, first, { ...reply.words, names })}`;
+        this.failed(`${couldnt}: ${problemInWords(this.texts, first, { ...reply.words, names })}`);
       }
     } catch (error) {
-      this.problem = whatFailed(couldnt, error);
+      this.failed(whatFailed(couldnt, error));
     }
     await this.load();
   }
@@ -840,7 +848,7 @@ export class SwitchPage {
     try {
       await this.hass.callWS({ type: DELETE_SWITCH, switch_id: this.switchId });
     } catch (error) {
-      this.problem = whatFailed(`Couldn't delete ${this.details.name}`, error);
+      this.failed(whatFailed(`Couldn't delete ${this.details.name}`, error));
       this.confirmingDelete = false;
       return this.draw();
     }
