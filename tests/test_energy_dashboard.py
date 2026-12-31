@@ -2,7 +2,7 @@
 In the end-to-end tests Christmas holds Tree and Porch, each on a plug of its own."""
 
 import pytest
-from homeassistant.components.energy.data import async_get_manager
+from homeassistant.components.energy.data import EnergyManager, async_get_manager
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import mock_component
 
@@ -20,6 +20,7 @@ from custom_components.roleplug.settings_keys import (
     VIRTUAL_SWITCHES,
 )
 
+from .plug_devices import PowercalcOn
 from .roleplug_setup import create_switch
 from .test_group_energy import CHRISTMAS, TREE, christmas_house
 from .test_panel import ask, start_web_server
@@ -82,7 +83,10 @@ async def put_in_dashboard(hass: HomeAssistant, *devices: dict) -> None:
     if "energy" not in hass.config.components:
         mock_component(hass, "energy")
     manager = await async_get_manager(hass)
-    await manager.async_update({"device_consumption": list(devices)})
+    if "devices" in EnergyManager.default_preferences():  # Home Assistant 2027.1 and newer
+        await manager.async_update({"devices": [{"resource": "electricity", **each} for each in devices]})
+    else:
+        await manager.async_update({"device_consumption": list(devices)})
 
 
 async def counted_twice(hass: HomeAssistant, hass_ws_client) -> list[tuple]:
@@ -101,6 +105,28 @@ async def test_a_switch_and_the_one_it_is_in(hass: HomeAssistant, hass_ws_client
     assert await counted_twice(hass, hass_ws_client) == []
 
 
+@pytest.mark.parametrize("saved", [
+    pytest.param({
+        "device_consumption": [{"stat_consumption": CHRISTMAS_ENERGY}, {"stat_consumption": TREE_ENERGY}],
+        "device_consumption_gas": [{"stat_consumption": TREE_PLUG_ENERGY}],
+    }, id="up to 2026.12"),
+    pytest.param({
+        "devices": [
+            {"resource": "electricity", "stat_consumption": CHRISTMAS_ENERGY},
+            {"resource": "gas", "stat_consumption": TREE_PLUG_ENERGY},
+            {"resource": "electricity", "stat_consumption": TREE_ENERGY},
+        ],
+    }, id="from 2027.1"),
+])
+async def test_only_electricity_counts_however_home_assistant_saves_it(hass: HomeAssistant, hass_ws_client, saved):
+    """Both ways of saving it, whichever Home Assistant runs this. Tree's plug would be a second pair if gas counted."""
+    await start_web_server(hass)
+    house = await christmas_house(hass, tree={TRACK_ENERGY: True})
+    mock_component(hass, "energy")
+    (await async_get_manager(hass)).data = saved
+    assert await counted_twice(hass, hass_ws_client) == [(SET_UPSTREAM, TREE, CHRISTMAS, [house.tree, house.christmas])]
+
+
 async def test_a_plugs_own_sensor_goes_by_the_name_it_has_in_the_dashboard(hass: HomeAssistant, hass_ws_client):
     await start_web_server(hass)
     house = await christmas_house(hass)
@@ -109,6 +135,40 @@ async def test_a_plugs_own_sensor_goes_by_the_name_it_has_in_the_dashboard(hass:
         {"stat_consumption": "sensor.fridge_energy"},
     )
     assert await counted_twice(hass, hass_ws_client) == [(PLUGS_OWN, CHRISTMAS, "Plug 4", [house.christmas])]
+
+
+async def test_powercalcs_energy_counts_twice_only_with_the_appliance_in_it(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    house = await christmas_house(hass, tree={TRACK_ENERGY: True})
+    powercalc = PowercalcOn(hass, house.tree_plug, appliance_power_sensor=house.tree_sensor)
+    _power, device_energy = powercalc.add_estimate("tree_device_power")
+    _power, total_energy = powercalc.add_totals("tree_total_power")
+    await put_in_dashboard(hass, {"stat_consumption": TREE_ENERGY}, {"stat_consumption": device_energy})
+    assert await counted_twice(hass, hass_ws_client) == []
+    await put_in_dashboard(hass, {"stat_consumption": TREE_ENERGY}, {"stat_consumption": total_energy})
+    assert await counted_twice(hass, hass_ws_client) == [(PLUGS_OWN, TREE, total_energy, [house.tree])]
+
+
+async def test_powercalcs_energy_and_a_switch_that_uses_its_estimate(hass: HomeAssistant, hass_ws_client):
+    await start_web_server(hass)
+    house = await christmas_house(hass)
+    heater, heater_energy = PowercalcOn(hass, house.tree_plug, fixed={"power": 50}).add_estimate("heater_power")
+    await create_switch(hass, "Heater", [house.tree_plug], **{TRACK_ENERGY: True, POWER_SENSORS: [heater]})
+    await put_in_dashboard(hass, {"stat_consumption": "sensor.heater_energy"}, {"stat_consumption": heater_energy})
+    ((way_out, first, second, _ids),) = await counted_twice(hass, hass_ws_client)
+    assert (way_out, first, second) == (PLUGS_OWN, "Heater", heater_energy)
+
+
+async def test_powercalcs_energy_for_a_virtual_switch_that_uses_its_estimate(hass: HomeAssistant, hass_ws_client):
+    """As the README says to set it up: Powercalc estimates for the virtual switch, not for its plug."""
+    await start_web_server(hass)
+    house = await christmas_house(hass)
+    await create_switch(hass, "Heater", [house.tree_plug])
+    estimate, energy = PowercalcOn(hass, "switch.heater", fixed={"power": 1500}).add_estimate("heater_estimate")
+    await create_switch(hass, "Heating", [house.own_plug], **{TRACK_ENERGY: True, POWER_SENSORS: [estimate]})
+    await put_in_dashboard(hass, {"stat_consumption": "sensor.heating_energy"}, {"stat_consumption": energy})
+    ((way_out, first, second, _ids),) = await counted_twice(hass, hass_ws_client)
+    assert (way_out, first, second) == (PLUGS_OWN, "Heating", energy)
 
 
 async def test_two_switches_that_share_a_plug_are_fine(hass: HomeAssistant, hass_ws_client):

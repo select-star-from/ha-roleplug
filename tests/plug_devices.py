@@ -78,3 +78,36 @@ class StripWithChildDevices:
             config_entry=self.entry,
             **fields,
         ).entity_id
+
+
+class PowercalcOn:
+    """Powercalc, set up for one plug. Its sensors go on the plug's own device, with the ids Powercalc gives them.
+    entered: what it saved about the appliance, such as fixed={"power": 50}. None of that: only the plug's own use."""
+
+    def __init__(self, hass: HomeAssistant, plug: str, **entered) -> None:
+        self.hass = hass
+        self.plug = plug
+        self.entry = MockConfigEntry(domain="powercalc", data={"sensor_type": "virtual_power", "entity_id": plug, **entered})
+        self.entry.add_to_hass(hass)
+
+    def add(self, name: str, own_id: str, measures: str = POWER, **fields) -> str:
+        """Returns the entity id: sensor.<name>."""
+        entities = entity_registry.async_get(self.hass)
+        return entities.async_get_or_create(
+            "sensor",
+            "powercalc",
+            own_id,
+            device_id=entities.async_get(self.plug).device_id,
+            suggested_object_id=name,
+            original_device_class=measures,
+            **{"config_entry": self.entry, **fields},
+        ).entity_id
+
+    def add_estimate(self, name: str) -> tuple[str, str]:
+        """(power, energy): Device power and Device energy, or the appliance's if that was entered."""
+        return self.add(name, f"pc_{self.plug}"), self.add(f"{name}_kwh", f"pc_{self.plug}_energy", ENERGY)
+
+    def add_totals(self, name: str) -> tuple[str, str]:
+        """(Total power, Total energy)"""
+        own_id = f"{self.entry.entry_id}_total"
+        return self.add(name, own_id), self.add(f"{name}_kwh", f"{own_id}_energy", ENERGY)

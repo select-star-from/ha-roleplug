@@ -9,11 +9,10 @@ system. Nothing leaves the test.
 from typing import Any
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_TRANSITION,
     ColorMode,
     LightEntity,
     LightEntityFeature,
+    LightServiceArgument,
 )
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import STATE_UNAVAILABLE
@@ -91,12 +90,12 @@ class FakeDimmer(FakeLightPlug):
         self.fades = []
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        self.fades.append(kwargs.get(ATTR_TRANSITION))
-        self._attr_brightness = kwargs.get(ATTR_BRIGHTNESS, self._attr_brightness)
+        self.fades.append(kwargs.get(LightServiceArgument.TRANSITION))
+        self._attr_brightness = kwargs.get(LightServiceArgument.BRIGHTNESS, self._attr_brightness)
         await super().async_turn_on(**kwargs)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        self.fades.append(kwargs.get(ATTR_TRANSITION))
+        self.fades.append(kwargs.get(LightServiceArgument.TRANSITION))
         await super().async_turn_off(**kwargs)
 
     async def dim_by_hand(self, brightness: int) -> None:

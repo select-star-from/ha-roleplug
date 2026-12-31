@@ -248,6 +248,7 @@ async def test_a_first_day_removed_and_put_back_carries_on(hass: HomeAssistant, 
     assert used(hass) == (1, "2026-12-20")
 
 
+@pytest.mark.expect_in_log("not a valid value at 'in_service_from'")
 async def test_the_page_can_ask_what_new_dates_would_do(hass: HomeAssistant, hass_ws_client):
     await start_web_server(hass)
     await add_fake_plugs(hass, PLUG_A)

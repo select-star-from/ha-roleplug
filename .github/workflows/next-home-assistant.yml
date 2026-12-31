@@ -1,0 +1,59 @@
+# RolePlug on the newest Home Assistant, betas included: a warning before people get it. Extra, and separate
+# from validate.yml, so it holds nothing else up. Betas are only out for about a week, so it runs every day.
+name: Next Home Assistant
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests and types
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      # Asks for that exact version, or pip may quietly install an older one that fits better. If it
+      # needs a newer Python, installing fails: then raise python-version here.
+      - name: Install the newest Home Assistant
+        run: |
+          newest=$(pip index versions pytest-homeassistant --pre --ignore-requires-python --json | jq -er .latest)
+          echo "Home Assistant $newest" | tee -a "$GITHUB_STEP_SUMMARY"
+          pip install "pytest-homeassistant==$newest" hypothesis -r requirements_lint.txt
+      - run: pytest
+      - run: mypy
+        if: ${{ !cancelled() }}
+
+  tell:
+    name: Open or close the issue
+    needs: tests
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: RolePlug has a problem with the next Home Assistant
+      RESULT: ${{ needs.tests.result }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # One issue for as long as it lasts, not one a day.
+      - run: |
+          open=$(gh issue list --state open --limit 100 --json number,title \
+            --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
+          if [ "$RESULT" = success ]; then
+            if [ -n "$open" ]; then gh issue close "$open" --comment "All is well again: $RUN"; fi
+          elif [ -z "$open" ]; then
+            gh issue create --title "$TITLE" --body "The tests or mypy failed on the newest Home Assistant: $RUN
+
+          This closes by itself once they pass."
+          fi

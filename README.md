@@ -383,11 +383,33 @@ go by.
 WashData is a separate project, and only an example: anything that reads a power sensor can use
 RolePlug's in the same way.
 
+## Plugs that don't measure power
+
+RolePlug passes on the power a plug measures. It never estimates. [Powercalc](https://github.com/bramstroker/homeassistant-powercalc)
+does: tell it that a heater uses 1,500 W, and it shows 1,500 W while the heater is switched on.
+
+They can work together:
+
+- **If the plug doesn't measure power,** choose the virtual switch in Powercalc, such as `switch.heater`, instead
+  of the plug. The 1,500 W belongs to the heater, so it stays right when you swap the plug.
+- **If the plug does measure power,** you don't need an estimate. Powercalc can still add *Device power* to it:
+  the watt or so that the plug itself uses. RolePlug never suggests that as the appliance's power.
+- **Don't use an estimate for *Running*.** A fixed number of watts only repeats that the switch is on.
+- **While the virtual switch is out of service,** Powercalc's sensor is unavailable. If you turn on *Ignore
+  unavailable state* in Powercalc, it shows the standby power instead, or 0 W. With an *Unavailable power*, it
+  shows that.
+- **In a Powercalc group of a whole area,** the plug's own sensor and RolePlug's *Power* can both be included,
+  and then the same power is counted twice. Choose the group's sensors yourself, with only one of the two.
+- **In the Energy dashboard,** add either Powercalc's energy sensor or the virtual switch's *Energy*, not both.
+
+Powercalc is a separate project, and RolePlug works the same without it.
+
 ## The Put in service action
 
 `roleplug.put_in_service` puts a virtual switch in service from an automation or script. Any other virtual
 switch sharing one of its plugs is taken out of service first, in the same step. Turning on the *In service*
-switch instead is refused while another switch has the plug in service.
+switch instead is refused while another switch has the plug in service. Someone with a read-only account can't
+use the action.
 
 | Field | Required | What it is |
 |---|---|---|

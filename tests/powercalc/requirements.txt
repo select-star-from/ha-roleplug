@@ -1,0 +1,3 @@
+# What Powercalc needs in the tests, besides requirements_test.txt. In a real Home Assistant these come with it.
+numpy>=1.21.1
+PyTurboJPEG

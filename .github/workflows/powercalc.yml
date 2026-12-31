@@ -1,0 +1,77 @@
+# RolePlug beside the newest Powercalc, a separate integration that can add sensors to a plug's device: a
+# warning if it changes something RolePlug goes by. Extra, and separate from validate.yml, so it holds
+# nothing else up, and can be switched off by itself: Actions > Powercalc > ... > Disable workflow.
+name: Powercalc
+
+on:
+  schedule:
+    - cron: "47 5 * * 2"  # every Tuesday
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  POWERCALC_REPO: bramstroker/homeassistant-powercalc
+
+jobs:
+  tests:
+    name: With Powercalc's ${{ matrix.powercalc }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false  # each says something else: what people have now, and what's coming
+      matrix:
+        powercalc: [latest release, development version]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # Powercalc's code runs here too, and has no business with them
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Download Powercalc
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHICH: ${{ matrix.powercalc }}
+        run: |
+          if [ "$WHICH" = "latest release" ]; then
+            version=$(gh api "repos/$POWERCALC_REPO/releases/latest" --jq .tag_name)
+          else
+            version=$(gh api "repos/$POWERCALC_REPO" --jq .default_branch)
+          fi
+          git clone --quiet --depth 1 --branch "$version" "https://github.com/$POWERCALC_REPO.git" "$RUNNER_TEMP/powercalc"
+          echo "Powercalc $version, $(git -C "$RUNNER_TEMP/powercalc" log -1 --format='%h of %cs')" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "POWERCALC=$RUNNER_TEMP/powercalc" >> "$GITHUB_ENV"
+          echo "POWERCALC_VERSION=$version" >> "$GITHUB_ENV"
+      - run: pip install -r requirements_test.txt -r tests/powercalc/requirements.txt
+      - run: pytest -rs tests/powercalc
+
+  tell:
+    name: Open or close the issue
+    needs: tests
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: RolePlug has a problem with the newest Powercalc
+      RESULT: ${{ needs.tests.result }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # One issue for as long as it lasts, not one a week.
+      - run: |
+          open=$(gh issue list --state open --limit 100 --json number,title \
+            --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
+          if [ "$RESULT" = success ]; then
+            if [ -n "$open" ]; then gh issue close "$open" --comment "All is well again: $RUN"; fi
+          elif [ -z "$open" ]; then
+            gh issue create --title "$TITLE" --body "The tests with Powercalc failed: $RUN
+
+          The run says whether it's the release people have now, or only the development version. Powercalc's own forms may just have changed: then tests/powercalc needs the change, and RolePlug is fine.
+
+          This closes by itself once they pass."
+          fi

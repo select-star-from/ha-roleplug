@@ -14,7 +14,7 @@ RULES = PROJECT / "CONTRIBUTING.md"
 PURE_MARK = "(pure: no Home Assistant imports)"
 """At the end of a logic file's first line."""
 HOME_ASSISTANT = "homeassistant"
-CODE_FILES = ("custom_components/roleplug/**/*.py", "custom_components/roleplug/**/*.js", "scripts/*.py", "tests/*.py", "tests/page/*.js", "tests/real/*.js")
+CODE_FILES = ("custom_components/roleplug/**/*.py", "custom_components/roleplug/**/*.js", "scripts/*.py", "tests/*.py", "tests/powercalc/*.py", "tests/page/*.js", "tests/real/*.js")
 FILE_NAME = re.compile(r"\b\w[\w-]*\.(?:py|js)\b")
 
 
@@ -74,3 +74,19 @@ def test_the_file_map_has_no_files_that_are_gone():
     files = {file.name for pattern in CODE_FILES for file in PROJECT.glob(pattern)}
     gone = sorted(files_on_the_map() - files)
     assert not gone, f"Remove from the file map in CONTRIBUTING.md, or correct the name: {gone}"
+
+
+def test_every_page_command_is_for_admins_only():
+    """The page is hidden from everyone else, but anyone signed in can send its commands without it."""
+    commands, open_to_all = 0, []
+    for file in INTEGRATION.glob("*.py"):
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+            decorators = [ast.unparse(decorator) for decorator in node.decorator_list]
+            if any("websocket_command(" in decorator for decorator in decorators):
+                commands += 1
+                if not any(decorator.endswith("require_admin") for decorator in decorators):
+                    open_to_all.append(f"{file.name}: {node.name}")
+    assert commands, "No page commands found; are they written another way now? Then change this rule too."
+    assert not open_to_all, f"Add @websocket_api.require_admin, below websocket_command, to: {open_to_all}"
