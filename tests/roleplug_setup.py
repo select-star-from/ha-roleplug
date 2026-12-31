@@ -5,6 +5,7 @@ of it, added with "Add virtual switch" and edited with Reconfigure. These helper
 do the same things the Home Assistant UI does, so the tests read like a user's steps.
 """
 
+from string import Formatter
 from types import MappingProxyType
 from typing import Any
 
@@ -24,6 +25,7 @@ from custom_components.roleplug.settings_keys import (
     SHOW_AS_SWITCH,
     VIRTUAL_SWITCH,
 )
+from custom_components.roleplug.shared_texts import shared_texts
 
 MENU_CHOICE = "next_step_id"
 """What Home Assistant sends when a menu item is picked."""
@@ -90,25 +92,39 @@ def running_switch(hass: HomeAssistant, switch_id: str):
 
 
 # ── Driving the forms ─────────────────────────────────────────────────────
+async def nothing_unfilled(hass: HomeAssistant, result):
+    """Fails if the form on screen has a {name} left in its texts, or in what they're filled in with."""
+    if "step_id" not in result:
+        return result  # saved, or closed
+    filled_in = result["description_placeholders"] or {}
+    on_screen = (f"step.{result['step_id']}.", *(f"error.{error}" for error in (result.get("errors") or {}).values()))
+    texts = await shared_texts(hass, "en")
+    left = {name: text for name, text in filled_in.items() if "{" in text}
+    left |= {key: text for key, text in texts.items()
+        if key.startswith(on_screen) and not {name for _, name, _, _ in Formatter().parse(text) if name} <= filled_in.keys()}
+    assert not left, f"Shown with a {{name}} still in it: {left}"
+    return result
+
+
 async def start_adding(hass: HomeAssistant):
     """Press "Add virtual switch" on RolePlug's page."""
     entry = await install_roleplug(hass)
-    return await hass.config_entries.subentries.async_init(
+    return await nothing_unfilled(hass, await hass.config_entries.subentries.async_init(
         (entry.entry_id, VIRTUAL_SWITCH), context={"source": config_entries.SOURCE_USER}
-    )
+    ))
 
 
 async def open_edit_setup(hass: HomeAssistant, switch_id: str):
     """Press Reconfigure on a virtual switch: opens the Edit setup menu."""
-    return await hass.config_entries.subentries.async_init(
+    return await nothing_unfilled(hass, await hass.config_entries.subentries.async_init(
         (roleplug_entry(hass).entry_id, VIRTUAL_SWITCH),
         context={"source": config_entries.SOURCE_RECONFIGURE, "subentry_id": switch_id},
-    )
+    ))
 
 
 async def answer(hass: HomeAssistant, result, user_input: dict[str, Any]):
     """Fill in the form on screen and press Submit (or pick a menu item)."""
-    return await hass.config_entries.subentries.async_configure(result["flow_id"], user_input)
+    return await nothing_unfilled(hass, await hass.config_entries.subentries.async_configure(result["flow_id"], user_input))
 
 
 async def open_section(hass: HomeAssistant, switch_id: str, section: str):
