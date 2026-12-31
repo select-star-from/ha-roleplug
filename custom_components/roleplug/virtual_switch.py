@@ -25,7 +25,7 @@ from collections.abc import Callable
 from datetime import date, datetime
 from typing import Any
 
-from homeassistant.components.light import ATTR_BRIGHTNESS, ATTR_TRANSITION
+from homeassistant.components.light import LightServiceArgument
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
@@ -325,7 +325,7 @@ class VirtualSwitch:
             if not_a_loop:
                 self._remember_what_was_asked(brightness, fade_seconds)
                 self._find_and_read_plugs()
-                asked = {ATTR_BRIGHTNESS: brightness, ATTR_TRANSITION: fade_seconds}
+                asked = {LightServiceArgument.BRIGHTNESS: brightness, LightServiceArgument.TRANSITION: fade_seconds}
                 for_lights: dict[str, Any] = {key: value for key, value in asked.items() if value is not None}
                 await send_plug_commands(self.hass, plugs_that_can_be_switched(self.plug_states), turn_on, for_lights)
                 self.refresh_entities()  # asking for the level a plug is at already changes nothing there
