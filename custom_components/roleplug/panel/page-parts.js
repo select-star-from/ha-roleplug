@@ -143,9 +143,15 @@ export function whatFailed(couldnt, error) {
   return couldnt instanceof Sentence ? say`${couldnt}${because}` : couldnt + because;
 }
 
-// Says what went wrong. Screen readers say it right away.
-export function problemBox(text) {
-  return make("div", { className: "problem", attributes: { role: "alert" } }, [makeIcon(PROBLEM_ICON), make("span", { text })]);
+// Says what went wrong. Screen readers say it right away, and again each time it's drawn.
+// said: it's been on screen before, so only show it.
+export function problemBox(text, { said = false } = {}) {
+  return make("div", { className: "problem", attributes: { role: said ? null : "alert" } }, [makeIcon(PROBLEM_ICON), make("span", { text })]);
+}
+
+// Before a redraw that puts back parts as they are: what's in them has been said.
+export function alreadySaid(area) {
+  for (const box of area.querySelectorAll('[role="alert"]')) box.removeAttribute("role");
 }
 
 // The round button beside a label that opens its explanation. Home Assistant's own help icon,

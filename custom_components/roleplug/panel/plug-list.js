@@ -29,7 +29,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { NODE_RED_NOTE, alreadySaid, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { iconOf } from "./setup-summary.js";
@@ -90,7 +90,7 @@ export class PlugList {
   // Home Assistant's state changed: refresh which plugs are unavailable.
   update(hass) {
     this.hass = hass;
-    this.draw();
+    if (!this.problem) this.draw(); // again and again, screen readers would repeat the problem each time
   }
 
   async load() {
@@ -123,19 +123,21 @@ export class PlugList {
   // ── Drawing ────────────────────────────────────────────────────────────
   // focusOn: the control to go back to, when what it opened is closed.
   draw(focusOn = null) {
+    alreadySaid(this.element);
     keepFocus(this.element, () => this.drawAll(), { to: focusOn });
+    this.said = true;
   }
 
   drawAll() {
     this.drawFilters();
     this.list.replaceChildren();
-    if (this.problem) return this.list.append(make("p", { className: "message", text: this.problem }));
+    if (this.problem) return this.list.append(problemBox(this.problem));
     if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
     const anyDirect = this.plugs.some((plug) => plug.used_by.length + plug.watched_by.length > 0);
     this.list.classList.toggle("no-direct", !anyDirect);
     const shown = this.plugs.filter((plug) => FILTERS[this.filter].keep(plug) || this.justChanged.has(plug.entity_id))
       .filter((plug) => matches(plug, this.hass.states, this.words));
-    if (this.saveProblem) this.list.append(problemBox(this.saveProblem));
+    if (this.saveProblem) this.list.append(problemBox(this.saveProblem, { said: this.said }));
     this.list.append(this.headings(anyDirect));
     if (this.explaining) this.list.append(make("div", { className: "explain column-help" }, [
       make("p", { text: "Assignable plugs are offered when choosing plugs for a virtual switch. Turning this off doesn't take the plug away from a switch it's already assigned to." }),
@@ -293,6 +295,7 @@ export class PlugList {
       await this.hass.callWS({ type: SET_ASSIGNABLE, entity_id: plug.entity_id, assignable });
     } catch (error) {
       plug.assignable = !assignable;
+      this.said = false;
       this.saveProblem = whatFailed(`Couldn't change ${plug.name}`, error);
       this.draw();
     }

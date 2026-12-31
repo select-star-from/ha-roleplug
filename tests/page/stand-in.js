@@ -140,6 +140,17 @@ export const answerNextWith = (page, type, title, different) =>
 export const changeState = (page, entityId, state) =>
   page.evaluate(([changed, to]) => window.changeState(changed, to), [entityId, state]);
 
+/* Counts from now on what a screen reader would say by itself: each alert that's put on the page. saidSince() gives the count. */
+export const listen = (page) => page.locator("main").evaluate((main) => {
+  window.said = 0;
+  new MutationObserver((changes) => {
+    for (const added of changes.flatMap((change) => [...change.addedNodes])) {
+      if (added.matches?.('[role="alert"]') || added.querySelector?.('[role="alert"]')) window.said += 1;
+    }
+  }).observe(main, { childList: true, subtree: true });
+});
+export const saidSince = (page) => page.evaluate(() => window.said);
+
 /* How far apart the text and what's behind it are in brightness, from 1 to 21, by the usual formula
  * (WCAG). Paints the colors one over the other, so see-through ones count as they look. */
 export const contrastOf = (locator) => locator.evaluate((element) => {

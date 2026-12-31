@@ -7,7 +7,7 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState, contrastOf, failNext, MESSAGES, messagesSent, openPage, REPLIES } from "./stand-in.js";
+import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState, contrastOf, failNext, listen, MESSAGES, messagesSent, openPage, REPLIES, saidSince } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
 const DESKTOP = { width: 1440, height: 1000 };
@@ -544,6 +544,14 @@ for (const [kind, control, said] of FAILURES) {
   });
 }
 
+// Anything that changes in Home Assistant can redraw the page.
+async function thingsChange(page) {
+  for (const state of ["off", "on", "off", "on"]) {
+    await changeState(page, "switch.plug_a", state);
+    await changeState(page, "switch.plug_c", state);
+  }
+}
+
 const LOADING = [
   ["", "roleplug/switches", "Couldn't load your virtual switches"],
   ["/plugs", "roleplug/plugs", "Couldn't load your plugs"],
@@ -553,9 +561,41 @@ const LOADING = [
 for (const [address, failing, said] of LOADING) {
   test(`when a view can't load, it says so: ${address || "the list"}`, async ({ page }) => {
     await openPage(page, address, { failing });
+    await expect(page.getByRole("alert")).toHaveText(`${said}: Connection lost.`);
+    await listen(page);
+    await thingsChange(page);
+    expect(await saidSince(page)).toBe(0);
     await expect(page.getByText(`${said}: Connection lost.`)).toBeVisible();
   });
 }
+
+for (const [address, kind, control, said] of [
+  [PUMP_PAGE, "switch.turn_off", "Pump on or off", "Couldn't turn off Pump"],
+  ["/plugs", "roleplug/set_assignable", "Plug A assignable", "Couldn't change Plug A"],
+]) {
+  test(`a problem is said once, and again if it happens again: ${said}`, async ({ page }) => {
+    await openPage(page, address);
+    await listen(page);
+    for (const times of [1, 2]) {
+      await failNext(page, kind);
+      await theSwitch(page, control).click();
+      await expect.poll(() => saidSince(page)).toBe(times);
+      await thingsChange(page);
+      expect(await saidSince(page)).toBe(times);
+      await expect(page.getByText(`${said}: Connection lost.`)).toBeVisible();
+    }
+  });
+}
+
+test("a refused change to an automation is said once", async ({ page }) => {
+  await useItInstead(page);
+  await failNext(page, `POST ${NIGHT_SETTINGS}`);
+  await listen(page);
+  await press(page, "Change this automation");
+  await expect(page.getByText(/^Couldn't change Pump off at night/)).toBeVisible();
+  await thingsChange(page);
+  expect(await saidSince(page)).toBe(1);
+});
 
 test("a refusal by Home Assistant is passed on in its own words", async ({ page }) => {
   await openPage(page, PUMP_PAGE, { changed: { "switch.pump_in_service": "off" } });
