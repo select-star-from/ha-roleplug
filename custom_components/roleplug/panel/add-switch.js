@@ -445,7 +445,7 @@ export class GuidedAdd {
     const drawPlugs = (filter) => {
       const matching = this.choices.plugs.filter((plug) => a.plugs.includes(plug.entity_id) || matches(plug, this.hass.states, filter));
       matching.sort((first, second) => Number(a.plugs.includes(second.entity_id)) - Number(a.plugs.includes(first.entity_id)));
-      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", { className: `plug ${whyNot(plug.entity_id) ? "blocked" : ""}` }, [
+      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", { className: whyNot(plug.entity_id) ? "blocked" : "" }, [
         make("input", {
           attributes: { type: "checkbox", checked: a.plugs.includes(plug.entity_id), disabled: Boolean(whyNot(plug.entity_id)) },
           on: { change: (event) => {
@@ -517,8 +517,10 @@ export class GuidedAdd {
           this.relabelMainButton();
         } },
       }),
-      document.createTextNode(other.name),
-      make("small", { text: other.entity_id || "" }),
+      make("span", { className: "two-lines" }, [
+        make("span", { text: other.name }),
+        make("span", { className: "secondary", text: other.entity_id || "" }),
+      ]),
       whyNot(other) ? make("small", { className: "why", text: whyNot(other) }) : null,
     ]));
     return {
@@ -576,7 +578,7 @@ export class GuidedAdd {
             this.clearProblem();
           } },
         }),
-        document.createTextNode(this.friendlyName(entityId)),
+        make("span", { text: this.friendlyName(entityId) }),
         make("small", { text: this.readingOf(entityId) }),
       ]);
     drawSensors("");

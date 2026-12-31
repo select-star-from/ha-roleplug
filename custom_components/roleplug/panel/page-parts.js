@@ -370,7 +370,7 @@ export const STYLE = `
   /* The thicker line is drawn inside, so choosing doesn't move anything. */
   .choice.chosen { border-color: var(--primary-color); box-shadow: inset 0 0 0 var(--ha-border-width-sm) var(--primary-color);
                    background: var(--roleplug-primary-tint); }
-  .choice span { flex: 1; }
+  .choice span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .choice small { display: block; font-size: var(--ha-font-size-s); color: var(--secondary-text-color); }
   .choice .tag { font-size: var(--ha-font-size-s); color: var(--secondary-text-color); font-weight: var(--ha-font-weight-medium); }
   label.field { display: block; font-weight: var(--ha-font-weight-medium); margin: var(--ha-space-4) 0 var(--ha-space-2); }
@@ -386,11 +386,12 @@ export const STYLE = `
   .preview { color: var(--secondary-text-color); margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
   .preview code { color: var(--primary-text-color); font-family: var(--ha-font-family-code); }
   .plug-list { border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); max-height: 340px; overflow-y: auto; margin-top: var(--ha-space-2); }
-  .plug-list label { display: flex; flex-wrap: wrap; gap: 0 var(--ha-space-3); align-items: center; padding: var(--ha-space-2) var(--ha-space-3);
+  .plug-list label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--ha-space-3); align-items: center;
+                     padding: var(--ha-space-2) var(--ha-space-3); overflow-wrap: anywhere;
                      min-height: var(--ha-space-11); border-top: var(--roleplug-line); box-sizing: border-box; cursor: pointer; }
   .plug-list label:first-child { border-top: 0; }
   .plug-list label.blocked { cursor: default; color: var(--secondary-text-color); }
-  .plug-list small.why { flex-basis: 100%; margin-left: 0; padding-left: var(--ha-space-8); font-family: inherit; }
+  .plug-list small.why { grid-column: 1 / -1; margin-left: 0; padding-left: var(--ha-space-8); font-family: inherit; }
   .line .what b a { display: inline-flex; align-items: center; min-height: var(--roleplug-target); }
   .line .what b a, .chain a { color: var(--primary-color); text-decoration: none; }
   .line .what b a.icon-only { justify-content: center; margin-left: calc(-1 * var(--ha-space-1)); color: var(--secondary-text-color); }
@@ -398,9 +399,6 @@ export const STYLE = `
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
   .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
   .plug-list + .hint:not(:empty) { margin: var(--ha-space-2) 0 0; }
-  .plug-list label.plug { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
-  .plug-list .plug small.why { grid-column: 1 / -1; }
-  .plug-list .two-lines { overflow-wrap: anywhere; }
   .plug-list .features { grid-template-columns: repeat(3, var(--ha-space-8)); }
   .plug-list .feature { margin-right: 0; }
   .plug-list .feature ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }

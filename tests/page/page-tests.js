@@ -767,6 +767,53 @@ for (const [view, open] of Object.entries(EVERY_VIEW)) {
   });
 }
 
+const LONG_NAME = "Valentine's Day window decoration in the living room";
+const LONG_ID = "light.valentine_s_day_window_decoration_in_the_living_room";
+
+// The name starts to the right of its checkbox, on a line that's level with some of it, and the list doesn't scroll sideways.
+async function besideItsCheckbox(page, name) {
+  const row = await page.getByText(name, { exact: true }).evaluate((text) => {
+    const [words, box] = [text, text.closest("label").querySelector("input")].map((each) => each.getBoundingClientRect());
+    const list = text.closest(".plug-list");
+    return { toTheRight: words.left >= box.right, level: words.top < box.bottom && words.bottom > box.top, fits: list.scrollWidth <= list.clientWidth };
+  });
+  expect(row).toEqual({ toTheRight: true, level: true, fits: true });
+}
+
+test("a long name stays beside its checkbox on a phone: virtual switches", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const fits = REPLIES["changing Garden: what fits with its switches"];
+  const [pond, pump] = fits.virtual_switches;
+  const refused = { ...pump, name: `${LONG_NAME} 2`, id: "id_of_another", repeats_plug: { plug: "Plug B", already_in: "Pond" } };
+  await openPage(page, GARDEN_PAGE, { answering: { "roleplug/assign_choices": { ...fits, virtual_switches: [{ ...pond, name: LONG_NAME, entity_id: LONG_ID }, refused] } } });
+  await press(page, "Choose virtual switches");
+  await besideItsCheckbox(page, LONG_NAME);
+  await besideItsCheckbox(page, refused.name);
+  await expect(page.getByText("Plug B is already in Pond")).toBeVisible();
+});
+
+test("a long name stays beside its checkbox on a phone: power sensors", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const sensor = { state: "1234.5", attributes: { device_class: "power", unit_of_measurement: "W", friendly_name: `${LONG_NAME} Power` } };
+  await openPage(page, PUMP_PAGE, { changed: { "sensor.long_name_power": sensor } });
+  await press(page, "Change Power readings");
+  await besideItsCheckbox(page, `${LONG_NAME} Power`);
+});
+
+test("a long entity ID stays inside its answer on a phone", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const pump = REPLIES["Pump's page"];
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...pump, entities: { ...pump.entities, automatic_schedule: LONG_ID } } } });
+  await press(page, "Change Automatic schedule switch");
+  const room = await page.getByText(`Adds ${LONG_ID}`).evaluate((text) => {
+    const words = document.createRange();
+    words.selectNodeContents(text);
+    const answer = text.closest("button");
+    return answer.getBoundingClientRect().right - parseFloat(getComputedStyle(answer).paddingRight) - words.getBoundingClientRect().right;
+  });
+  expect(room).toBeGreaterThanOrEqual(0);
+});
+
 for (const theme of THEMES) {
   test(`whatever is red can be read: ${theme}`, async ({ page }) => {
     await answerUpToThePlugs(page, "Fountain", { theme });
