@@ -8,6 +8,7 @@
  *     keepFocus(), focusHeading(): redraw without losing a keyboard user's place.
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
  *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
+ *     readingOf(): what a sensor says now, with its unit.
  *     listNames(): "Tree, Porch Lights and Garden".
  *     goTo(): moves to another Home Assistant page without reloading.
  *     STYLE: the look, from Home Assistant's own sizes and theme colours. The rules are in DESIGN.md.
@@ -73,6 +74,15 @@ export function isOutOfService(virtualSwitch, states) {
 export function inServiceFirst(switches, states) {
   return [...switches].sort((first, second) =>
     isOutOfService(first, states) - isOutOfService(second, states) || byName(first.name, second.name));
+}
+
+// "2.4 W". "unavailable" and "unknown" are Home Assistant's words for a sensor that has nothing to say.
+export const NO_READING = "no reading";
+
+export function readingOf(states, entityId) {
+  const sensor = states[entityId];
+  if (!sensor || ["unavailable", "unknown"].includes(sensor.state)) return NO_READING;
+  return `${sensor.state} ${sensor.attributes.unit_of_measurement || ""}`.trim();
 }
 
 // Whether a light says it can dim. Every way it can be lit but these two has a brightness. Home Assistant

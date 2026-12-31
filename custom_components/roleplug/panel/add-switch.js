@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { byName, canDim, focusHeading, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { NO_READING, byName, canDim, focusHeading, keepFocus, listNames, make, problemBox, readingOf, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
@@ -579,7 +579,7 @@ export class GuidedAdd {
           } },
         }),
         make("span", { text: this.friendlyName(entityId) }),
-        make("small", { text: this.readingOf(entityId) }),
+        make("small", { text: readingOf(this.hass.states, entityId) }),
       ]);
     drawSensors("");
     return {
@@ -950,18 +950,11 @@ export class GuidedAdd {
   wattsNow() {
     const a = this.answers;
     const sensors = [...new Set([...a.powerSensors, ...a.fromSwitches.in_service_sensors])];
-    if (sensors.length === ONE_SENSOR) return this.readingOf(sensors[0]);
+    if (sensors.length === ONE_SENSOR) return readingOf(this.hass.states, sensors[0]);
     const readings = sensors.map((entityId) => Number(this.hass.states[entityId]?.state)).filter(Number.isFinite);
-    if (!readings.length) return "no reading yet";
+    if (!readings.length) return NO_READING;
     const total = readings.reduce((sum, watts) => sum + watts, 0);
     return `${Math.round(total * TENTHS) / TENTHS} W`;
-  }
-
-  // "2.4 W"
-  readingOf(entityId) {
-    const state = this.hass.states[entityId];
-    if (!state) return "no reading yet";
-    return `${state.state} ${state.attributes.unit_of_measurement || ""}`.trim();
   }
 
   // "Power readings from Plug 04 power, Plug 05 power, now 2.4 W."

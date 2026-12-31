@@ -332,6 +332,26 @@ test("changing the dates says what happens to energy this season, before saving"
   await expect(page.getByRole("status")).toHaveText("This also removes Energy this season, now at 0.0 kWh. The energy total stays.");
 });
 
+for (const nothing of ["unavailable", "unknown"]) {
+  test(`a sensor that has nothing to say has no reading: ${nothing}`, async ({ page }) => {
+    const sensors = ["binary_sensor.pump_running", "sensor.pump_power", "sensor.pump_energy", "sensor.pump_energy_this_season", "sensor.plug_a_power"];
+    await openPage(page, PUMP_PAGE, { changed: Object.fromEntries(sensors.map((sensor) => [sensor, nothing])) });
+    const power = page.locator("section", { has: page.getByRole("heading", { name: "Power", exact: true }) });
+    await expect(power.locator(".tile b")).toHaveText(["No reading", "No reading", "No reading", "No reading"]);
+    await press(page, "Change Energy use");
+    await expect(page.getByText(/^Power readings from .*, now no reading\.$/)).toBeVisible();
+    await press(page, "Cancel");
+    await press(page, "Change Power readings");
+    await expect(page.locator("label", { has: page.getByRole("checkbox", { name: /^sensor.plug_a_power/ }) })).toContainText("no reading");
+    await expect(page.locator("main")).not.toContainText(nothing);
+  });
+}
+
+test("a sensor that reads 0 shows its 0", async ({ page }) => {
+  await openPage(page, PUMP_PAGE, { changed: { "sensor.pump_power": "0" } });
+  await expect(page.locator(".tile", { hasText: "Power now" }).locator("b")).toHaveText("0 W");
+});
+
 test("power sensors that count the same power are named, and can be reviewed", async ({ page }) => {
   const pump = REPLIES["Pump's page"];
   const chosen = ["sensor.plug_a_power", "sensor.plug_b_power"];

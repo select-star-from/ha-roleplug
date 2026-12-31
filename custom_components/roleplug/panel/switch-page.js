@@ -37,7 +37,7 @@ import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
 import {
   NODE_RED_NOTE, byName, canDim, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon, nameOfControl,
-  problemBox, scrollingList, whatFailed,
+  NO_READING, problemBox, readingOf, scrollingList, whatFailed,
 } from "./page-parts.js";
 import { IN_A_CARD, MovedAutomations } from "./move-automation.js";
 import { iconOf, showDatesEveryYear, showDay, summaryRows } from "./setup-summary.js";
@@ -54,6 +54,9 @@ function namesOf(switches) {
 function ofSwitches(count) {
   return `of ${count} virtual ${count === ONE_NAME ? "switch" : "switches"}`;
 }
+
+// A tile starts with a capital: "No reading".
+const asTile = (reading) => (reading === NO_READING ? "No reading" : reading);
 
 // A labelled figure: Power now 312 W, Goes out of service Jan 7.
 function tile(label, value, note) {
@@ -757,10 +760,7 @@ export class SwitchPage {
   // ── Power ──────────────────────────────────────────────────────────────
   power() {
     const { power, running, energy, energy_this_season: season } = this.details.entities;
-    const reading = (entityId) => {
-      const found = this.hass.states[entityId];
-      return found ? `${found.state} ${found.attributes.unit_of_measurement || ""}`.trim() : "no reading yet";
-    };
+    const reading = (entityId) => asTile(readingOf(this.hass.states, entityId));
     const tiles = [tile("Power now", reading(power))];
     if (running) tiles.push(tile("Running", this.runningNow(running)));
     if (energy) tiles.push(tile("Energy used", reading(energy)));
@@ -793,7 +793,7 @@ export class SwitchPage {
   // Never a plain "No" when the switch is put away, or when there is no power reading to go by.
   runningNow(running) {
     if (!this.inService()) return "Out of service";
-    return { [STATE_ON]: "Yes", [STATE_OFF]: "No" }[this.state(running)] || "no reading yet";
+    return { [STATE_ON]: "Yes", [STATE_OFF]: "No" }[this.state(running)] || asTile(NO_READING);
   }
 
   // ── Where it's used ────────────────────────────────────────────────────
