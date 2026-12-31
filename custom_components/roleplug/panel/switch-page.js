@@ -36,7 +36,7 @@ import { AddScheduleCheck } from "./add-schedule-check.js";
 import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
 import {
-  NODE_RED_NOTE, byName, canDim, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon,
+  NODE_RED_NOTE, byName, canDim, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon, nameOfControl,
   problemBox, scrollingList, whatFailed,
 } from "./page-parts.js";
 import { IN_A_CARD, MovedAutomations } from "./move-automation.js";
@@ -84,6 +84,8 @@ const OPEN_ICON = "mdi:open-in-new";
 const REMOVE_ICON = "mdi:close";
 const ABOUT_SERVICE = "in service";
 const ABOUT_SCHEDULE = "schedule";
+const IN_SERVICE = "In service"; // the toggles' names
+const AUTOMATIC_SCHEDULE = "Automatic schedule";
 const IN_SERVICE_HELP = "inService";
 const SCHEDULE_HELP = "schedule";
 const TEXT = {
@@ -100,6 +102,7 @@ export class SwitchPage {
     this.problem = "";
     this.said = false; // whether the problem has been on screen
     this.asking = null; // { about: "in service" or "schedule", on }: the open question, when others go along
+    this.opener = null; // the name of the control that opened what's open now: focus goes back there
     this.confirmingDelete = false;
     this.helpOpen = null;
     this.editor = null;
@@ -128,7 +131,9 @@ export class SwitchPage {
       return;
     }
     this.rememberInServiceInside();
-    this.draw();
+    const { opener } = this;
+    this.opener = null;
+    this.draw(opener);
   }
 
   // Redraw only when something this page shows has changed.
@@ -172,7 +177,8 @@ export class SwitchPage {
   }
 
   // ── Drawing ────────────────────────────────────────────────────────────
-  draw() {
+  // focusOn: the control to go back to, when what it opened is closed.
+  draw(focusOn = null) {
     if (this.holdingBrightness) return; // letting go draws
     const d = this.details;
     this.watched = [d.entity_id, d.in_service_entity_id, ...Object.values(d.entities), ...d.plugs.map((plug) => plug.entity_id),
@@ -192,7 +198,7 @@ export class SwitchPage {
         make("div", { className: "column" }, [this.assignedPlugs(), this.assignedSwitches(), d.virtual_switches.length ? this.everyPlug() : null, this.partOf()].filter(Boolean)),
       ]),
       this.setup(),
-    ].filter(Boolean))));
+    ].filter(Boolean))), { to: focusOn });
     this.said = true;
   }
 
@@ -368,7 +374,7 @@ export class SwitchPage {
       this.line("On / off", why || this.partlyOn(), this.slider(now === STATE_ON, `${d.name} on or off`, () => this.turn(d.entity_id, now !== STATE_ON, d.name), { disabled: Boolean(why) }), { extra: this.partlyOn() ? this.theRest() : this.dimmerInASwitch() }),
       this.brightness(Boolean(why)),
       this.line("In service", this.serviceDates(),
-        this.slider(inService, "In service", () => this.askAboutService(!inService)),
+        this.slider(inService, IN_SERVICE, () => this.askAboutService(!inService)),
         { help: IN_SERVICE_HELP, extra: this.partlyInService() }),
       this.isAsking(ABOUT_SERVICE, inService) ? this.serviceQuestion() : null,
     ].filter(Boolean);
@@ -376,7 +382,7 @@ export class SwitchPage {
     if (schedule) {
       const scheduleOn = this.state(schedule) === STATE_ON;
       lines.push(this.line("Automatic schedule", null,
-        this.slider(scheduleOn, "Automatic schedule", () => this.askAboutSchedule(!scheduleOn)),
+        this.slider(scheduleOn, AUTOMATIC_SCHEDULE, () => this.askAboutSchedule(!scheduleOn)),
         { help: SCHEDULE_HELP, extra: this.partlyScheduled(), below: make("div", { className: "schedule-users" }, [this.checkedBy(), this.changedToCheck(), this.ignoredBy(), this.details.node_red ? make("small", { text: NODE_RED_NOTE }) : null]) }));
       if (this.isAsking(ABOUT_SCHEDULE, scheduleOn)) lines.push(this.scheduleQuestion());
     }
@@ -389,14 +395,19 @@ export class SwitchPage {
     return Boolean(this.asking) && this.asking.about === about && this.asking.on !== isOnNow;
   }
 
-  // One question, in place: Cancel, or do what the button says.
+  // One question, in place: Cancel, or do what the button says. Either way, back to the toggle that asked it.
   question(sentences, action, onYes) {
+    const close = () => {
+      const toggle = this.asking.about === ABOUT_SERVICE ? IN_SERVICE : AUTOMATIC_SCHEDULE;
+      this.asking = null;
+      this.draw(toggle);
+    };
     return make("div", { className: "explain" }, [
       ...sentences.filter(Boolean).map((text) => make("p", { text })),
       make("div", { className: "buttons tight" }, [
-        make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.asking = null; this.draw(); } } }),
+        make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: close } }),
         make("span", { className: "space" }),
-        make("button", { className: "main", text: action, attributes: { type: "button" }, on: { click: () => { this.asking = null; onYes(); } } }),
+        make("button", { className: "main", text: action, attributes: { type: "button" }, on: { click: () => { close(); onYes(); } } }),
       ]),
     ]);
   }
@@ -536,10 +547,11 @@ export class SwitchPage {
 
   addCheckButton(item) {
     const isOpen = this.addingCheck?.item.entity_id === item.entity_id;
-    const close = () => { this.addingCheck = null; this.draw(); };
+    const label = `Add schedule check to ${item.name}`;
+    const close = () => { this.addingCheck = null; this.draw(label); };
     return make("button", {
       className: "plain", text: "Add schedule check",
-      attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": `Add schedule check to ${item.name}` },
+      attributes: { type: "button", "aria-expanded": String(isOpen), "aria-label": label },
       on: { click: () => {
         if (isOpen) return close();
         const owner = { id: this.switchId, name: this.details.name };
@@ -646,7 +658,7 @@ export class SwitchPage {
           plug.loops_back ? make("small", { text: `Contains ${d.name} itself. Each plug is still switched only once.` }) : null,
         ]),
         make("span", { className: `chip ${chipClass}`, text: chipText }),
-        iconOnly(REMOVE_ICON, `Remove ${plugName} from ${d.name}`, () => this.removePlug(plug.entity_id), { className: "remove" }),
+        iconOnly(REMOVE_ICON, `Remove ${plugName} from ${d.name}`, () => this.removePlug(plug.entity_id), { className: "remove", attributes: { "data-control": `remove ${plug.entity_id}` } }),
       ]);
     });
     return this.section("Assigned plugs", [
@@ -813,9 +825,16 @@ export class SwitchPage {
       summaryRows(answersFrom(d), look, (step, extra) => this.edit(step, extra), { created: true, withoutPlugs: true }),
       this.confirmingDelete ? this.deleteQuestion() : make("div", { className: "buttons tight" }, [
         make("button", { className: "plain danger", text: `Delete ${d.name}`, attributes: { type: "button" },
-          on: { click: () => { this.confirmingDelete = true; this.draw(); } } }),
+          on: { click: () => this.askToDelete() } }),
       ]),
     ]);
+  }
+
+  // Starts on Cancel, so pressing Enter twice doesn't delete it.
+  askToDelete() {
+    this.confirmingDelete = true;
+    this.draw();
+    this.element.querySelector(".explain.danger button.plain").focus({ preventScroll: true });
   }
 
   // Says exactly what goes (its entities and their history), what breaks (by name), and what stays (the plugs).
@@ -837,7 +856,7 @@ export class SwitchPage {
       groups.length ? make("p", { text: `It's also taken out of ${groups.join(" and ")}.` }) : null,
       make("p", { text: d.virtual_switches.length ? "The assigned plugs and virtual switches stay as they are." : "The plugs stay as they are." }),
       make("div", { className: "buttons tight" }, [
-        make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(); } } }),
+        make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(`Delete ${d.name}`); } } }),
         make("span", { className: "space" }),
         make("button", { className: "main danger", text: `Delete ${d.name}`, attributes: { type: "button" }, on: { click: () => this.deleteSwitch() } }),
       ]),
@@ -857,6 +876,8 @@ export class SwitchPage {
 
   // One question from the guided Add, then back here.
   edit(step, extra = {}) {
+    const focused = this.element.getRootNode().activeElement;
+    this.opener = focused && nameOfControl(focused);
     if (step === "entityIds") return this.changeEntityIds(this.details.name);
     this.editor = new GuidedAdd(this.hass, {
       editing: { details: this.details, step, extra },

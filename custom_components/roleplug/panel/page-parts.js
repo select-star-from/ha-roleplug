@@ -5,7 +5,7 @@
  *     make(): builds one element. Text always goes in as text, never as HTML,
  *         so a switch called "<b>Pump</b>" shows exactly that.
  *     iconOnly(), iconLink(), infoButton(): the round icon buttons.
- *     keepFocus(): redraws without losing a keyboard user's place.
+ *     keepFocus(), focusHeading(): redraw without losing a keyboard user's place.
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
  *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
  *     listNames(): "Tree, Porch Lights and Garden".
@@ -151,21 +151,45 @@ export function infoButton(label, open, toggle) {
 }
 
 // Redrawing replaces every element, which would drop a keyboard user's focus back to the top of the
-// page. This puts it back on the same control: the one with the same name, or else in the same place.
+// page. This puts it back on the same control. If that's gone, it goes to the heading above it, where
+// pressing Enter again does nothing: never to another control, which could switch or delete something.
+// to: the name of the control to go to instead, such as the one that opened what's now closed.
 const CONTROLS = "button, a[href], input, select, .scroll-list";
-const nameOfControl = (control) => control.getAttribute("aria-label") || control.id || control.textContent;
+const HEADINGS = "h2, h3";
 
-export function keepFocus(area, redraw) {
-  const focused = area.getRootNode().activeElement;
-  const before = [...area.querySelectorAll(CONTROLS)];
-  const place = before.indexOf(focused);
-  if (place === -1) return redraw();
-  const name = nameOfControl(focused);
-  const sameNameBefore = before.slice(0, place).filter((control) => nameOfControl(control) === name).length;
+// data-control: for a control whose words change, or that shares them with another.
+export const nameOfControl = (control) => control.dataset.control || control.getAttribute("aria-label") || control.id || control.textContent;
+
+export function keepFocus(area, redraw, { to = null } = {}) {
+  const root = area.getRootNode();
+  const focused = root.activeElement;
+  if (!area.contains(focused)) return redraw();
+  const name = to ?? nameOfControl(focused);
+  const allNamed = () => [...area.querySelectorAll(CONTROLS)].filter((control) => nameOfControl(control) === name);
+  const which = Math.max(0, allNamed().indexOf(focused));
+  const heading = headingAbove(focused)?.textContent;
   redraw();
-  const after = [...area.querySelectorAll(CONTROLS)];
-  const again = after.filter((control) => nameOfControl(control) === name)[sameNameBefore] || after[place];
+  if (root.activeElement === focused && to === null) return;
+  const again = to === null && focused.isConnected ? focused : allNamed()[which];
   if (again) again.focus({ preventScroll: true });
+  else focusHeading(area, heading);
+}
+
+function headingAbove(element) {
+  for (let box = element; box; box = box.parentElement) {
+    const heading = box.matches(HEADINGS) ? box : box.querySelector(HEADINGS);
+    if (heading) return heading;
+  }
+  return null;
+}
+
+// text: which heading, if it's still there. Otherwise the first in the area or around it, or the page if it has none.
+export function focusHeading(area, text = null) {
+  const heading = [...area.querySelectorAll(HEADINGS)].find((each) => each.textContent === text)
+    || headingAbove(area) || area.closest("main");
+  if (!heading) return;
+  heading.tabIndex = -1; // it can get focus, but Tab skips it
+  heading.focus({ preventScroll: true });
 }
 
 // Look until it shows, or for a few seconds at most: Home Assistant reloads an automation just after saving it.
@@ -274,6 +298,7 @@ export const STYLE = `
   /* Narrow layouts go by the page's own width (@container), because Home Assistant's sidebar takes some of the window. */
   main { container-type: inline-size; max-width: var(--ha-content-width-wide); margin: 0 auto; padding: var(--ha-space-6) var(--ha-space-4); box-sizing: border-box; }
   :focus-visible { outline: var(--ha-border-width-md) solid var(--primary-color); outline-offset: var(--ha-border-width-md); }
+  main:focus-visible { outline: none; } /* only a place to carry on from (focusHeading) */
   button { font: inherit; cursor: pointer; }
   button.main, button.plain { border: 0; border-radius: var(--ha-border-radius-pill); min-height: var(--roleplug-target);
                               padding: var(--ha-space-2) var(--ha-space-4); font-weight: var(--ha-font-weight-medium); }
@@ -306,7 +331,7 @@ export const STYLE = `
   .row-item + .row-item { border-top: var(--roleplug-line); }
   button.row { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); text-align: left;
                background: transparent; color: inherit; border: 0; padding: var(--ha-space-2) var(--ha-space-4); min-height: var(--roleplug-row); }
-  button.row:hover { background: var(--secondary-background-color); }
+  button.row:hover, button.row:hover .chip.off { background: var(--roleplug-hover-plain); }
   button.row:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); }
   ha-icon { color: var(--state-icon-color); flex: 0 0 auto; }
   .name { flex: 1 1 260px; min-width: 0; }
@@ -347,11 +372,11 @@ export const STYLE = `
   .choice { display: flex; gap: var(--ha-space-3); align-items: center; text-align: left; width: 100%; min-height: var(--roleplug-row);
             padding: var(--ha-space-3) var(--ha-space-4); border-radius: var(--ha-border-radius-md); border: var(--roleplug-line);
             background: transparent; color: inherit; }
-  .choice:hover { background: var(--secondary-background-color); }
+  .choice:hover { background: var(--roleplug-hover-plain); }
   /* The thicker line is drawn inside, so choosing doesn't move anything. */
   .choice.chosen { border-color: var(--primary-color); box-shadow: inset 0 0 0 var(--ha-border-width-sm) var(--primary-color);
                    background: var(--roleplug-primary-tint); }
-  .choice span { flex: 1; }
+  .choice span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .choice small { display: block; font-size: var(--ha-font-size-s); color: var(--secondary-text-color); }
   .choice .tag { font-size: var(--ha-font-size-s); color: var(--secondary-text-color); font-weight: var(--ha-font-weight-medium); }
   label.field { display: block; font-weight: var(--ha-font-weight-medium); margin: var(--ha-space-4) 0 var(--ha-space-2); }
@@ -367,11 +392,12 @@ export const STYLE = `
   .preview { color: var(--secondary-text-color); margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
   .preview code { color: var(--primary-text-color); font-family: var(--ha-font-family-code); }
   .plug-list { border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); max-height: 340px; overflow-y: auto; margin-top: var(--ha-space-2); }
-  .plug-list label { display: flex; flex-wrap: wrap; gap: 0 var(--ha-space-3); align-items: center; padding: var(--ha-space-2) var(--ha-space-3);
+  .plug-list label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--ha-space-3); align-items: center;
+                     padding: var(--ha-space-2) var(--ha-space-3); overflow-wrap: anywhere;
                      min-height: var(--ha-space-11); border-top: var(--roleplug-line); box-sizing: border-box; cursor: pointer; }
   .plug-list label:first-child { border-top: 0; }
   .plug-list label.blocked { cursor: default; color: var(--secondary-text-color); }
-  .plug-list small.why { flex-basis: 100%; margin-left: 0; padding-left: var(--ha-space-8); font-family: inherit; }
+  .plug-list small.why { grid-column: 1 / -1; margin-left: 0; padding-left: var(--ha-space-8); font-family: inherit; }
   .line .what b a { display: inline-flex; align-items: center; min-height: var(--roleplug-target); }
   .line .what b a, .chain a { color: var(--primary-color); text-decoration: none; }
   .line .what b a.icon-only { justify-content: center; margin-left: calc(-1 * var(--ha-space-1)); color: var(--secondary-text-color); }
@@ -379,9 +405,6 @@ export const STYLE = `
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
   .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
   .plug-list + .hint:not(:empty) { margin: var(--ha-space-2) 0 0; }
-  .plug-list label.plug { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
-  .plug-list .plug small.why { grid-column: 1 / -1; }
-  .plug-list .two-lines { overflow-wrap: anywhere; }
   .plug-list .features { grid-template-columns: repeat(3, var(--ha-space-8)); }
   .plug-list .feature { margin-right: 0; }
   .plug-list .feature ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }

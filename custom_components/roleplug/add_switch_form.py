@@ -96,7 +96,8 @@ class AddSwitchSteps(ConfigSubentryFlow):
             ),
             errors=problems.by_field,
             description_placeholders={
-                "running": texts[RUNNING_HELP],
+                # The form only takes plugs, so no switch in it can have counted their energy already.
+                "running": texts[RUNNING_HELP].replace("{already_counted}", ""),
                 "schedule": texts[SCHEDULE_HELP].replace("{name}", name).replace("{schedule_entity}", schedule_entity),
                 "in_service": texts[IN_SERVICE_HELP],
             },

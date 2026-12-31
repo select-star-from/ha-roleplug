@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { byName, canDim, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
+import { byName, canDim, focusHeading, keepFocus, listNames, make, problemBox, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
@@ -168,6 +168,7 @@ export class GuidedAdd {
     };
     this.at = "kind";
     this.seen = new Set();
+    this.shown = false; // a question has been drawn
     this.backToSummary = false;
     this.problem = "";
     this.inTheWay = [];
@@ -356,13 +357,16 @@ export class GuidedAdd {
         make("button", {
           className: "main",
           text: label,
-          attributes: { type: "button" },
+          // Next, Skip and Save are one button. Create isn't: pressing Enter twice on Next mustn't create it.
+          attributes: { type: "button", "data-control": isSummary ? null : "next" },
           on: { click: () => (isSummary ? this.create() : this.next()) },
         }),
       ]),
     ];
     keepFocus(this.element, () => this.element.replaceChildren(...parts.filter(Boolean)));
     if (TYPING_QUESTIONS.includes(this.at)) this.element.querySelector("input.text, select").focus();
+    else if (!this.shown) focusHeading(this.element);
+    this.shown = true;
   }
 
   // A list of big answer buttons. Picking one marks it; Next moves on.
@@ -441,7 +445,7 @@ export class GuidedAdd {
     const drawPlugs = (filter) => {
       const matching = this.choices.plugs.filter((plug) => a.plugs.includes(plug.entity_id) || matches(plug, this.hass.states, filter));
       matching.sort((first, second) => Number(a.plugs.includes(second.entity_id)) - Number(a.plugs.includes(first.entity_id)));
-      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", { className: `plug ${whyNot(plug.entity_id) ? "blocked" : ""}` }, [
+      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", { className: whyNot(plug.entity_id) ? "blocked" : "" }, [
         make("input", {
           attributes: { type: "checkbox", checked: a.plugs.includes(plug.entity_id), disabled: Boolean(whyNot(plug.entity_id)) },
           on: { change: (event) => {
@@ -513,8 +517,10 @@ export class GuidedAdd {
           this.relabelMainButton();
         } },
       }),
-      document.createTextNode(other.name),
-      make("small", { text: other.entity_id || "" }),
+      make("span", { className: "two-lines" }, [
+        make("span", { text: other.name }),
+        make("span", { className: "secondary", text: other.entity_id || "" }),
+      ]),
       whyNot(other) ? make("small", { className: "why", text: whyNot(other) }) : null,
     ]));
     return {
@@ -572,7 +578,7 @@ export class GuidedAdd {
             this.clearProblem();
           } },
         }),
-        document.createTextNode(this.friendlyName(entityId)),
+        make("span", { text: this.friendlyName(entityId) }),
         make("small", { text: this.readingOf(entityId) }),
       ]);
     drawSensors("");
@@ -883,7 +889,7 @@ export class GuidedAdd {
   }
 
   drawFinished() {
-    this.element.replaceChildren(make("div", { className: "finished" }, [
+    keepFocus(this.element, () => this.element.replaceChildren(make("div", { className: "finished" }, [
       make("h2", { text: `${this.created.name} is ready` }),
       make("p", { className: "hint", text: `Use ${this.created.entityId} in your automations and dashboards. It's in the RolePlug list now.` }),
       make("div", { className: "buttons" }, [
@@ -891,7 +897,7 @@ export class GuidedAdd {
         make("button", { className: "main", text: "Back to the list", attributes: { type: "button" }, on: { click: () => this.onDone() } }),
         make("span", { className: "space" }),
       ]),
-    ]));
+    ])));
   }
 
   // ── Small helpers ──────────────────────────────────────────────────────
