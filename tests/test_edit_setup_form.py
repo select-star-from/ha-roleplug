@@ -4,6 +4,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry
 
+from custom_components.roleplug.plug_choices import name_of_plug
 from custom_components.roleplug.settings_keys import (
     ICON,
     IN_SERVICE_BY_DATE,
@@ -42,10 +43,11 @@ TREE = "Tree"
 async def test_edit_opens_on_a_menu_of_sections_with_summaries(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A, PLUG_B)
     porch = await create_switch(hass, PORCH, [PLUG_A, PLUG_B])
+    hass.states.async_set(PLUG_A, "on", {"friendly_name": "Porch plug"})
     result = await open_edit_setup(hass, porch)
     assert result["type"] is FlowResultType.MENU
     assert result["menu_options"] == ["basics", "plugs", "virtual_switches", "power", "schedule_switch", "season", "offline"]
-    assert PLUG_A in result["description_placeholders"]["plugs"]
+    assert result["description_placeholders"]["plugs"].startswith(f"Porch plug, {name_of_plug(hass, PLUG_B)}")
 
 
 async def test_swapping_a_plug_keeps_every_other_setting(hass: HomeAssistant):

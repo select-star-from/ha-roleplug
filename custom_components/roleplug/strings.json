@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Install RolePlug",
-        "description": "Installs RolePlug. You add virtual switches afterwards, from RolePlug in Devices & services."
+        "description": "Installs RolePlug. You add virtual switches afterwards, on RolePlug's page in the sidebar."
       }
     },
     "create_entry": {
-      "default": "RolePlug is ready. To add your first virtual switch, open RolePlug in Devices & services and choose **Add virtual switch**."
+      "default": "RolePlug is ready. To add your first virtual switch, open **RolePlug** in the sidebar and choose **Add virtual switch**."
     },
     "abort": {
-      "single_instance_allowed": "RolePlug is already installed. Open it in Devices & services to add or change virtual switches."
+      "single_instance_allowed": "RolePlug is already installed. Open it in the sidebar to add or change virtual switches."
     }
   },
   "config_subentries": {
@@ -22,7 +22,7 @@
       "step": {
         "user": {
           "title": "Add a virtual switch · step 1 of 3",
-          "description": "Name it.",
+          "description": "It's easier on RolePlug's own page: open **RolePlug** in the sidebar and choose **Add virtual switch**. You can also do it here.",
           "data": {
             "name": "[%key:component::roleplug::config_subentries::virtual_switch::step::basics::data::name%]",
             "show_as": "[%key:component::roleplug::config_subentries::virtual_switch::step::basics::data::show_as%]",
@@ -74,7 +74,7 @@
           "title": "Edit setup: {name}",
           "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Automatic schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service dates:** {season}\n**Offline plugs:** {offline}",
           "menu_options": {
-            "basics": "Basics: name and area",
+            "basics": "Basics: name, area and icon",
             "plugs": "Plugs",
             "virtual_switches": "Virtual switches: others it controls",
             "power": "Running and energy use",
@@ -94,7 +94,7 @@
           },
           "data_description": {
             "name": "What you'll see in dashboards and say to voice assistants. Renaming keeps the entity ID.",
-            "show_as": "Light suits lamps and decorations. Together with the name, this sets the entity ID (switch.… or light.…), which is fixed once the virtual switch is created.",
+            "show_as": "Light suits lamps and decorations. You can't change this later, because the entity ID starts with it, such as light.porch.",
             "area": "Where this virtual switch appears in Home Assistant.",
             "icon": "Optional. Leave empty for Home Assistant's standard switch or light icon."
           }
