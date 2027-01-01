@@ -58,7 +58,7 @@
             "running_for_seconds": "For at least",
             "stopped_for_seconds": "Counts as stopped after",
             "track_energy": "Track energy use",
-            "schedule_switch": "Add an automatic schedule switch"
+            "schedule_switch": "Add an Automatic schedule switch"
           },
           "data_description": {
             "power_sensors": "Their readings, in watts, are added together. The total shows when this virtual switch is actually working (Running) and how much energy it uses (Energy). A sensor that's offline counts as 0 W. The power of assigned virtual switches is added by itself.",
@@ -72,13 +72,13 @@
         },
         "reconfigure": {
           "title": "Edit setup: {name}",
-          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service dates:** {season}\n**Offline plugs:** {offline}",
+          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Automatic schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service dates:** {season}\n**Offline plugs:** {offline}",
           "menu_options": {
             "basics": "Basics: name and area",
             "plugs": "Plugs",
             "virtual_switches": "Virtual switches: others it controls",
             "power": "Running and energy use",
-            "schedule_switch": "Schedule switch",
+            "schedule_switch": "Automatic schedule switch",
             "shared_plugs": "Shared plugs: which one is in service",
             "season": "In service dates",
             "offline": "Offline plugs: when to warn"
@@ -143,9 +143,9 @@
           }
         },
         "schedule_switch": {
-          "title": "Schedule switch",
+          "title": "Automatic schedule switch",
           "data": {
-            "schedule_switch": "Add an automatic schedule switch"
+            "schedule_switch": "Add an Automatic schedule switch"
           },
           "data_description": {
             "schedule_switch": "Adds the Automatic schedule switch. Removing it later makes automations that check it stop at that check, so remove those conditions too."
