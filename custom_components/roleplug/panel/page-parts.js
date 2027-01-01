@@ -456,6 +456,15 @@ export const STYLE = `
                  margin: 0 0 var(--ha-space-2); overflow-wrap: anywhere; }
   .question > .note { margin: var(--ha-space-4) 0 0; }
   .question > .hint { margin: 0 0 var(--ha-space-4); }
+  /* The button lies over room kept at the end of the title, so it's never alone on a line. Raised from the middle of
+     the small letters to that of the capitals, without making its line taller. Home Assistant draws an icon in a
+     line of text: without height, that line doesn't push it down. */
+  .title-with-help { margin: 0 0 var(--ha-space-4); font-size: var(--ha-font-size-xl); line-height: var(--ha-line-height-condensed); }
+  .title-with-help h2 { display: inline; margin: 0; padding-right: var(--roleplug-target); }
+  .title-with-help .info { vertical-align: middle; margin: calc(-1 * var(--ha-space-3)) 0 calc(-1 * var(--ha-space-3)) calc(-1 * var(--roleplug-target));
+                           top: calc(-.09 * var(--ha-font-size-xl)); line-height: 0; }
+  .title-with-help + .hint { margin-top: calc(-1 * var(--ha-space-2)); }
+  .question .source b { white-space: nowrap; }
   .choices { display: flex; flex-direction: column; gap: var(--ha-space-2); }
   .choice { display: flex; gap: var(--ha-space-3); align-items: center; text-align: left; width: 100%; min-height: var(--roleplug-row);
             padding: var(--ha-space-3) var(--ha-space-4); border-radius: var(--ha-border-radius-md); border: var(--roleplug-line);
@@ -664,6 +673,7 @@ export const STYLE = `
   .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .line .what b { display: flex; align-items: center; font-weight: var(--ha-font-weight-medium); }
   .line .what small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
+  .line .what small b { display: inline; }
   .schedule-users .checked-by { list-style: none; margin: 0 0 calc(-1 * var(--ha-space-1)); padding: 0; }
   .checked-by a { display: block; line-height: var(--ha-space-4); padding: calc((var(--roleplug-listed-link) - var(--ha-space-4)) / 2) 0; }
   .schedule-users .direct-use span a { padding: calc((var(--roleplug-target) - 1em) / 2) 0; }

@@ -694,7 +694,7 @@ export class SwitchPage {
     });
     const hint = rows.length
       ? `These follow ${d.name}. Each can still be changed on its own.`
-      : `None. Choose any that should turn on and off with ${d.name}.`;
+      : "None yet.";
     return this.section("Assigned virtual switches", [
       make("p", { className: "hint", text: hint }),
       ...scrollingList("Assigned virtual switches", rows),

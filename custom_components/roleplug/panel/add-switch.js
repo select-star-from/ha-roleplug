@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { NO_READING, aboutNames, byName, canDim, choosingList, focusHeading, inBold, keepFocus, make, named, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
+import { NO_READING, aboutNames, byName, canDim, choosingList, focusHeading, inBold, infoButton, keepFocus, make, named, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
@@ -175,6 +175,7 @@ export class GuidedAdd {
     this.at = "kind";
     this.seen = new Set();
     this.shown = false; // a question has been drawn
+    this.helpOpen = null; // the question whose explanation is open
     this.backToSummary = false;
     this.problem = "";
     this.inTheWay = [];
@@ -350,8 +351,7 @@ export class GuidedAdd {
       this.editing ? null : make("div", { className: "progress", attributes: { "aria-hidden": "true" } },
         steps.map((_, index) => make("i", { className: index <= number ? "done" : "" }))),
       make("p", { className: "step", text: where }),
-      make("h2", { text: question.title }),
-      question.hint ? make("p", { className: "hint", text: question.hint }) : null,
+      ...this.titleWithHelp(question),
       ...question.parts,
       this.problem ? problemBox(this.problem) : null,
       this.inTheWay.length ? make("button", { className: "plain", text: `Take ${this.inTheWayNames()} out of service and save`,
@@ -373,6 +373,23 @@ export class GuidedAdd {
     if (TYPING_QUESTIONS.includes(this.at)) this.element.querySelector("input.text, select").focus();
     else if (!this.shown) focusHeading(this.element);
     this.shown = true;
+  }
+
+  // help: the longer explanation, behind an info button after the title's last word. It opens in
+  // place: drawing the question again would clear a search and scroll its list back up.
+  titleWithHelp({ title, hint, help = [] }) {
+    const heading = make("h2", { text: title });
+    const shortText = hint ? make("p", { className: "hint", text: hint }) : null;
+    if (!help.length) return [heading, shortText];
+    const isOpen = () => this.helpOpen === this.at;
+    const explanation = make("div", { className: "explain" }, help);
+    explanation.hidden = !isOpen();
+    const button = infoButton("this question", isOpen(), () => {
+      this.helpOpen = isOpen() ? null : this.at;
+      explanation.hidden = !isOpen();
+      button.setAttribute("aria-expanded", String(isOpen()));
+    });
+    return [make("div", { className: "title-with-help" }, [heading, button]), shortText, explanation];
   }
 
   // A list of big answer buttons. Picking one marks it; Next moves on.
@@ -475,8 +492,9 @@ export class GuidedAdd {
       on: { input: () => drawPlugs(find.value) } });
     return {
       title: `Which plugs power ${this.name}?`,
+      hint: `The plugs that ${this.name} turns on and off.${this.editing ? "" : " You can also add them later."}`,
+      help: this.explain("plugs"),
       parts: [
-        make("div", { className: "hint" }, this.explain("plugs")),
         make("label", { className: "field", text: "Find a plug", attributes: { for: "find" } }),
         find,
         entityIdsSwitch(this.hass, () => drawPlugs(find.value)),
@@ -535,8 +553,8 @@ export class GuidedAdd {
     drawSwitches();
     return {
       title: `Should ${this.name} control other virtual switches too?`,
+      help: this.explain("switches"),
       parts: [
-        make("div", { className: "hint" }, this.explain("switches")),
         ...(others.length ? [entityIdsSwitch(this.hass, drawSwitches)] : []),
         list.element,
       ],
@@ -595,8 +613,8 @@ export class GuidedAdd {
     drawSensors("");
     return {
       title: `Which sensors measure the power for ${this.name}?`,
+      help: this.explain("powerSensors"),
       parts: [
-        make("div", { className: "explain" }, this.explain("powerSensors")),
         make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search power sensors", "aria-label": "Search power sensors", autocomplete: "off" },
           on: { input: (event) => drawSensors(event.target.value) } }),
         list.element,
@@ -636,7 +654,8 @@ export class GuidedAdd {
     }
     return {
       title: `Do you want to know when ${this.name} is actually working?`,
-      parts: [make("div", { className: "hint" }, this.explain("running")), ...parts],
+      help: this.explain("running"),
+      parts,
     };
   }
 
@@ -655,8 +674,8 @@ export class GuidedAdd {
     const a = this.answers;
     return {
       title: `Keep a running total of the energy ${this.name} uses?`,
+      help: this.explain("energy"),
       parts: [
-        make("div", { className: "hint" }, this.explain("energy")),
         this.powerSource(),
         this.yesOrNo(a.trackEnergy, (value) => { a.trackEnergy = value; },
           { title: "Yes, track energy use", detail: "Adds Energy, in kWh, and Power, in watts" },
@@ -687,8 +706,9 @@ export class GuidedAdd {
     const toggle = this.scheduleEntityId();
     return {
       title: `Will automations turn ${this.name} on and off on a schedule?`,
+      hint: "You can add a switch to pause those automations. The switch doesn't run a schedule by itself.",
+      help: this.explain("schedule", { name: this.name, schedule_entity: toggle }),
       parts: [
-        make("div", { className: "explain" }, this.explain("schedule", { name: this.name, schedule_entity: toggle })),
         this.yesOrNo(a.schedule, (value) => { a.schedule = value; },
           { title: "Yes, add an Automatic schedule switch", detail: `Adds ${toggle}` },
           { title: "No, not needed", detail: "You can add it later in Setup" }),
@@ -700,8 +720,9 @@ export class GuidedAdd {
     const a = this.answers;
     return {
       title: `When should you hear that one of ${this.name}'s plugs is offline?`,
+      hint: "You'll see a warning in Home Assistant, but not on your phone.",
+      help: this.explain("offline", { name: this.name }),
       parts: [
-        make("div", { className: "explain" }, this.explain("offline", { name: this.name })),
         this.choiceButtons(Object.entries(WARN_OFFLINE).map(([value, title]) => ({ value, title, tag: value === DEFAULT_WARN_OFFLINE_AFTER ? "standard" : "" })),
           a.warnOfflineAfter, (value) => { a.warnOfflineAfter = value; }),
       ],
@@ -737,8 +758,8 @@ export class GuidedAdd {
     };
     return {
       title: `Put ${this.name} in service on dates every year?`,
+      help: this.explain("season", { name: this.name }),
       parts: [
-        make("div", { className: "explain" }, this.explain("season", { name: this.name })),
         this.yesOrNo(a.seasonOn, (value) => { a.seasonOn = value; },
           { title: "Yes, on these dates", detail: this.seasonInWords() },
           { title: "No, only by hand", detail: "In service is changed with its toggle or by automations" }),
