@@ -19,6 +19,7 @@ const GARDEN_PAGE = "/switch/id_of_Garden";
 const LOOKUP = "roleplug/plug_power_sensors";
 const THEMES = ["light", "dark"];
 const READABLE = 4.5; // DESIGN.md
+const BLUE_ON_WHITE = 3.2; // Home Assistant's own, in its light theme: 3.26
 const STANDS_OUT = 8; // of 255, between two shades of gray
 const EVERY_VIEW = {
   "the list": (page) => openPage(page, ""),
@@ -974,6 +975,62 @@ for (const theme of THEMES) {
     expect.soft(await contrastOf(page.getByText("Unavailable", { exact: true })), "Unavailable").toBeGreaterThanOrEqual(READABLE);
   });
 }
+
+// Each box with blue links or buttons on it. Blue is fainter there than on white.
+const BOXES = {
+  "a plug's automations": async (page, options) => {
+    await openPage(page, "/plugs", options);
+    await page.getByRole("button", { name: /switch Plug A directly/ }).click();
+    return page.locator(".plug-block");
+  },
+  "deleting a switch": async (page, options) => {
+    await openPage(page, PUMP_PAGE, options);
+    await press(page, "Delete Pump");
+    return page.locator(".explain.danger");
+  },
+  "a new switch's summary": async (page, options) => {
+    await answerUpToThePlugs(page, "Fountain", options);
+    await press(page, "Next");
+    await press(page, "Skip");
+    for (const about of [/actually working/, /running total/, /on a schedule/]) {
+      await expect(question(page)).toHaveText(about);
+      await page.getByRole("radio", { name: /^No/ }).click();
+      await press(page, "Next");
+    }
+    return page.locator(".summary");
+  },
+  "energy counted twice": async (page, options) => {
+    await openPage(page, PUMP_PAGE, { ...options, answering: COUNTED_TWICE });
+    return page.locator(".note");
+  },
+};
+
+for (const theme of THEMES) {
+  for (const [name, show] of Object.entries(BOXES)) {
+    test(`blue is as easy to read on a box as on white: ${name}, ${theme}`, async ({ page }) => {
+      const box = await show(page, { theme });
+      const blue = box.locator("a, button.plain:not(.danger)");
+      await expect(blue.first()).toBeVisible();
+      await page.mouse.move(0, 0); // not hovering
+      for (const link of await blue.all()) {
+        await expect.poll(() => contrastOf(link), await link.textContent()).toBeGreaterThanOrEqual(BLUE_ON_WHITE);
+      }
+    });
+  }
+}
+
+test("toggles and blue on white keep Home Assistant's own blue", async ({ page }) => {
+  await openPage(page, "/plugs", { changed: { "switch.plug_a": "on" } });
+  await page.getByRole("button", { name: /switch Plug A directly/ }).click();
+  const own = await page.evaluate(() => {
+    const swatch = document.body.appendChild(document.createElement("i"));
+    swatch.style.color = "var(--primary-color)";
+    return getComputedStyle(swatch).color;
+  });
+  await expect(page.locator(".plug-block button.slider.is-on").first()).toHaveCSS("background-color", own);
+  await openPage(page, PUMP_PAGE);
+  await expect(button(page, "Change Energy use")).toHaveCSS("color", own);
+});
 
 // ── By keyboard ───────────────────────────────────────────────────────────
 // Focus used to land on whatever took the place of the button pressed: Cancel, and a second Enter switched the plug.

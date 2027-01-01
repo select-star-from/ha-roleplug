@@ -277,6 +277,9 @@ export const STYLE = `
           --roleplug-measures: 116px;                    /* room for "Measures power", so what follows lines up */
           --roleplug-line: var(--ha-border-width-sm) solid var(--divider-color);
           --roleplug-primary-tint: rgba(var(--rgb-primary-color), 0.15);
+          /* Blue text. On a gray, red or orange box a light theme's blue is too faint, so there it's mixed with the text color. */
+          --roleplug-link: var(--primary-color);
+          --roleplug-link-on-box: color-mix(in srgb, var(--primary-color) 85%, var(--primary-text-color));
           /* Hover, as Material's state layer: the button's own color, faint. */
           --roleplug-hover-primary: rgba(var(--rgb-primary-color), 0.08);
           --roleplug-hover-plain: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.06);
@@ -314,7 +317,7 @@ export const STYLE = `
   button.main, button.plain { border: 0; border-radius: var(--ha-border-radius-pill); min-height: var(--roleplug-target);
                               padding: var(--ha-space-2) var(--ha-space-4); font-weight: var(--ha-font-weight-medium); }
   button.main { background: var(--primary-color); color: var(--text-primary-color); }
-  button.plain { background: transparent; color: var(--primary-color); padding-inline: var(--ha-space-3); } /* Material's text button: 12px */
+  button.plain { background: transparent; color: var(--roleplug-link); padding-inline: var(--ha-space-3); } /* Material's text button: 12px */
   button.plain:hover { background: var(--roleplug-hover-primary); }
   .icon-only { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0;
                      width: var(--roleplug-target); height: var(--roleplug-target); border: 0; background: transparent;
@@ -324,6 +327,9 @@ export const STYLE = `
   .icon-only::before { content: ""; position: absolute; width: var(--roleplug-hover-circle); height: var(--roleplug-hover-circle);
                              border-radius: var(--ha-border-radius-circle); }
   .icon-only:hover::before { background: var(--roleplug-hover-plain); }
+  :host([dark]) { --roleplug-link-on-box: var(--primary-color); }
+  .plug-block, .summary, .explain, .note, .problem { --roleplug-link: var(--roleplug-link-on-box); }
+  .section .summary { --roleplug-link: var(--primary-color); } /* not on a box */
   .card { background: var(--card-background-color); border-radius: var(--ha-border-radius-lg);
           border: var(--roleplug-line); overflow: hidden; }
   .hint { color: var(--secondary-text-color); }
@@ -411,7 +417,7 @@ export const STYLE = `
   .plug-list label.blocked { cursor: default; color: var(--secondary-text-color); }
   .plug-list small.why { grid-column: 1 / -1; margin-left: 0; padding-left: var(--ha-space-8); font-family: inherit; }
   .line .what b a { display: inline-flex; align-items: center; min-height: var(--roleplug-target); }
-  .line .what b a, .chain a { color: var(--primary-color); text-decoration: none; }
+  .line .what b a, .chain a { color: var(--roleplug-link); text-decoration: none; }
   .line .what b a.icon-only { justify-content: center; margin-left: calc(-1 * var(--ha-space-1)); color: var(--secondary-text-color); }
   .line .what b a.icon-only ha-icon { --mdc-icon-size: var(--ha-space-4); }
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
@@ -514,7 +520,7 @@ export const STYLE = `
   .direct-uses { padding: 0 var(--ha-space-4) var(--ha-space-3) var(--ha-space-14); }
   .direct-heading { display: flex; flex-direction: column; margin: 0 0 var(--ha-space-1); }
   .direct-heading .primary { font-weight: var(--ha-font-weight-medium); }
-  .use-link { display: flex; align-items: center; gap: var(--ha-space-3); min-height: var(--roleplug-target); color: var(--primary-color); text-decoration: none; }
+  .use-link { display: flex; align-items: center; gap: var(--ha-space-3); min-height: var(--roleplug-target); color: var(--roleplug-link); text-decoration: none; }
   .direct-use { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--ha-space-4); }
   .move-preview { margin: 0 0 var(--ha-space-3); padding: var(--ha-space-4); border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); }
   .moved { padding: var(--ha-space-4); margin-bottom: var(--ha-space-4); }
@@ -593,7 +599,7 @@ export const STYLE = `
   .schedule-users > :empty { display: none; }
   .schedule-users { display: grid; gap: var(--ha-space-2); padding-bottom: var(--ha-space-3); overflow-wrap: anywhere; }
   .schedule-users small { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
-  .line .what small a, .schedule-users a, .use a, .explain a { color: var(--primary-color); text-decoration: none; }
+  .line .what small a, .schedule-users a, .use a, .explain a { color: var(--roleplug-link); text-decoration: none; }
   .line .what small a:hover, .schedule-users a:hover, .use a:hover, .explain a:hover { text-decoration: underline; }
   button.info:hover, button.info[aria-expanded="true"] { color: var(--primary-color); }
   button.info:hover::before { background: var(--roleplug-hover-primary); }
