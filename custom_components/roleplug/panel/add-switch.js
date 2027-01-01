@@ -508,7 +508,8 @@ export class GuidedAdd {
       const repeat = other.repeats_plug;
       return repeat ? `${repeat.plug} is already in ${repeat.already_in || this.name}` : "";
     };
-    const rows = [...this.fit.virtual_switches].sort((first, second) => byName(first.name, second.name)).map((other) => make("label", { className: whyNot(other) ? "blocked" : "" }, [
+    const others = [...this.fit.virtual_switches].sort((first, second) => byName(first.name, second.name));
+    const rows = () => others.map((other) => make("label", { className: whyNot(other) ? "blocked" : "" }, [
       make("input", {
         attributes: { type: "checkbox", checked: a.virtualSwitches.includes(other.id), disabled: Boolean(whyNot(other)) },
         on: { change: (event) => {
@@ -519,16 +520,18 @@ export class GuidedAdd {
       }),
       make("span", { className: "two-lines" }, [
         make("span", { text: other.name }),
-        make("span", { className: "secondary", text: other.entity_id || "" }),
+        other.entity_id ? entityIdOf(other, others, this.hass) : null,
       ]),
       whyNot(other) ? make("small", { className: "why", text: whyNot(other) }) : null,
     ]));
     const list = choosingList("Virtual switches");
-    list.fill(rows.length ? rows : [make("p", { className: "message", text: "There are no other virtual switches yet." })]);
+    const drawSwitches = () => list.fill(others.length ? rows() : [make("p", { className: "message", text: "There are no other virtual switches yet." })]);
+    drawSwitches();
     return {
       title: `Should ${this.name} control other virtual switches too?`,
       parts: [
         make("div", { className: "hint" }, this.explain("switches")),
+        ...(others.length ? [entityIdsSwitch(this.hass, drawSwitches)] : []),
         list.element,
       ],
     };

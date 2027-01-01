@@ -928,6 +928,24 @@ async function besideItsCheckbox(page, name) {
   expect(row).toEqual({ toTheRight: true, level: true, fits: true });
 }
 
+test("choosing virtual switches: entity IDs show if asked for, or where two names are the same", async ({ page }) => {
+  const fits = REPLIES["changing Garden: what fits with its switches"];
+  const [pond, pump] = fits.virtual_switches;
+  const same = [1, 2].map((number) => ({ ...pump, id: `id_of_lamp_${number}`, name: "Lamp", entity_id: `light.lamp_${number}` }));
+  await openPage(page, GARDEN_PAGE, { answering: { "roleplug/assign_choices": { ...fits, virtual_switches: [pond, ...same] } } });
+  await press(page, "Choose virtual switches");
+  await expect(page.getByText("light.lamp_1")).toBeVisible();
+  await expect(page.getByText("light.lamp_2")).toBeVisible();
+  await expect(page.getByText(pond.entity_id, { exact: true })).toHaveCount(0);
+
+  const box = page.getByRole("checkbox", { name: /^Pond/ });
+  const checked = await box.isChecked();
+  await box.click();
+  await page.getByRole("switch", { name: "Show entity IDs" }).click();
+  await expect(page.getByText(pond.entity_id, { exact: true })).toBeVisible();
+  expect(await box.isChecked()).toBe(!checked); // the answer so far stays
+});
+
 test("a long name stays beside its checkbox on a phone: virtual switches", async ({ page }) => {
   await page.setViewportSize(PHONE);
   const fits = REPLIES["changing Garden: what fits with its switches"];
