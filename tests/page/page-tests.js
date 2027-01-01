@@ -1028,6 +1028,22 @@ test("the links under Part of are easy to press", async ({ page }) => {
   }
 });
 
+for (const [length, name] of [["short", "Fan"], ["long", LONG_NAME]]) {
+  test(`on a phone, the top of a switch's page has the same two rows with a ${length} name`, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...REPLIES["Pump's page"], name } } });
+    const top = page.locator(".switch-heading");
+    const [icon, title, status, device, card] = await Promise.all([top.locator("ha-icon"), top.locator(".title"), top.locator(".chip"),
+      button(page, "Open device page"), page.locator(".card").first()].map((each) => each.boundingBox()));
+    expect(title.x).toBeGreaterThan(icon.x);
+    expect(title.y).toBeLessThanOrEqual(icon.y + icon.height); // beside it
+    expect(status.y).toBeGreaterThanOrEqual(title.y + title.height);
+    expect(status.x).toBe(card.x);
+    expect(device.y + device.height / 2).toBeCloseTo(status.y + status.height / 2, 0);
+    expect(device.x + device.width - 12).toBeCloseTo(card.x + card.width, 0); // 12px: beside the button's text
+  });
+}
+
 // Where each line of text starts, per link.
 const linesOf = (links) => links.evaluateAll((all) => all.map((link) => {
   const words = document.createRange();
