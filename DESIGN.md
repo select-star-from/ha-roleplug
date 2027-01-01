@@ -59,7 +59,8 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Remove** takes a plug off a switch and can be redone. **Delete** is permanent.
 - Buttons name the action and the thing: "Delete Porch Lights".
 - Errors say what failed and, where possible, what to do next. Use `whatFailed()`: "Couldn't turn off Pump: Connection lost."
-- **Names of automations, scripts and scenes** are often whole phrases. In a sentence or heading, set them in bold, error messages too: ``say`Couldn't read ${inBold(name)}` ``. Not in a list or a link, where the name stands alone, and not for plugs and virtual switches.
+- **Names of automations, scripts and scenes** are often whole phrases. In a sentence or heading, set them in bold, error messages too: ``say`Couldn't read ${inBold(name)}` ``. Not in a list or a link, where the name stands alone.
+- **Names of virtual switches and plugs** in a sentence: say what they are and set them in bold, as in "the virtual switch **Porch Lights**". Put several in a list, under a label that says what they are. Not needed for the switch whose page or questions it is: that name is in the title.
 - Use sentence case and American spelling, as Home Assistant does.
 
 ## Every screen must handle

@@ -660,12 +660,11 @@ test("partly in service: the page says so, and can finish it either way", async 
   expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_off", data: { entity_id: "switch.garden_in_service" } });
 });
 
-test("pausing a group says who is paused too, and who can't be", async ({ page }) => {
+test("the Automatic schedule of a group says which virtual switches go along, and changes right away", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
+  await expect(page.getByText("Also applies to this virtual switch:").getByRole("link", { name: "Pump" })).toBeVisible();
+  await expect(page.getByText("Doesn't apply to this virtual switch, which has no Automatic schedule switch:").getByRole("link", { name: "Pond" })).toBeVisible();
   await theSwitch(page, "Automatic schedule").click();
-  await expect(page.getByText("This also turns off the Automatic schedule switch of Pump.")).toBeVisible();
-  await expect(page.getByText("Pond has no Automatic schedule switch, so it can't be paused.")).toBeVisible();
-  await press(page, "Pause Garden");
   expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_off", data: { entity_id: "switch.garden_automatic_schedule" } });
 
   await openPage(page, GARDEN_PAGE, { changed: { "switch.pump_automatic_schedule": OUT } });
