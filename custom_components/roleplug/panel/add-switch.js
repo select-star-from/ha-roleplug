@@ -693,7 +693,7 @@ export class GuidedAdd {
     const toggle = this.scheduleEntityId();
     return {
       title: `Will automations turn ${this.name} on and off on a schedule?`,
-      hint: "You can add a switch to pause those automations. It doesn't run a schedule by itself.",
+      hint: "You can add a switch to pause those automations. The switch doesn't run a schedule by itself.",
       help: this.explain("schedule", { name: this.name, schedule_entity: toggle }),
       parts: [
         this.yesOrNo(a.schedule, (value) => { a.schedule = value; },
@@ -707,7 +707,7 @@ export class GuidedAdd {
     const a = this.answers;
     return {
       title: `When should you hear that one of ${this.name}'s plugs is offline?`,
-      hint: "You'll see a warning in Home Assistant. It isn't sent to your phone.",
+      hint: "You'll see a warning in Home Assistant, but not on your phone.",
       help: this.explain("offline", { name: this.name }),
       parts: [
         this.choiceButtons(Object.entries(WARN_OFFLINE).map(([value, title]) => ({ value, title, tag: value === DEFAULT_WARN_OFFLINE_AFTER ? "standard" : "" })),

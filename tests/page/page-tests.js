@@ -1029,7 +1029,7 @@ test("a question's explanation stays open when an answer is chosen, and is close
   await expect(page.getByText(/^Adds an Energy entity/)).toBeVisible();
   await press(page, "Cancel");
   await press(page, "Change Offline plugs");
-  await expect(page.getByText("It isn't sent to your phone.")).toBeVisible();
+  await expect(page.getByText("You'll see a warning in Home Assistant, but not on your phone.")).toBeVisible();
   await expect(page.getByRole("button", { name: "About this question" })).toHaveAttribute("aria-expanded", "false");
 });
 
