@@ -22,7 +22,12 @@ from custom_components.roleplug.settings_keys import (
 )
 
 from .fake_plugs import PLUG_A, PLUG_B, PLUG_C, TURN_OFF, TURN_ON, add_fake_plugs
-from .roleplug_setup import change_switch, create_switch, roleplug_entry
+from .roleplug_setup import (
+    change_switch,
+    create_switch,
+    roleplug_entry,
+    running_switch,
+)
 from .test_groups_as_plugs import GROUP, add_group, press, state_of
 from .test_panel import ask, start_web_server
 
@@ -208,6 +213,7 @@ async def test_the_last_change_to_a_schedule_wins(hass: HomeAssistant):
 async def test_one_without_a_schedule_isnt_paused_unseen(hass: HomeAssistant):
     ids = await christmas_with_three(hass)
     await press(hass, TURN_OFF, schedule_of("christmas"))
+    assert running_switch(hass, ids[LAMP]).automatic_schedule_on  # before the change below, which starts every switch again
     await change_switch(hass, ids[LAMP], **WITH_SCHEDULE)
     assert state_of(hass, schedule_of("lamp")) == STATE_ON
 
