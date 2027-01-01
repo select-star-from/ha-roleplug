@@ -15,6 +15,7 @@ WRITES
     the automations, dashboards and so on that use them.
 """
 
+from homeassistant.const import MAX_LENGTH_STATE_ENTITY_ID
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import entity_registry
 from homeassistant.util import slugify
@@ -29,6 +30,7 @@ from .other_virtual_switches import (
 
 NOT_VALID = "not_valid"
 TAKEN = "taken"
+TOO_LONG = "too_long"
 
 
 async def wait_until_restarted(hass: HomeAssistant) -> None:
@@ -68,6 +70,8 @@ def change_entity_ids(hass: HomeAssistant, switch_id: str, chosen: str) -> dict[
     registry = entity_registry.async_get(hass)
     changes = {now: f"{now.split('.')[0]}.{chosen}{ending}" for now, ending in endings_of(hass, switch_id).items()}
     for now, wanted in changes.items():
+        if len(wanted) > MAX_LENGTH_STATE_ENTITY_ID:
+            return {"problem": TOO_LONG, "entity_id": wanted}
         if not valid_entity_id(wanted):
             return {"problem": NOT_VALID, "entity_id": wanted}
         platform, object_id = wanted.split(".")

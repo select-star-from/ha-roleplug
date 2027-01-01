@@ -17,6 +17,7 @@ from custom_components.roleplug.settings_keys import (
     SHOW_AS_LIGHT,
     SHOWS_ON_WHEN,
     SHOWS_ON_WHEN_ANY_PLUG_IS_ON,
+    STOPPED_FOR_SECONDS,
     TRACK_ENERGY,
     TRACK_RUNNING,
 )
@@ -35,6 +36,7 @@ NO_EXTRAS = {
     TRACK_ENERGY: False,
     RUNNING_ABOVE_WATTS: RUNNING_ABOVE,
     RUNNING_FOR_SECONDS: RUNNING_FOR,
+    STOPPED_FOR_SECONDS: 0,
     SCHEDULE_SWITCH: False,
 }
 
@@ -194,3 +196,19 @@ async def test_a_switch_can_be_added_before_its_plugs(hass: HomeAssistant):
     (saved,) = roleplug_entry(hass).subentries.values()
     assert saved.data[PLUGS] == []
     assert hass.states.get("light.porch_lights").state == "unavailable"
+
+
+async def test_an_emptied_icon_is_left_out_not_saved_empty(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    result = await start_adding(hass)
+    result = await answer(hass, result, {NAME: PORCH, SHOW_AS: SHOW_AS_LIGHT, ICON: ""})
+    await finish_adding(hass, result, PORCH)
+    (saved,) = roleplug_entry(hass).subentries.values()
+    assert ICON not in saved.data
+
+
+async def test_an_icon_that_cannot_be_one_is_refused(hass: HomeAssistant):
+    result = await start_adding(hass)
+    result = await answer(hass, result, {NAME: PORCH, SHOW_AS: SHOW_AS_LIGHT, ICON: "pump"})
+    assert result["step_id"] == "user"
+    assert result["errors"] == {ICON: "icon_not_valid"}

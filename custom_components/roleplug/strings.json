@@ -186,6 +186,7 @@
       "error": {
         "name_is_empty": "Give it a name.",
         "name_is_taken": "Another virtual switch already has this name.",
+        "icon_not_valid": "Choose an icon from the list, or type one like mdi:pump.",
         "no_power_sensor_chosen": "Choose at least one power sensor, or turn off both Show when it's running and Track energy use.",
         "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}. Or pick a fix under \"How to fix it\" and save: your plug choices are kept.",
         "switch_would_loop": "{other} already contains {name}, so {name} can't contain {other}.",

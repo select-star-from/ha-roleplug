@@ -176,6 +176,7 @@ tests/
   test_season_watch.py       end to end: a switch puts itself in and out of service by date
   test_code_rules.py         the rules on this page that a test can check, no Home Assistant needed
   test_fuzz_logic.py         made-up input for the logic files, no Home Assistant needed
+  test_fuzz_fields.py        made-up input for every field, on the page and in the forms: saved as meant, or refused with a reason
   test_look_inside.py  test_loop_guard.py                    logic, no Home Assistant needed
   test_outlet_power.py                                       logic, no Home Assistant needed
   test_area_commands.py      end to end: turning off a whole area leaves In service and Automatic schedule alone
@@ -199,6 +200,7 @@ tests/
   test_page_replies.py       records what RolePlug answers the page, and checks the page's tests still use it
   page/                      the page's own tests, in a real browser (npm test)
     page-tests.js              adding and changing a switch, dimming, failures and refusals, phone width
+    fields-tests.js            every box that can be typed in, filled in with awkward things
     stand-in.js                stands in for Home Assistant, answering from replies.json
     theme.js                   Home Assistant's standard colors and sizes, light and dark
   real/                      whole journeys in a real, running Home Assistant (npm run test:real)

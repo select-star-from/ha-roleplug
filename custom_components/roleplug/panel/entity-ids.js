@@ -18,6 +18,7 @@ const ENTITY_ID_CHANGES = "roleplug/entity_id_changes";
 const CHANGE_ENTITY_IDS = "roleplug/change_entity_ids";
 const PROBLEMS = {
   not_valid: "can't be used. Use lowercase letters, numbers and single underscores between them.",
+  too_long: "is too long. Use fewer letters.",
   taken: "is already used by something else. Try another.",
 };
 

@@ -460,6 +460,7 @@ export const STYLE = `
                        font: inherit; color: var(--primary-text-color); background: var(--card-background-color);
                        border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); }
   input.number { width: 90px; }
+  input[aria-invalid="true"] { border-color: var(--error-color); }
   .preview { color: var(--secondary-text-color); margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
   .preview code { color: var(--primary-text-color); font-family: var(--ha-font-family-code); }
   .plug-list { border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); overflow: hidden; margin-top: var(--ha-space-2); }

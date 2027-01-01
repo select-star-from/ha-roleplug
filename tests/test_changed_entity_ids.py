@@ -2,7 +2,7 @@
 from RolePlug's page. Nothing about the switch itself may change."""
 
 import pytest
-from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.const import MAX_LENGTH_STATE_ENTITY_ID, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry, entity_registry
 
@@ -134,6 +134,18 @@ async def test_an_entity_id_home_assistant_would_not_accept_is_refused(hass: Hom
     switch_id = await rename_pump(hass, hass_ws_client)
     assert (await change_to(hass, hass_ws_client, switch_id, typed))["problem"] == "not_valid"
     assert hass.states.get("switch.pump")
+
+
+async def test_an_entity_id_that_is_too_long_says_so(hass: HomeAssistant, hass_ws_client):
+    switch_id = await rename_pump(hass, hass_ws_client)
+    assert (await change_to(hass, hass_ws_client, switch_id, "x" * MAX_LENGTH_STATE_ENTITY_ID))["problem"] == "too_long"
+    assert hass.states.get("switch.pump")
+
+
+async def test_a_deleted_switch_is_not_said_to_be_changed(hass: HomeAssistant, hass_ws_client):
+    await rename_pump(hass, hass_ws_client)
+    reply = await ask(hass, hass_ws_client, CHANGE_ENTITY_IDS, switch_id="gone", chosen="fountain")
+    assert reply["error"]["code"] == "not_found"
 
 
 async def test_when_one_of_them_is_taken_none_are_changed(hass: HomeAssistant, hass_ws_client):
