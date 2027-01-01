@@ -808,9 +808,9 @@ export class SwitchPage {
   usedBy() {
     const d = this.details;
     const parts = d.used_by.length
-      ? [make("div", { className: "uses-list" }, d.used_by.map((item) => make("div", { className: "use" }, [
+      ? [make("div", { className: "uses-list" }, scrollingList("Used by", d.used_by.map((item) => make("div", { className: "use" }, [
           this.link(item), make("small", { text: item.kind === "script" ? "Script" : "Automation" }),
-        ])))]
+        ]))))]
       : [make("p", { className: "hint", text: `No Home Assistant automations or scripts use ${d.name} yet.` })];
     if (d.node_red) parts.push(make("p", { className: "hint small", text: NODE_RED_NOTE }));
     return this.section("Used by", parts);
