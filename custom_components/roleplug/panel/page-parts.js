@@ -241,12 +241,32 @@ function fitHeight(list, rows, most) {
 
 export function scrollingList(label, rows) {
   if (rows.length <= MOST_ROWS) return rows;
-  const list = make("div", { className: "scroll-list", attributes: { role: "group", "aria-label": label, tabindex: "0" }, on: { scroll: () => fadeEdges(list) } }, rows);
-  new ResizeObserver(() => {
+  const list = make("div", { className: "scroll-list", attributes: { role: "group", "aria-label": label }, on: { scroll: () => fadeEdges(list) } }, rows);
+  const button = make("button", { className: "plain show-all", attributes: { type: "button", "data-control": `show-all ${label}` }, on: { click: () => {
+    showAll(list, !list.classList.contains("all"));
+    // The button was at the end of a long list: without this, the page would now show something further down.
+    if (!list.classList.contains("all")) (list.closest(".card") || list).scrollIntoView({ block: "nearest" });
+  } } });
+  showAll(list, false, button);
+  new ResizeObserver(() => showAll(list, list.classList.contains("all"), button)).observe(list);
+  return [list, button];
+}
+
+// All rows, or ten that scroll. On a phone, scrolling a list inside the page is awkward.
+function showAll(list, all, button = list.nextElementSibling) {
+  const rows = [...list.children];
+  const words = all ? "Show fewer" : `Show all ${rows.length}`;
+  list.classList.toggle("all", all);
+  button.textContent = words;
+  button.setAttribute("aria-label", `${words}: ${list.getAttribute("aria-label")}`);
+  if (all) {
+    list.removeAttribute("tabindex"); // nothing to scroll
+    list.style.maxHeight = "";
+  } else {
+    list.tabIndex = 0;
     fitHeight(list, rows.slice(0, MOST_ROWS + 1), innerWidth < PHONE_WIDTH ? innerHeight * MOST_OF_A_PHONE : Infinity);
-    fadeEdges(list);
-  }).observe(list);
-  return [list];
+  }
+  fadeEdges(list);
 }
 
 // A list to choose from, with a checkbox in each row. Its rows change while someone searches: give them to fill().
@@ -270,14 +290,18 @@ export function choosingList(label) {
   };
 }
 
-// Redrawing makes new lists, scrolled to the top. This puts them back where they were.
+// Redrawing makes new lists, scrolled to the top and with ten rows. This puts them back how they were.
 export function keepScroll(area, redraw) {
   const before = new Map([...area.querySelectorAll(".scroll-list")].map((list) =>
-    [list.getAttribute("aria-label"), { top: list.scrollTop, height: list.style.maxHeight }]));
+    [list.getAttribute("aria-label"), { top: list.scrollTop, height: list.style.maxHeight, all: list.classList.contains("all") }]));
   redraw();
   for (const list of area.querySelectorAll(".scroll-list")) {
     const was = before.get(list.getAttribute("aria-label"));
     if (!was) continue;
+    if (was.all) {
+      showAll(list, true);
+      continue;
+    }
     list.style.maxHeight = was.height; // it can't scroll until it has its height
     list.scrollTop = was.top;
   }
@@ -609,6 +633,7 @@ export const STYLE = `
                  overflow-y: auto; margin: 0 calc(-1 * var(--ha-space-4)); padding: 0 var(--ha-space-4);
                  border-top: var(--roleplug-line); border-bottom: var(--roleplug-line); }
   .plug-list > .scroll-list { margin: 0; padding: 0; border: 0; } /* the box around it has the border, so that doesn't fade */
+  .show-all { display: block; margin: var(--ha-space-1) auto 0; }
   .scroll-list.more-above { --above: var(--ha-space-8); }
   .scroll-list.more-below { --below: var(--ha-space-8); }
   .scroll-list:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); mask-image: none; } /* the whole outline shows */

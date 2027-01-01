@@ -817,6 +817,44 @@ test("more than ten automations under Used by scroll inside the card", async ({ 
   await expect(list).toHaveClass("scroll-list more-above");
 });
 
+test("Show all opens the whole list, and it stays open when a plug changes", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openWithPlugs(page, 10);
+  await expect(page.getByRole("button", { name: /^Show all/ })).toHaveCount(0);
+
+  await openWithPlugs(page, 20);
+  const list = page.getByRole("group", { name: "Assigned plugs" });
+  const whole = () => list.evaluate((box) => box.scrollHeight === box.clientHeight);
+  await expect.poll(whole).toBe(false);
+  await page.keyboard.press("Tab"); // by keyboard from here
+  const more = page.getByRole("button", { name: "Show all 20: Assigned plugs" });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  const fewer = page.getByRole("button", { name: "Show fewer: Assigned plugs" });
+  await expect(fewer).toBeFocused();
+  await expect(list).toHaveClass("scroll-list all");
+  expect(await whole()).toBe(true);
+
+  await changeState(page, "switch.strip_1", "off");
+  await expect(list.getByText("Off", { exact: true })).toHaveCount(1);
+  expect(await whole()).toBe(true);
+  await expect(fewer).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(more).toBeFocused();
+  await expect.poll(whole).toBe(false);
+});
+
+test("after Show fewer, the card is still in view", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openWithPlugs(page, 30);
+  await page.addStyleTag({ content: "html { overflow-anchor: none; }" }); // not every browser makes up for the change by itself
+  await page.getByRole("button", { name: "Show all 30: Assigned plugs" }).click();
+  await page.getByRole("button", { name: "Show fewer: Assigned plugs" }).click();
+  await expect(page.getByRole("heading", { name: "Assigned plugs" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Show all 30: Assigned plugs" })).toBeInViewport();
+});
+
 const MOST_TO_CHOOSE_FROM = 340; // DESIGN.md
 const heightOf = (list) => list.evaluate((box) => box.clientHeight);
 
