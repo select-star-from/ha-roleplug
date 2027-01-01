@@ -12,7 +12,7 @@ import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState
 const PHONE = { width: 375, height: 740 };
 const DESKTOP = { width: 1440, height: 1000 };
 const TARGET = 40; // DESIGN.md
-const LISTED_LINK = 28; // DESIGN.md
+const LISTED_LINK = 30; // DESIGN.md
 const LOPSIDED = 1.6; // times as long as the other column
 const PUMP_PAGE = "/switch/id_of_Pump";
 const GARDEN_PAGE = "/switch/id_of_Garden";
@@ -922,6 +922,37 @@ test("the links under Part of are easy to press", async ({ page }) => {
   for (const [link, id] of [[links.first(), long.id], [links.last(), garden.id]]) {
     await link.click();
     expect(new URL(page.url()).pathname).toContain(id);
+  }
+});
+
+// Where each line of text starts, per link.
+const linesOf = (links) => links.evaluateAll((all) => all.map((link) => {
+  const words = document.createRange();
+  words.selectNodeContents(link);
+  return [...new Set([...words.getClientRects()].map((line) => Math.round(line.top)))];
+}));
+
+for (const list of ["Automatic schedule", "Part of"]) {
+  test(`a name that wraps stays together, apart from the next one: ${list}`, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    const names = ["Evening", `${LONG_NAME} and the hall`, "Night"];
+    await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...REPLIES["Pump's page"],
+      groups_above: names.map((name) => [{ id: name, name }]),
+      schedule_checked_by: names.map((name) => ({ entity_id: `automation.${name.length}`, name, kind: "automation", edit_path: "/config" })) } } });
+    const links = page.locator(list === "Part of" ? ".chain a" : ".checked-by a");
+    const [, [first, second], [next]] = await linesOf(links);
+    expect(next - second).toBeGreaterThan(1.5 * (second - first));
+    for (const link of await links.all()) expect.soft(await pressableHeight(link), await link.textContent()).toBeGreaterThanOrEqual(LISTED_LINK);
+  });
+}
+
+test("an automation that ignores the schedule is easy to press, beside its button", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const ignoring = ["Evening", "Night"].map((name) => ({ entity_id: `automation.${name}`, name, kind: "automation", edit_path: "/config" }));
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...REPLIES["Pump's page"], schedule_ignored_by: ignoring } } });
+  for (const { name } of ignoring) {
+    expect.soft(await pressableHeight(page.getByRole("link", { name, exact: true })), name).toBeGreaterThanOrEqual(TARGET);
+    expect.soft(await pressableHeight(page.getByRole("button", { name: `Add schedule check to ${name}` })), `${name}'s button`).toBeGreaterThanOrEqual(TARGET);
   }
 });
 

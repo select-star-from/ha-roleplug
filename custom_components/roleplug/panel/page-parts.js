@@ -262,6 +262,7 @@ const ONLY_FOR_SCREEN_READERS = "position: absolute; width: 1px; height: 1px; ov
 export const STYLE = `
   /* RolePlug's own sizes. Every other size is one of Home Assistant's (DESIGN.md). */
   :host { --roleplug-target: var(--ha-space-10);         /* smallest thing to press: 40px */
+          --roleplug-listed-link: 30px;                  /* links listed under each other, which 40px would spread too far */
           --roleplug-row: var(--ha-space-14);            /* shortest row: 56px */
           --roleplug-item: var(--ha-space-12);           /* a plug or switch in a card, one line: 48px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
@@ -414,9 +415,12 @@ export const STYLE = `
   .line .what b a.icon-only { justify-content: center; margin-left: calc(-1 * var(--ha-space-1)); color: var(--secondary-text-color); }
   .line .what b a.icon-only ha-icon { --mdc-icon-size: var(--ha-space-4); }
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
-  .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
-  /* Room to press, in the space that's already around the link: padding doesn't move the lines. A link by itself has more. */
-  .chain a { padding: var(--ha-space-2) 0; }
+  /* A name that wraps keeps its lines together: the room is around it. */
+  .chain { margin: 0; padding: calc((var(--roleplug-listed-link) - 1lh) / 2) 0; line-height: var(--ha-line-height-condensed); overflow-wrap: anywhere; }
+  .chain:first-of-type { margin-top: var(--ha-space-1); }
+  .chain:last-of-type { margin-bottom: calc(-1 * var(--ha-space-1)); }
+  /* Padding makes a link easier to press without moving the lines. One by itself has room for more. */
+  .chain a { padding: calc((var(--roleplug-listed-link) - 1lh) / 2 + 1px) 0; }
   .chain:only-of-type a:only-of-type { padding: var(--ha-space-3) 0; }
   .plug-list + .hint:not(:empty) { margin: var(--ha-space-2) 0 0; }
   .plug-list .features { grid-template-columns: repeat(3, var(--ha-space-8)); }
@@ -579,7 +583,10 @@ export const STYLE = `
   .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .line .what b { display: flex; align-items: center; font-weight: var(--ha-font-weight-medium); }
   .line .what small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
-  .schedule-users ul.checked-by { list-style: none; margin: 0; padding: 0; }
+  .schedule-users ul.checked-by { list-style: none; margin: 0 0 calc(-1 * var(--ha-space-1)); padding: 0; }
+  .checked-by a { display: block; line-height: var(--ha-space-4); padding: calc((var(--roleplug-listed-link) - var(--ha-space-4)) / 2) 0; }
+  .schedule-users .direct-use span a { padding: calc((var(--roleplug-target) - 1em) / 2) 0; }
+  .schedule-users > div > small { display: block; }
   .schedule-users .move-preview { margin: var(--ha-space-1) 0 var(--ha-space-2); }
   .schedule-users .direct-use { font-size: var(--ha-font-size-s); }
   .schedule-users .direct-use button { margin-left: auto; }
