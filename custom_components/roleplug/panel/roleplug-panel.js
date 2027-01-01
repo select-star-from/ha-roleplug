@@ -57,6 +57,7 @@ class RolePlugPanel extends HTMLElement {
     this._hass = hass;
     if (!this.main) this.drawFrame();
     this.menuButton.hass = hass;
+    this.toggleAttribute("dark", Boolean(hass.themes?.darkMode)); // for the styles
     this.marketplaceLink.hidden = !hass.config.components.includes(MARKETPLACE);
     if (this.view) this.view.update(hass);
     this.show();

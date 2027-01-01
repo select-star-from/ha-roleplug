@@ -29,7 +29,7 @@ Use theme variables only, so light, dark and custom themes all work.
 
 Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1). Home Assistant's red is too faint for text: use `--roleplug-error-text` instead, and `--roleplug-error-filled` behind white text.
 
-One deliberate exception: links and buttons keep Home Assistant's own blue, so they match the rest of Home Assistant. In its light theme that's about 3:1. Don't use blue for anything that must be read, such as a message.
+One deliberate exception: links and buttons keep Home Assistant's own blue, so they match the rest of Home Assistant. In its light theme that's about 3:1 on white, and less on a gray, red or orange box. Links and text buttons use `--roleplug-link`, which is slightly darker on those boxes, so it's as easy to read there. Don't use blue for anything that must be read, such as a message.
 
 ## Components
 
@@ -42,7 +42,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Links in a list with other controls:** plain name, then `iconLink()`, so the card isn't all blue. Entity IDs only where two names are the same.
 - **Entity IDs in a list of plugs:** one press away, with `entityIdsSwitch()` above the list. Where two names are the same, they always show.
 - **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.
-- **Targets:** things to press have a target of at least 40px. What's drawn, including the hover background, fits the content: a small icon or pill can look smaller, with its target extended past its edge.
+- **Targets:** things to press have a target of at least 40px. What's drawn, including the hover background, fits the content: a small icon or pill can look smaller, with its target extended past its edge. Links listed under each other in a card have 30px (`--roleplug-listed-link`), so the list doesn't fall apart. If a name wraps, its lines are closer together than the names are.
 - **Hover:** a faint tint of the button's own color (Material's state layer), not the gray surface color.
 - **Icons:** Material Design Icons through `ha-icon`, never text symbols such as ⓘ, ⚠ or ×.
 - **Toggles:** apply immediately, with no Save button.

@@ -291,6 +291,7 @@ const ONLY_FOR_SCREEN_READERS = "position: absolute; width: 1px; height: 1px; ov
 export const STYLE = `
   /* RolePlug's own sizes. Every other size is one of Home Assistant's (DESIGN.md). */
   :host { --roleplug-target: var(--ha-space-10);         /* smallest thing to press: 40px */
+          --roleplug-listed-link: 30px;                  /* links listed under each other, which 40px would spread too far */
           --roleplug-row: var(--ha-space-14);            /* shortest row: 56px */
           --roleplug-item: var(--ha-space-12);           /* a plug or switch in a card, one line: 48px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
@@ -305,6 +306,9 @@ export const STYLE = `
           --roleplug-measures: 116px;                    /* room for "Measures power", so what follows lines up */
           --roleplug-line: var(--ha-border-width-sm) solid var(--divider-color);
           --roleplug-primary-tint: rgba(var(--rgb-primary-color), 0.15);
+          /* Blue text. On a gray, red or orange box a light theme's blue is too faint, so there it's mixed with the text color. */
+          --roleplug-link: var(--primary-color);
+          --roleplug-link-on-box: color-mix(in srgb, var(--primary-color) 85%, var(--primary-text-color));
           /* Hover, as Material's state layer: the button's own color, faint. */
           --roleplug-hover-primary: rgba(var(--rgb-primary-color), 0.08);
           --roleplug-hover-plain: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.06);
@@ -342,7 +346,7 @@ export const STYLE = `
   button.main, button.plain { border: 0; border-radius: var(--ha-border-radius-pill); min-height: var(--roleplug-target);
                               padding: var(--ha-space-2) var(--ha-space-4); font-weight: var(--ha-font-weight-medium); }
   button.main { background: var(--primary-color); color: var(--text-primary-color); }
-  button.plain { background: transparent; color: var(--primary-color); padding-inline: var(--ha-space-3); } /* Material's text button: 12px */
+  button.plain { background: transparent; color: var(--roleplug-link); padding-inline: var(--ha-space-3); } /* Material's text button: 12px */
   button.plain:hover { background: var(--roleplug-hover-primary); }
   .icon-only { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0;
                      width: var(--roleplug-target); height: var(--roleplug-target); border: 0; background: transparent;
@@ -352,6 +356,9 @@ export const STYLE = `
   .icon-only::before { content: ""; position: absolute; width: var(--roleplug-hover-circle); height: var(--roleplug-hover-circle);
                              border-radius: var(--ha-border-radius-circle); }
   .icon-only:hover::before { background: var(--roleplug-hover-plain); }
+  :host([dark]) { --roleplug-link-on-box: var(--primary-color); }
+  .plug-block, .summary, .explain, .note, .problem { --roleplug-link: var(--roleplug-link-on-box); }
+  .section .summary { --roleplug-link: var(--primary-color); } /* not on a box */
   .card { background: var(--card-background-color); border-radius: var(--ha-border-radius-lg);
           border: var(--roleplug-line); overflow: hidden; }
   .hint { color: var(--secondary-text-color); }
@@ -422,7 +429,8 @@ export const STYLE = `
   .day-fields { display: flex; gap: 0 var(--ha-space-6); flex-wrap: wrap; }
   .value.with-icon { display: flex; align-items: center; gap: var(--ha-space-2); }
   .value.with-icon ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
-  label.field input[type="checkbox"] { margin: 0 var(--ha-space-1) 0 0; }
+  .day-field label.field { display: flex; align-items: center; gap: var(--ha-space-2); min-height: var(--roleplug-target); margin: var(--ha-space-2) 0 0; }
+  .day-field input[type="checkbox"] { flex: 0 0 auto; margin: 0; }
   .day-field select { width: auto; margin-right: var(--ha-space-2); }
   input.text, input.number, select { width: 100%; box-sizing: border-box; min-height: var(--ha-space-11); padding: var(--ha-space-2) var(--ha-space-3);
                        font: inherit; color: var(--primary-text-color); background: var(--card-background-color);
@@ -438,11 +446,17 @@ export const STYLE = `
   .plug-list label.blocked { cursor: default; color: var(--secondary-text-color); }
   .plug-list small.why { grid-column: 1 / -1; margin-left: 0; padding-left: var(--ha-space-8); font-family: inherit; }
   .line .what b a { display: inline-flex; align-items: center; min-height: var(--roleplug-target); }
-  .line .what b a, .chain a { color: var(--primary-color); text-decoration: none; }
+  .line .what b a, .chain a { color: var(--roleplug-link); text-decoration: none; }
   .line .what b a.icon-only { justify-content: center; margin-left: calc(-1 * var(--ha-space-1)); color: var(--secondary-text-color); }
   .line .what b a.icon-only ha-icon { --mdc-icon-size: var(--ha-space-4); }
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
-  .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
+  /* A name that wraps keeps its lines together: the room is around it. */
+  .chain { margin: 0; padding: calc((var(--roleplug-listed-link) - 1lh) / 2) 0; line-height: var(--ha-line-height-condensed); overflow-wrap: anywhere; }
+  .chain:first-of-type { margin-top: var(--ha-space-1); }
+  .chain:last-of-type { margin-bottom: calc(-1 * var(--ha-space-1)); }
+  /* Padding makes a link easier to press without moving the lines. One by itself has room for more. */
+  .chain a { padding: calc((var(--roleplug-listed-link) - 1lh) / 2 + 1px) 0; }
+  .chain:only-of-type a:only-of-type { padding: var(--ha-space-3) 0; }
   .plug-list + .hint:not(:empty) { margin: var(--ha-space-2) 0 0; }
   .plug-list .features { grid-template-columns: repeat(3, var(--ha-space-8)); }
   .plug-list .feature { margin-right: 0; }
@@ -496,6 +510,8 @@ export const STYLE = `
                                     border-radius: var(--ha-border-radius-pill); color: var(--primary-text-color); }
   button.filter::after, button.warn-pill::after { content: ""; position: absolute; inset: var(--roleplug-pill-reach) 0; }
   button.filter { border: var(--ha-border-width-sm) solid var(--outline-color); background: transparent; }
+  /* The reach is measured from inside the border. */
+  button.filter::after { inset: calc(var(--roleplug-pill-reach) - var(--ha-border-width-sm)) calc(-1 * var(--ha-border-width-sm)); }
   button.filter.chosen { background: var(--roleplug-primary-tint); border-color: transparent; }
   .plug-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(180px, 2fr) 220px 110px;
               gap: var(--ha-space-4); align-items: center; padding: var(--ha-space-2) var(--ha-space-4); min-height: var(--roleplug-row);
@@ -533,7 +549,7 @@ export const STYLE = `
   .direct-uses { padding: 0 var(--ha-space-4) var(--ha-space-3) var(--ha-space-14); }
   .direct-heading { display: flex; flex-direction: column; margin: 0 0 var(--ha-space-1); }
   .direct-heading .primary { font-weight: var(--ha-font-weight-medium); }
-  .use-link { display: flex; align-items: center; gap: var(--ha-space-3); min-height: var(--roleplug-target); color: var(--primary-color); text-decoration: none; }
+  .use-link { display: flex; align-items: center; gap: var(--ha-space-3); min-height: var(--roleplug-target); color: var(--roleplug-link); text-decoration: none; }
   .direct-use { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--ha-space-4); }
   .move-preview { margin: 0 0 var(--ha-space-3); padding: var(--ha-space-4); border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); }
   .moved { padding: var(--ha-space-4); margin-bottom: var(--ha-space-4); }
@@ -603,14 +619,17 @@ export const STYLE = `
   .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .line .what b { display: flex; align-items: center; font-weight: var(--ha-font-weight-medium); }
   .line .what small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
-  .schedule-users ul.checked-by { list-style: none; margin: 0; padding: 0; }
+  .schedule-users ul.checked-by { list-style: none; margin: 0 0 calc(-1 * var(--ha-space-1)); padding: 0; }
+  .checked-by a { display: block; line-height: var(--ha-space-4); padding: calc((var(--roleplug-listed-link) - var(--ha-space-4)) / 2) 0; }
+  .schedule-users .direct-use span a { padding: calc((var(--roleplug-target) - 1em) / 2) 0; }
+  .schedule-users > div > small { display: block; }
   .schedule-users .move-preview { margin: var(--ha-space-1) 0 var(--ha-space-2); }
   .schedule-users .direct-use { font-size: var(--ha-font-size-s); }
   .schedule-users .direct-use button { margin-left: auto; }
   .schedule-users > :empty { display: none; }
   .schedule-users { display: grid; gap: var(--ha-space-2); padding-bottom: var(--ha-space-3); overflow-wrap: anywhere; }
   .schedule-users small { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
-  .line .what small a, .schedule-users a, .use a, .explain a { color: var(--primary-color); text-decoration: none; }
+  .line .what small a, .schedule-users a, .use a, .explain a { color: var(--roleplug-link); text-decoration: none; }
   .line .what small a:hover, .schedule-users a:hover, .use a:hover, .explain a:hover { text-decoration: underline; }
   button.info:hover, button.info[aria-expanded="true"] { color: var(--primary-color); }
   button.info:hover::before { background: var(--roleplug-hover-primary); }

@@ -7,16 +7,19 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState, contrastOf, failNext, listen, MESSAGES, messagesSent, openPage, REPLIES, saidSince } from "./stand-in.js";
+import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState, contrastOf, failNext, listen, MESSAGES, messagesSent, openPage, pressableHeight, REPLIES, saidSince } from "./stand-in.js";
 
 const PHONE = { width: 375, height: 740 };
 const DESKTOP = { width: 1440, height: 1000 };
+const TARGET = 40; // DESIGN.md
+const LISTED_LINK = 30; // DESIGN.md
 const LOPSIDED = 1.6; // times as long as the other column
 const PUMP_PAGE = "/switch/id_of_Pump";
 const GARDEN_PAGE = "/switch/id_of_Garden";
 const LOOKUP = "roleplug/plug_power_sensors";
 const THEMES = ["light", "dark"];
 const READABLE = 4.5; // DESIGN.md
+const BLUE_ON_WHITE = 3.2; // Home Assistant's own, in its light theme: 3.26
 const STANDS_OUT = 8; // of 255, between two shades of gray
 const EVERY_VIEW = {
   "the list": (page) => openPage(page, ""),
@@ -935,6 +938,71 @@ for (const theme of THEMES) {
   });
 }
 
+for (const [size, window] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
+  test(`the Plugs tab's filters and the checkboxes for dates are easy to press: ${size}`, async ({ page }) => {
+    await page.setViewportSize(window);
+    await openPage(page, "/plugs");
+    const filters = await page.locator("button.filter").all();
+    expect(filters.length).toBeGreaterThan(1);
+    for (const filter of filters) expect.soft(await pressableHeight(filter), await filter.textContent()).toBeGreaterThanOrEqual(TARGET);
+    await openPage(page, PUMP_PAGE);
+    await press(page, "Change In service dates");
+    await page.getByRole("radio", { name: /^Yes/ }).click();
+    for (const label of ["First day: goes in service", "Last day: out of service the day after"]) {
+      expect.soft(await pressableHeight(page.locator("label", { hasText: label })), label).toBeGreaterThanOrEqual(TARGET);
+    }
+  });
+}
+
+test("the links under Part of are easy to press", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const garden = { id: "id_of_Garden", name: "Garden" };
+  const long = { id: "id_of_another", name: LONG_NAME };
+  const links = page.locator(".chain a");
+  const partOf = (...chains) => openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...REPLIES["Pump's page"], groups_above: chains } } });
+
+  await partOf([garden]);
+  expect(await pressableHeight(links)).toBeGreaterThanOrEqual(TARGET);
+  await partOf([garden], [{ ...garden, name: "Terrace" }], [long], [garden]);
+  for (const link of await links.all()) expect.soft(await pressableHeight(link), await link.textContent()).toBeGreaterThanOrEqual(LISTED_LINK);
+  await partOf([long, garden]); // over more than one line
+  for (const [link, id] of [[links.first(), long.id], [links.last(), garden.id]]) {
+    await link.click();
+    expect(new URL(page.url()).pathname).toContain(id);
+  }
+});
+
+// Where each line of text starts, per link.
+const linesOf = (links) => links.evaluateAll((all) => all.map((link) => {
+  const words = document.createRange();
+  words.selectNodeContents(link);
+  return [...new Set([...words.getClientRects()].map((line) => Math.round(line.top)))];
+}));
+
+for (const list of ["Automatic schedule", "Part of"]) {
+  test(`a name that wraps stays together, apart from the next one: ${list}`, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    const names = ["Evening", `${LONG_NAME} and the hall`, "Night"];
+    await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...REPLIES["Pump's page"],
+      groups_above: names.map((name) => [{ id: name, name }]),
+      schedule_checked_by: names.map((name) => ({ entity_id: `automation.${name.length}`, name, kind: "automation", edit_path: "/config" })) } } });
+    const links = page.locator(list === "Part of" ? ".chain a" : ".checked-by a");
+    const [, [first, second], [next]] = await linesOf(links);
+    expect(next - second).toBeGreaterThan(1.5 * (second - first));
+    for (const link of await links.all()) expect.soft(await pressableHeight(link), await link.textContent()).toBeGreaterThanOrEqual(LISTED_LINK);
+  });
+}
+
+test("an automation that ignores the schedule is easy to press, beside its button", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const ignoring = ["Evening", "Night"].map((name) => ({ entity_id: `automation.${name}`, name, kind: "automation", edit_path: "/config" }));
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...REPLIES["Pump's page"], schedule_ignored_by: ignoring } } });
+  for (const { name } of ignoring) {
+    expect.soft(await pressableHeight(page.getByRole("link", { name, exact: true })), name).toBeGreaterThanOrEqual(TARGET);
+    expect.soft(await pressableHeight(page.getByRole("button", { name: `Add schedule check to ${name}` })), `${name}'s button`).toBeGreaterThanOrEqual(TARGET);
+  }
+});
+
 for (const theme of THEMES) {
   test(`whatever is red can be read: ${theme}`, async ({ page }) => {
     await answerUpToThePlugs(page, "Fountain", { theme });
@@ -953,6 +1021,62 @@ for (const theme of THEMES) {
     expect.soft(await contrastOf(page.getByText("Unavailable", { exact: true })), "Unavailable").toBeGreaterThanOrEqual(READABLE);
   });
 }
+
+// Each box with blue links or buttons on it. Blue is fainter there than on white.
+const BOXES = {
+  "a plug's automations": async (page, options) => {
+    await openPage(page, "/plugs", options);
+    await page.getByRole("button", { name: /switch Plug A directly/ }).click();
+    return page.locator(".plug-block");
+  },
+  "deleting a switch": async (page, options) => {
+    await openPage(page, PUMP_PAGE, options);
+    await press(page, "Delete Pump");
+    return page.locator(".explain.danger");
+  },
+  "a new switch's summary": async (page, options) => {
+    await answerUpToThePlugs(page, "Fountain", options);
+    await press(page, "Next");
+    await press(page, "Skip");
+    for (const about of [/actually working/, /running total/, /on a schedule/]) {
+      await expect(question(page)).toHaveText(about);
+      await page.getByRole("radio", { name: /^No/ }).click();
+      await press(page, "Next");
+    }
+    return page.locator(".summary");
+  },
+  "energy counted twice": async (page, options) => {
+    await openPage(page, PUMP_PAGE, { ...options, answering: COUNTED_TWICE });
+    return page.locator(".note");
+  },
+};
+
+for (const theme of THEMES) {
+  for (const [name, show] of Object.entries(BOXES)) {
+    test(`blue is as easy to read on a box as on white: ${name}, ${theme}`, async ({ page }) => {
+      const box = await show(page, { theme });
+      const blue = box.locator("a, button.plain:not(.danger)");
+      await expect(blue.first()).toBeVisible();
+      await page.mouse.move(0, 0); // not hovering
+      for (const link of await blue.all()) {
+        await expect.poll(() => contrastOf(link), await link.textContent()).toBeGreaterThanOrEqual(BLUE_ON_WHITE);
+      }
+    });
+  }
+}
+
+test("toggles and blue on white keep Home Assistant's own blue", async ({ page }) => {
+  await openPage(page, "/plugs", { changed: { "switch.plug_a": "on" } });
+  await page.getByRole("button", { name: /switch Plug A directly/ }).click();
+  const own = await page.evaluate(() => {
+    const swatch = document.body.appendChild(document.createElement("i"));
+    swatch.style.color = "var(--primary-color)";
+    return getComputedStyle(swatch).color;
+  });
+  await expect(page.locator(".plug-block button.slider.is-on").first()).toHaveCSS("background-color", own);
+  await openPage(page, PUMP_PAGE);
+  await expect(button(page, "Change Energy use")).toHaveCSS("color", own);
+});
 
 // ── By keyboard ───────────────────────────────────────────────────────────
 // Focus used to land on whatever took the place of the button pressed: Cancel, and a second Enter switched the plug.
