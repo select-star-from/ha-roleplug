@@ -7,6 +7,7 @@ WHAT THIS DOES
     in strings.json, under the same names.
 """
 
+from collections.abc import Sequence
 from typing import Any
 
 import probatio as vol
@@ -114,12 +115,15 @@ def plugs_section(hide_these_entities: list[str]) -> vol.Schema:
     )
 
 
-def power_section() -> vol.Schema:
-    """Running and energy use, both read from the plugs' power sensors added together."""
+def power_section(not_offered: Sequence[str] = ()) -> vol.Schema:
+    """Running and energy use, both read from the plugs' power sensors added together.
+    not_offered: the Power entities that count this switch itself (group_power.py)."""
     return vol.Schema(
         {
             vol.Optional(POWER_SENSORS): EntitySelector(
-                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER, multiple=True)
+                EntitySelectorConfig(
+                    domain="sensor", device_class=SensorDeviceClass.POWER, multiple=True, exclude_entities=list(not_offered)
+                )
             ),
             vol.Required(TRACK_RUNNING): BooleanSelector(),
             vol.Required(RUNNING_ABOVE_WATTS): NumberSelector(

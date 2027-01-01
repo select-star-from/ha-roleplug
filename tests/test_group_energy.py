@@ -267,21 +267,69 @@ async def test_the_edit_form_can_turn_it_on(hass: HomeAssistant):
     assert settings_of(hass, house.christmas)[TRACK_ENERGY] is True
 
 
+# ── A Power sensor that counts the switch itself ──────────────────────────
+
+async def test_its_own_power_chosen_as_a_sensor_is_ignored(hass: HomeAssistant):
+    """It would add its own total to itself again and again."""
+    house = await christmas_house(hass, tree={TRACK_ENERGY: True})
+    await change_switch(hass, house.tree, **{POWER_SENSORS: [house.tree_sensor, TREE_POWER]})
+    await set_power(hass, house.tree_sensor, CHANGED_WATTS)
+    assert float(state_of(hass, TREE_POWER)) == CHANGED_WATTS
+
+
+async def test_the_power_of_a_group_it_is_in_is_ignored(hass: HomeAssistant):
+    house = await christmas_house(hass, tree={TRACK_ENERGY: True})
+    await change_switch(hass, house.tree, **{POWER_SENSORS: [house.tree_sensor, CHRISTMAS_POWER]})
+    await set_power(hass, house.tree_sensor, CHANGED_WATTS)
+    assert float(state_of(hass, TREE_POWER)) == CHANGED_WATTS
+    assert watts_of(hass) == CHANGED_WATTS + PORCH_WATTS
+
+
+async def test_two_switches_that_read_each_other_do_not_add_up_forever(hass: HomeAssistant):
+    house = await christmas_house(hass, tree={TRACK_ENERGY: True}, **{VIRTUAL_SWITCHES: [], PLUGS: []})
+    await change_switch(hass, house.tree, **{POWER_SENSORS: [house.tree_sensor]})
+    await change_switch(hass, house.christmas, **{POWER_SENSORS: [house.own_sensor, TREE_POWER]})
+    assert watts_of(hass) == OWN_WATTS + TREE_WATTS
+    await change_switch(hass, house.tree, **{POWER_SENSORS: [house.tree_sensor, CHRISTMAS_POWER]})
+    await set_power(hass, house.tree_sensor, CHANGED_WATTS)
+    assert float(state_of(hass, TREE_POWER)) == CHANGED_WATTS
+    assert watts_of(hass) == OWN_WATTS
+
+
+async def test_the_edit_form_does_not_offer_power_that_counts_the_switch_itself(hass: HomeAssistant):
+    house = await christmas_house(hass, tree={TRACK_ENERGY: True})
+    await change_switch(hass, house.tree, **{POWER_SENSORS: [house.tree_sensor, TREE_POWER]})
+    form = await open_section(hass, house.tree, "power")
+    (field,) = [key for key in form["data_schema"].schema if key == POWER_SENSORS]
+    assert field.description["suggested_value"] == [house.tree_sensor]
+    assert set(form["data_schema"].schema[field].config["exclude_entities"]) == {TREE_POWER, CHRISTMAS_POWER}
+
+
+async def test_the_edit_form_suggests_the_plugs_own_sensor_if_only_its_own_power_was_chosen(hass: HomeAssistant):
+    house = await christmas_house(hass, tree={TRACK_ENERGY: True})
+    await change_switch(hass, house.tree, **{POWER_SENSORS: [TREE_POWER]})
+    form = await open_section(hass, house.tree, "power")
+    (field,) = [key for key in form["data_schema"].schema if key == POWER_SENSORS]
+    assert field.description["suggested_value"] == [house.tree_sensor]
+
+
 # ── What the page is told ─────────────────────────────────────────────────
 async def test_the_page_learns_what_the_switches_measure_and_what_is_counted_twice(hass: HomeAssistant, hass_ws_client):
     await start_web_server(hass)
     house = await christmas_house(hass, tree={TRACK_ENERGY: True})
     await press(hass, TURN_OFF, "switch.porch_in_service")
-    reply = (await ask(hass, hass_ws_client, PLUG_POWER_SENSORS, plugs=[house.own_plug], virtual_switches=[house.tree, house.porch]))["result"]
+    reply = (await ask(hass, hass_ws_client, PLUG_POWER_SENSORS, plugs=[house.own_plug], virtual_switches=[house.tree, house.porch], switch_id=house.christmas))["result"]
     expected = {
         "sensors": [house.tree_sensor, house.porch_sensor],
         "in_service_sensors": [house.tree_sensor],
         "energy_inside": [TREE],
         "energy_above": [],
+        "counts_this_one": [CHRISTMAS_POWER],
     }
     assert reply == {"sensors": [house.own_sensor], "from_switches": expected}
     details = (await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=house.christmas))["result"]
     assert details["power_from_switches"] == expected
     details = (await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=house.tree))["result"]
     assert details["power_from_switches"]["energy_above"] == [CHRISTMAS]
+    assert details["power_from_switches"]["counts_this_one"] == [CHRISTMAS_POWER, TREE_POWER]
     assert details["power_from_switches"]["sensors"] == []

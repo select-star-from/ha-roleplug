@@ -562,6 +562,10 @@
         "energy_inside": [],
         "energy_above": [
           "Garden"
+        ],
+        "counts_this_one": [
+          "sensor.garden_power",
+          "sensor.pump_power"
         ]
       },
       "power_added_up_twice": [],
@@ -713,7 +717,8 @@
         "sensors": [],
         "in_service_sensors": [],
         "energy_inside": [],
-        "energy_above": []
+        "energy_above": [],
+        "counts_this_one": []
       }
     },
     "adding: power sensors of nothing": {
@@ -722,7 +727,8 @@
         "sensors": [],
         "in_service_sensors": [],
         "energy_inside": [],
-        "energy_above": []
+        "energy_above": [],
+        "counts_this_one": []
       }
     },
     "adding: power sensors of Pump": {
@@ -737,7 +743,8 @@
         "energy_inside": [
           "Pump"
         ],
-        "energy_above": []
+        "energy_above": [],
+        "counts_this_one": []
       }
     },
     "changing Pump: choices": {
@@ -850,6 +857,10 @@
         "energy_inside": [],
         "energy_above": [
           "Garden"
+        ],
+        "counts_this_one": [
+          "sensor.garden_power",
+          "sensor.pump_power"
         ]
       }
     },
@@ -864,6 +875,10 @@
         "energy_inside": [],
         "energy_above": [
           "Garden"
+        ],
+        "counts_this_one": [
+          "sensor.garden_power",
+          "sensor.pump_power"
         ]
       }
     },
@@ -992,7 +1007,10 @@
         "energy_inside": [
           "Pump"
         ],
-        "energy_above": []
+        "energy_above": [],
+        "counts_this_one": [
+          "sensor.garden_power"
+        ]
       },
       "power_added_up_twice": [],
       "groups_above": [],
@@ -1090,7 +1108,10 @@
         "energy_inside": [
           "Pump"
         ],
-        "energy_above": []
+        "energy_above": [],
+        "counts_this_one": [
+          "sensor.garden_power"
+        ]
       }
     },
     "changing Garden: what fits with nothing in it": {
@@ -1122,7 +1143,10 @@
         "sensors": [],
         "in_service_sensors": [],
         "energy_inside": [],
-        "energy_above": []
+        "energy_above": [],
+        "counts_this_one": [
+          "sensor.garden_power"
+        ]
       }
     },
     "refused: Pump with plug B, where Pond is in service": {

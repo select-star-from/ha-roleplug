@@ -368,6 +368,26 @@ test("power sensors that count the same power are named, and can be reviewed", a
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(chosen.length);
 });
 
+test("a power sensor that counts the switch itself can't be chosen", async ({ page }) => {
+  const pump = REPLIES["Pump's page"];
+  const chosen = { ...pump, settings: { ...pump.settings, power_sensors: ["sensor.plug_a_power", "sensor.pump_power"] } };
+  const sensor = { state: "40", attributes: { device_class: "power", unit_of_measurement: "W" } };
+  const changed = { "sensor.pump_power": sensor, "sensor.garden_power": sensor, "sensor.pond_power": sensor };
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": chosen }, changed });
+  await press(page, "Change Power readings");
+  await expect(page.getByRole("checkbox", { name: /^sensor.pond_power/ })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /^sensor.(pump|garden)_power/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+});
+
+test("power sensors can be chosen if RolePlug was updated and Home Assistant hasn't restarted", async ({ page }) => {
+  const before = structuredClone(REPLIES["Pump's page"]);
+  delete before.power_from_switches.counts_this_one;
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": before } });
+  await press(page, "Change Power readings");
+  await expect(question(page)).toHaveText("Which sensors measure the power for Pump?");
+});
+
 test("a switch's page still opens if RolePlug was updated and Home Assistant hasn't restarted", async ({ page }) => {
   const before = { ...REPLIES["Pump's page"] };
   delete before.power_added_up_twice;

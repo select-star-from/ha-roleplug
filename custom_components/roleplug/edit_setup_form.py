@@ -39,7 +39,7 @@ from .form_sections import (
     virtual_switches_section,
 )
 from .group_members import is_group, plugs_for_sharing
-from .group_power import power_from_switches
+from .group_power import power_from_switches, power_that_counts
 from .other_virtual_switches import (
     name_of,
     running_switch_of,
@@ -359,10 +359,15 @@ class EditSetupSteps(ConfigSubentryFlow):
             problems = self.save({POWER_SENSORS: None, **user_input})
             if not problems:
                 return self.close()
-        shown_values = {**suggested_power_sensors(self.hass, self.current[PLUGS]), **self.current, **(user_input or {})}
+        not_offered = power_that_counts(self.hass, self.switch_id)
+        shown_values = {**self.current, **(user_input or {})}
+        chosen = [sensor for sensor in shown_values.pop(POWER_SENSORS, None) or [] if sensor not in not_offered]
+        if chosen:
+            shown_values[POWER_SENSORS] = chosen
+        shown_values = {**suggested_power_sensors(self.hass, self.current[PLUGS]), **shown_values}
         return self.async_show_form(
             step_id="power",
-            data_schema=self.add_suggested_values_to_schema(power_section(), shown_values),
+            data_schema=self.add_suggested_values_to_schema(power_section(not_offered), shown_values),
             errors=problems.by_field,
             description_placeholders={"already_counted": self.energy_counted_elsewhere()},
         )
