@@ -972,7 +972,7 @@ for (const theme of THEMES) {
     expect.soft(await contrastOf(page.getByRole("button", { name: "Delete Pump" })), "Delete").toBeGreaterThanOrEqual(READABLE);
 
     await openPage(page, "/plugs", { theme, changed: { "switch.plug_a": "unavailable" } });
-    expect.soft(await contrastOf(page.getByText("Unavailable", { exact: true })), "Unavailable").toBeGreaterThanOrEqual(READABLE);
+    expect.soft(await contrastOf(page.getByText("Offline", { exact: true })), "Offline").toBeGreaterThanOrEqual(READABLE);
   });
 }
 

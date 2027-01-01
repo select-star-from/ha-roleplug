@@ -43,7 +43,7 @@ test("a plug that goes offline sets off the README's automation", async ({ page,
     const { attributes } = await home.ask("GET", `/api/states/${OFFLINE}`);
     expect(attributes.plugs_offline).toEqual(["switch.plug_1"]);
     await openPlugs(page, home);
-    await expect(page.getByText("Unavailable")).toBeVisible();
+    await expect(page.getByText("Offline", { exact: true })).toBeVisible();
     await expect.poll(() => timesTold(home)).toBe(1);
   });
 

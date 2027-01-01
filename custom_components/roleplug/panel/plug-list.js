@@ -3,7 +3,7 @@
  *
  * WHAT THIS DOES
  *     One row per plug:
- *         its icon and name (a link to its device page), and Unavailable when it's offline (red when
+ *         its icon and name (a link to its device page), and Offline when it can't be reached (red when
  *         a virtual switch depends on it); maker and model, or the entity ID when neither is known;
  *         protocol, whether it measures power and whether it can dim (icons alone on a narrow page);
  *         the virtual switches it's assigned to, one per line, those out of service last;
@@ -210,7 +210,7 @@ export class PlugList {
         make("span", { className: "primary" }, [
           this.plugName(plug),
           // Red when a virtual switch depends on it; otherwise just a fact.
-          offline ? make("span", { className: `secondary ${plug.switches.length ? "needed" : ""}`, text: "Unavailable" }) : null,
+          offline ? make("span", { className: `secondary ${plug.switches.length ? "needed" : ""}`, text: "Offline" }) : null,
         ]),
         makerOf(plug) ? make("span", { className: "secondary", text: makerOf(plug) }) : null,
         entityIdOf(plug, this.plugs, this.hass),
