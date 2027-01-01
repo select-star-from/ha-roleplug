@@ -673,6 +673,18 @@ test("the Automatic schedule of a group says which virtual switches go along, an
   expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_on", data: { entity_id: "switch.garden_automatic_schedule" } });
 });
 
+test("what checks the Automatic schedule switch, and what doesn't, is called what it is", async ({ page }) => {
+  const automation = { entity_id: "automation.water", name: "Water", kind: "automation", edit_path: null };
+  const script = { entity_id: "script.rinse", name: "Rinse", kind: "script", edit_path: null };
+  const open = (checks, ignores) => openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...REPLIES["Pump's page"], schedule_checked_by: checks, schedule_ignored_by: ignores } } });
+  await open([script], [automation, script]);
+  await expect(page.getByText("This script checks whether the Automatic schedule switch is on:")).toBeVisible();
+  await expect(page.getByText("These automations and scripts switch Pump even while the Automatic schedule switch is off:")).toBeVisible();
+  await open([automation, automation], [script, script]);
+  await expect(page.getByText("These automations check whether the Automatic schedule switch is on:")).toBeVisible();
+  await expect(page.getByText("These scripts switch Pump even while the Automatic schedule switch is off:")).toBeVisible();
+});
+
 const WATERING_SETTINGS = "config/automation/config/watering";
 const { before: WATERING_BEFORE, after: WATERING_AFTER } = MESSAGES["check added: Water the garden"];
 const openCheck = async (page, answering = {}) => {
@@ -709,7 +721,7 @@ test("an automation that ignores the Automatic schedule can be made to check it,
 test("an automation leaves the ignoring list once Home Assistant has reloaded it", async ({ page }) => {
   await addCheck(page);
   await answerNextWith(page, "roleplug/switch", "Pump's page", ({ schedule_ignored_by: ignoring }) => ({ schedule_checked_by: ignoring, schedule_ignored_by: [] }));
-  await expect(page.getByText("This one checks whether the Automatic schedule switch is on:")).toBeVisible();
+  await expect(page.getByText("This automation checks whether the Automatic schedule switch is on:")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Add schedule check/ })).toHaveCount(0);
 });
 
@@ -741,7 +753,7 @@ test("the schedule check for one written by hand says what to add", async ({ pag
 test("automations that ignore the Automatic schedule are listed, apart from those that check it", async ({ page }) => {
   await openPage(page, PUMP_PAGE);
   await expect(page.getByText("No automations or scripts check whether the Automatic schedule switch is on.")).toBeVisible();
-  const ignored = page.getByText("This one switches Pump even while the Automatic schedule switch is off:").locator(".."); // with the list
+  const ignored = page.getByText("This automation switches Pump even while the Automatic schedule switch is off:").locator(".."); // with the list
   await expect(ignored.getByRole("link", { name: "Water the garden" })).toBeVisible();
 
   await openPage(page, GARDEN_PAGE); // nothing switches Garden

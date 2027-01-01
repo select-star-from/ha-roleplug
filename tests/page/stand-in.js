@@ -145,6 +145,11 @@ export const changeState = (page, entityId, state) =>
 const NEAR_START = 20;
 export const pressableHeight = (locator) => locator.evaluate((element, nearStart) => {
   element.scrollIntoView({ block: "center" });
+  // Starting partway a pixel, it would lose that pixel to what's above or below it.
+  const main = element.getRootNode().querySelector("main");
+  main.style.translate = "";
+  const { top: start } = element.getBoundingClientRect();
+  main.style.translate = `0 ${Math.round(start) - start}px`;
   const box = element.getBoundingClientRect();
   const across = box.left + Math.min(box.width / 2, nearStart);
   const middle = Math.round(box.top + box.height / 2);

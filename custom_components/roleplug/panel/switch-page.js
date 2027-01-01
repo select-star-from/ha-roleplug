@@ -82,6 +82,7 @@ const FULL_BRIGHTNESS = 255; // as Home Assistant counts it
 const PERCENT = 100;
 const ONE_PLUG = 1;
 const ONE_NAME = 1;
+const KINDS_OF_USERS = ["automation", "script"];
 const BACK_ICON = "mdi:arrow-left";
 const OPEN_ICON = "mdi:open-in-new";
 const REMOVE_ICON = "mdi:close";
@@ -93,6 +94,12 @@ const TEXT = {
   [IN_SERVICE_HELP]: "step.shared_plugs.data_description.in_service",
   [SCHEDULE_HELP]: "step.schedule_switch.description",
 };
+
+// "This automation", "These scripts" or "These automations and scripts".
+function theseUsers(users) {
+  if (users.length === ONE_NAME) return `This ${users[0].kind}`;
+  return `These ${listNames(KINDS_OF_USERS.filter((kind) => users.some((user) => user.kind === kind)).map((kind) => `${kind}s`))}`;
+}
 
 export class SwitchPage {
   constructor(hass, switchId) {
@@ -526,9 +533,7 @@ export class SwitchPage {
   checkedBy() {
     const checks = this.details.schedule_checked_by;
     if (!checks.length) return make("small", { text: "No automations or scripts check whether the Automatic schedule switch is on." });
-    return this.usersUnder(checks.length === ONE_NAME
-      ? "This one checks whether the Automatic schedule switch is on:"
-      : "These check whether the Automatic schedule switch is on:", checks);
+    return this.usersUnder(`${theseUsers(checks)} ${checks.length === ONE_NAME ? "checks" : "check"} whether the Automatic schedule switch is on:`, checks);
   }
 
   // Which switch it without checking. Not a warning: "everything off when we leave" is right to ignore it.
@@ -536,9 +541,7 @@ export class SwitchPage {
     const { name, schedule_ignored_by: ignoring } = this.details;
     if (!ignoring.length) return null;
     return make("div", {}, [
-      make("small", { text: ignoring.length === ONE_NAME
-        ? `This one switches ${name} even while the Automatic schedule switch is off:`
-        : `These switch ${name} even while the Automatic schedule switch is off:` }),
+      make("small", { text: `${theseUsers(ignoring)} ${ignoring.length === ONE_NAME ? "switches" : "switch"} ${name} even while the Automatic schedule switch is off:` }),
       ...ignoring.flatMap((item) => [
         make("div", { className: "direct-use" }, [make("span", {}, [this.link(item)]), item.edit_path ? this.addCheckButton(item) : null]),
         this.addingCheck?.item.entity_id === item.entity_id ? this.addingCheck.preview.element : null,
