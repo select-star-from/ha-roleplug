@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { NO_READING, byName, canDim, focusHeading, keepFocus, listNames, make, problemBox, readingOf, whatFailed } from "./page-parts.js";
+import { NO_READING, byName, canDim, choosingList, focusHeading, keepFocus, listNames, make, problemBox, readingOf, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
@@ -436,7 +436,7 @@ export class GuidedAdd {
 
   ask_plugs() {
     const a = this.answers;
-    const list = make("div", { className: "plug-list" });
+    const list = choosingList("Plugs");
     // A ticked one can always be unticked.
     const whyNot = (plug) => (this.fit.plugs_already_in[plug] && !a.plugs.includes(plug) ? `Already in ${this.fit.plugs_already_in[plug]}` : "");
     const dimming = make("p", { className: "hint", attributes: { role: "status" } });
@@ -445,7 +445,7 @@ export class GuidedAdd {
     const drawPlugs = (filter) => {
       const matching = this.choices.plugs.filter((plug) => a.plugs.includes(plug.entity_id) || matches(plug, this.hass.states, filter));
       matching.sort((first, second) => Number(a.plugs.includes(second.entity_id)) - Number(a.plugs.includes(first.entity_id)));
-      list.replaceChildren(...(matching.length ? matching.map((plug) => make("label", { className: whyNot(plug.entity_id) ? "blocked" : "" }, [
+      list.fill(matching.length ? matching.map((plug) => make("label", { className: whyNot(plug.entity_id) ? "blocked" : "" }, [
         make("input", {
           attributes: { type: "checkbox", checked: a.plugs.includes(plug.entity_id), disabled: Boolean(whyNot(plug.entity_id)) },
           on: { change: (event) => {
@@ -462,7 +462,7 @@ export class GuidedAdd {
         ]),
         featuresOf(plug, this.hass.states, { onlyIcons: true }),
         whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
-      ])) : [make("p", { className: "message", text: "Nothing matches." })]));
+      ])) : [make("p", { className: "message", text: "Nothing matches." })]);
     };
     drawPlugs("");
     const find = make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand or protocol", autocomplete: "off" },
@@ -474,7 +474,7 @@ export class GuidedAdd {
         make("label", { className: "field", text: "Find a plug", attributes: { for: "find" } }),
         find,
         entityIdsSwitch(this.hass, () => drawPlugs(find.value)),
-        list,
+        list.element,
         dimming,
       ],
     };
@@ -523,11 +523,13 @@ export class GuidedAdd {
       ]),
       whyNot(other) ? make("small", { className: "why", text: whyNot(other) }) : null,
     ]));
+    const list = choosingList("Virtual switches");
+    list.fill(rows.length ? rows : [make("p", { className: "message", text: "There are no other virtual switches yet." })]);
     return {
       title: `Should ${this.name} control other virtual switches too?`,
       parts: [
         make("div", { className: "hint" }, this.explain("switches")),
-        make("div", { className: "plug-list" }, rows.length ? rows : [make("p", { className: "message", text: "There are no other virtual switches yet." })]),
+        list.element,
       ],
     };
   }
@@ -555,7 +557,7 @@ export class GuidedAdd {
       .filter((entityId) => (this.hass.states[entityId].attributes.device_class === POWER_DEVICE_CLASS || a.powerSensors.includes(entityId))
         && !this.foundSensors.includes(entityId))
       .sort(byFriendlyName);
-    const list = make("div", { className: "plug-list" });
+    const list = choosingList("Power sensors");
     const drawSensors = (filter) => {
       const words = filter.trim().toLowerCase();
       const shown = (entityId) => a.powerSensors.includes(entityId) || !words || `${this.friendlyName(entityId)} ${entityId}`.toLowerCase().includes(words);
@@ -567,7 +569,7 @@ export class GuidedAdd {
         ...group(`From ${this.name}'s plugs`, plugsOwn),
         ...group("Other power sensors", elsewhere),
       ];
-      list.replaceChildren(...(rows.length ? rows : [make("p", { className: "message", text: "Nothing matches." })]));
+      list.fill(rows.length ? rows : [make("p", { className: "message", text: "Nothing matches." })]);
     };
     const sensorRow = (entityId) => make("label", {}, [
         make("input", {
@@ -588,7 +590,7 @@ export class GuidedAdd {
         make("div", { className: "explain" }, this.explain("powerSensors")),
         make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search power sensors", "aria-label": "Search power sensors", autocomplete: "off" },
           on: { input: (event) => drawSensors(event.target.value) } }),
-        list,
+        list.element,
       ],
     };
   }

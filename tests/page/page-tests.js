@@ -804,6 +804,90 @@ test("a scrolled list stays where it was when a plug changes", async ({ page }) 
   await expect(list).toBeFocused();
 });
 
+test("more than ten automations under Used by scroll inside the card", async ({ page }) => {
+  const openUsedBy = (count) => openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...REPLIES["Pump's page"],
+    used_by: Array.from({ length: count }, (_, number) => ({ entity_id: `automation.a_${number}`, name: `Automation ${number}`, kind: "automation", edit_path: "/config" })) } } });
+  const list = page.getByRole("group", { name: "Used by" });
+  await openUsedBy(10);
+  await expect(page.getByRole("link", { name: "Automation 9" })).toBeVisible();
+  await expect(list).toHaveCount(0);
+  await openUsedBy(15);
+  await expect(list).toHaveClass("scroll-list more-below");
+  await page.getByRole("link", { name: "Automation 14" }).focus();
+  await expect(list).toHaveClass("scroll-list more-above");
+});
+
+test("Show all opens the whole list, and it stays open when a plug changes", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openWithPlugs(page, 10);
+  await expect(page.getByRole("button", { name: /^Show all/ })).toHaveCount(0);
+
+  await openWithPlugs(page, 20);
+  const list = page.getByRole("group", { name: "Assigned plugs" });
+  const whole = () => list.evaluate((box) => box.scrollHeight === box.clientHeight);
+  await expect.poll(whole).toBe(false);
+  await page.keyboard.press("Tab"); // by keyboard from here
+  const more = page.getByRole("button", { name: "Show all 20: Assigned plugs" });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  const fewer = page.getByRole("button", { name: "Show fewer: Assigned plugs" });
+  await expect(fewer).toBeFocused();
+  await expect(list).toHaveClass("scroll-list all");
+  expect(await whole()).toBe(true);
+
+  await changeState(page, "switch.strip_1", "off");
+  await expect(list.getByText("Off", { exact: true })).toHaveCount(1);
+  expect(await whole()).toBe(true);
+  await expect(fewer).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(more).toBeFocused();
+  await expect.poll(whole).toBe(false);
+});
+
+test("after Show fewer, the card is still in view", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openWithPlugs(page, 30);
+  await page.addStyleTag({ content: "html { overflow-anchor: none; }" }); // not every browser makes up for the change by itself
+  await page.getByRole("button", { name: "Show all 30: Assigned plugs" }).click();
+  await page.getByRole("button", { name: "Show fewer: Assigned plugs" }).click();
+  await expect(page.getByRole("heading", { name: "Assigned plugs" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Show all 30: Assigned plugs" })).toBeInViewport();
+});
+
+const MOST_TO_CHOOSE_FROM = 340; // DESIGN.md
+const heightOf = (list) => list.evaluate((box) => box.clientHeight);
+
+test("a list to choose from stays low, fades, and follows a search", async ({ page }) => {
+  const choices = REPLIES["adding: choices"];
+  const plugs = Array.from({ length: 20 }, (_, number) => ({ ...choices.plugs[0], entity_id: `switch.strip_${number + 1}`, name: `Strip ${number + 1}` }));
+  await openPage(page, "/add", { answering: { "roleplug/add_choices": { ...choices, plugs } } });
+  await page.getByRole("radio", { name: /^An appliance/ }).click();
+  await press(page, "Next");
+  await page.getByRole("textbox", { name: "Name" }).fill("Fountain");
+  await press(page, "Next");
+  const list = page.getByRole("group", { name: "Plugs" });
+  await expect(list).toHaveClass("scroll-list more-below");
+  const low = await heightOf(list);
+  expect(low).toBeLessThanOrEqual(MOST_TO_CHOOSE_FROM);
+
+  await page.getByRole("checkbox", { name: /^Strip 12/ }).check();
+  await expect(list).toHaveClass(/more-above/);
+  await expect(list).toHaveClass(/more-below/);
+  const scrolled = await list.evaluate((box) => box.scrollTop);
+  await page.getByRole("checkbox", { name: /^Strip 11/ }).check();
+  expect(await list.evaluate((box) => box.scrollTop)).toBe(scrolled); // it doesn't jump back to the top
+
+  const search = page.getByRole("searchbox");
+  await search.fill("Strip 20");
+  await expect(list.getByRole("checkbox")).toHaveCount(3); // and the two that are checked
+  await expect(list).toHaveClass("scroll-list");
+  expect(await heightOf(list)).toBeLessThan(low);
+  await search.fill("");
+  await expect(list).toHaveClass(/more-below/);
+  expect(await heightOf(list)).toBe(low);
+});
+
 // Setup used to sit in the right column, which made that one more than twice as long as the left.
 for (const [whose, address] of [["a switch's", PUMP_PAGE], ["a group's", GARDEN_PAGE]]) {
   test(`${whose} page: neither column is far longer than the other, and Setup is below both`, async ({ page }) => {
@@ -838,7 +922,7 @@ const LONG_ID = "light.valentine_s_day_window_decoration_in_the_living_room";
 async function besideItsCheckbox(page, name) {
   const row = await page.getByText(name, { exact: true }).evaluate((text) => {
     const [words, box] = [text, text.closest("label").querySelector("input")].map((each) => each.getBoundingClientRect());
-    const list = text.closest(".plug-list");
+    const list = text.closest(".scroll-list");
     return { toTheRight: words.left >= box.right, level: words.top < box.bottom && words.bottom > box.top, fits: list.scrollWidth <= list.clientWidth };
   });
   expect(row).toEqual({ toTheRight: true, level: true, fits: true });

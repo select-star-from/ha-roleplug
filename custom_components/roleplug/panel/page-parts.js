@@ -224,31 +224,84 @@ const WHOLE_PIXEL = 1; // scrolled all the way can still be a fraction off
 const PHONE_WIDTH = 600;
 const MOST_OF_A_PHONE = 0.75;
 
-export function scrollingList(label, rows) {
-  if (rows.length <= MOST_ROWS) return rows;
-  const list = make("div", { className: "scroll-list", attributes: { role: "group", "aria-label": label, tabindex: "0" }, on: { scroll: () => fadeEdges() } }, rows);
-  const fadeEdges = () => {
-    list.classList.toggle("more-above", list.scrollTop >= WHOLE_PIXEL);
-    list.classList.toggle("more-below", list.scrollHeight - list.clientHeight - list.scrollTop >= WHOLE_PIXEL);
-  };
-  new ResizeObserver(() => {
-    const start = rows[0].getBoundingClientRect().top;
-    const most = innerWidth < PHONE_WIDTH ? innerHeight * MOST_OF_A_PHONE : Infinity;
-    const halfway = rows.slice(1, MOST_ROWS + 1).map((row) => row.getBoundingClientRect()).map((row) => row.top - start + row.height * HALF);
-    list.style.maxHeight = `${halfway.findLast((height) => height <= most) || halfway[0]}px`;
-    fadeEdges();
-  }).observe(list);
-  return [list];
+// A list to choose from is lower than ten rows: the buttons below it stay near, and most have a search box.
+const MOST_TO_CHOOSE_FROM = 340;
+
+function fadeEdges(list) {
+  list.classList.toggle("more-above", list.scrollTop >= WHOLE_PIXEL);
+  list.classList.toggle("more-below", list.scrollHeight - list.clientHeight - list.scrollTop >= WHOLE_PIXEL);
 }
 
-// Redrawing makes new lists, scrolled to the top. This puts them back where they were.
+// Ends the list halfway a row, as far down as most allows.
+function fitHeight(list, rows, most) {
+  const start = rows[0].getBoundingClientRect().top;
+  const halfway = rows.slice(1).map((row) => row.getBoundingClientRect()).map((row) => row.top - start + row.height * HALF);
+  list.style.maxHeight = `${halfway.findLast((height) => height <= most) || halfway[0]}px`;
+}
+
+export function scrollingList(label, rows) {
+  if (rows.length <= MOST_ROWS) return rows;
+  const list = make("div", { className: "scroll-list", attributes: { role: "group", "aria-label": label }, on: { scroll: () => fadeEdges(list) } }, rows);
+  const button = make("button", { className: "plain show-all", attributes: { type: "button", "data-control": `show-all ${label}` }, on: { click: () => {
+    showAll(list, !list.classList.contains("all"));
+    // The button was at the end of a long list: without this, the page would now show something further down.
+    if (!list.classList.contains("all")) (list.closest(".card") || list).scrollIntoView({ block: "nearest" });
+  } } });
+  showAll(list, false, button);
+  new ResizeObserver(() => showAll(list, list.classList.contains("all"), button)).observe(list);
+  return [list, button];
+}
+
+// All rows, or ten that scroll. On a phone, scrolling a list inside the page is awkward.
+function showAll(list, all, button = list.nextElementSibling) {
+  const rows = [...list.children];
+  const words = all ? "Show fewer" : `Show all ${rows.length}`;
+  list.classList.toggle("all", all);
+  button.textContent = words;
+  button.setAttribute("aria-label", `${words}: ${list.getAttribute("aria-label")}`);
+  if (all) {
+    list.removeAttribute("tabindex"); // nothing to scroll
+    list.style.maxHeight = "";
+  } else {
+    list.tabIndex = 0;
+    fitHeight(list, rows.slice(0, MOST_ROWS + 1), innerWidth < PHONE_WIDTH ? innerHeight * MOST_OF_A_PHONE : Infinity);
+  }
+  fadeEdges(list);
+}
+
+// A list to choose from, with a checkbox in each row. Its rows change while someone searches: give them to fill().
+// The list itself stays, and so does how far it's scrolled.
+export function choosingList(label) {
+  const list = make("div", { className: "scroll-list", attributes: { role: "group", "aria-label": label }, on: { scroll: () => fadeEdges(list) } });
+  const fit = () => {
+    const rows = [...list.children];
+    const height = rows.at(-1).getBoundingClientRect().bottom - rows[0].getBoundingClientRect().top;
+    if (rows.length > 1 && height > MOST_TO_CHOOSE_FROM) fitHeight(list, rows, MOST_TO_CHOOSE_FROM);
+    else list.style.maxHeight = "";
+    fadeEdges(list);
+  };
+  new ResizeObserver(fit).observe(list);
+  return {
+    element: make("div", { className: "plug-list" }, [list]),
+    fill: (rows) => {
+      list.replaceChildren(...rows);
+      fit();
+    },
+  };
+}
+
+// Redrawing makes new lists, scrolled to the top and with ten rows. This puts them back how they were.
 export function keepScroll(area, redraw) {
   const before = new Map([...area.querySelectorAll(".scroll-list")].map((list) =>
-    [list.getAttribute("aria-label"), { top: list.scrollTop, height: list.style.maxHeight }]));
+    [list.getAttribute("aria-label"), { top: list.scrollTop, height: list.style.maxHeight, all: list.classList.contains("all") }]));
   redraw();
   for (const list of area.querySelectorAll(".scroll-list")) {
     const was = before.get(list.getAttribute("aria-label"));
     if (!was) continue;
+    if (was.all) {
+      showAll(list, true);
+      continue;
+    }
     list.style.maxHeight = was.height; // it can't scroll until it has its height
     list.scrollTop = was.top;
   }
@@ -409,7 +462,7 @@ export const STYLE = `
   input.number { width: 90px; }
   .preview { color: var(--secondary-text-color); margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
   .preview code { color: var(--primary-text-color); font-family: var(--ha-font-family-code); }
-  .plug-list { border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); max-height: 340px; overflow-y: auto; margin-top: var(--ha-space-2); }
+  .plug-list { border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); overflow: hidden; margin-top: var(--ha-space-2); }
   .plug-list label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--ha-space-3); align-items: center;
                      padding: var(--ha-space-2) var(--ha-space-3); overflow-wrap: anywhere;
                      min-height: var(--ha-space-11); border-top: var(--roleplug-line); box-sizing: border-box; cursor: pointer; }
@@ -579,6 +632,8 @@ export const STYLE = `
                  mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
                  overflow-y: auto; margin: 0 calc(-1 * var(--ha-space-4)); padding: 0 var(--ha-space-4);
                  border-top: var(--roleplug-line); border-bottom: var(--roleplug-line); }
+  .plug-list > .scroll-list { margin: 0; padding: 0; border: 0; } /* the box around it has the border, so that doesn't fade */
+  .show-all { display: block; margin: var(--ha-space-1) auto 0; }
   .scroll-list.more-above { --above: var(--ha-space-8); }
   .scroll-list.more-below { --below: var(--ha-space-8); }
   .scroll-list:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); mask-image: none; } /* the whole outline shows */
