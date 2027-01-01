@@ -40,7 +40,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Lists to choose from,** with checkboxes: the same, but at most 340px high, so the buttons below stay near, and without "Show all". Use `choosingList()`.
 - **Rows:** 56px minimum; 48px for the plugs and switches listed in a card. If a row opens something, the whole row is the target.
 - **Links in a list with other controls:** plain name, then `iconLink()`, so the card isn't all blue. Entity IDs only where two names are the same.
-- **Entity IDs in a list of plugs:** one press away, with `entityIdsSwitch()` above the list. Where two names are the same, they always show.
+- **Entity IDs in a list of plugs, or of virtual switches to choose from:** one press away, with `entityIdsSwitch()` above the list. Where two names are the same, they always show.
 - **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.
 - **Targets:** things to press have a target of at least 40px. What's drawn, including the hover background, fits the content: a small icon or pill can look smaller, with its target extended past its edge. Links listed under each other in a card have 30px (`--roleplug-listed-link`), so the list doesn't fall apart. If a name wraps, its lines are closer together than the names are.
 - **Hover:** a faint tint of the button's own color (Material's state layer), not the gray surface color.
