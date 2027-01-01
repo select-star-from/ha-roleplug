@@ -262,6 +262,7 @@ const ONLY_FOR_SCREEN_READERS = "position: absolute; width: 1px; height: 1px; ov
 export const STYLE = `
   /* RolePlug's own sizes. Every other size is one of Home Assistant's (DESIGN.md). */
   :host { --roleplug-target: var(--ha-space-10);         /* smallest thing to press: 40px */
+          --roleplug-listed-link: 30px;                  /* links listed under each other, which 40px would spread too far */
           --roleplug-row: var(--ha-space-14);            /* shortest row: 56px */
           --roleplug-item: var(--ha-space-12);           /* a plug or switch in a card, one line: 48px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
@@ -393,7 +394,8 @@ export const STYLE = `
   .day-fields { display: flex; gap: 0 var(--ha-space-6); flex-wrap: wrap; }
   .value.with-icon { display: flex; align-items: center; gap: var(--ha-space-2); }
   .value.with-icon ha-icon { --mdc-icon-size: var(--roleplug-small-icon); }
-  label.field input[type="checkbox"] { margin: 0 var(--ha-space-1) 0 0; }
+  .day-field label.field { display: flex; align-items: center; gap: var(--ha-space-2); min-height: var(--roleplug-target); margin: var(--ha-space-2) 0 0; }
+  .day-field input[type="checkbox"] { flex: 0 0 auto; margin: 0; }
   .day-field select { width: auto; margin-right: var(--ha-space-2); }
   input.text, input.number, select { width: 100%; box-sizing: border-box; min-height: var(--ha-space-11); padding: var(--ha-space-2) var(--ha-space-3);
                        font: inherit; color: var(--primary-text-color); background: var(--card-background-color);
@@ -413,7 +415,13 @@ export const STYLE = `
   .line .what b a.icon-only { justify-content: center; margin-left: calc(-1 * var(--ha-space-1)); color: var(--secondary-text-color); }
   .line .what b a.icon-only ha-icon { --mdc-icon-size: var(--ha-space-4); }
   .line .what b a:hover, .chain a:hover { text-decoration: underline; }
-  .chain { margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
+  /* A name that wraps keeps its lines together: the room is around it. */
+  .chain { margin: 0; padding: calc((var(--roleplug-listed-link) - 1lh) / 2) 0; line-height: var(--ha-line-height-condensed); overflow-wrap: anywhere; }
+  .chain:first-of-type { margin-top: var(--ha-space-1); }
+  .chain:last-of-type { margin-bottom: calc(-1 * var(--ha-space-1)); }
+  /* Padding makes a link easier to press without moving the lines. One by itself has room for more. */
+  .chain a { padding: calc((var(--roleplug-listed-link) - 1lh) / 2 + 1px) 0; }
+  .chain:only-of-type a:only-of-type { padding: var(--ha-space-3) 0; }
   .plug-list + .hint:not(:empty) { margin: var(--ha-space-2) 0 0; }
   .plug-list .features { grid-template-columns: repeat(3, var(--ha-space-8)); }
   .plug-list .feature { margin-right: 0; }
@@ -467,6 +475,8 @@ export const STYLE = `
                                     border-radius: var(--ha-border-radius-pill); color: var(--primary-text-color); }
   button.filter::after, button.warn-pill::after { content: ""; position: absolute; inset: var(--roleplug-pill-reach) 0; }
   button.filter { border: var(--ha-border-width-sm) solid var(--outline-color); background: transparent; }
+  /* The reach is measured from inside the border. */
+  button.filter::after { inset: calc(var(--roleplug-pill-reach) - var(--ha-border-width-sm)) calc(-1 * var(--ha-border-width-sm)); }
   button.filter.chosen { background: var(--roleplug-primary-tint); border-color: transparent; }
   .plug-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(180px, 2fr) 220px 110px;
               gap: var(--ha-space-4); align-items: center; padding: var(--ha-space-2) var(--ha-space-4); min-height: var(--roleplug-row);
@@ -573,7 +583,10 @@ export const STYLE = `
   .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .line .what b { display: flex; align-items: center; font-weight: var(--ha-font-weight-medium); }
   .line .what small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
-  .schedule-users ul.checked-by { list-style: none; margin: 0; padding: 0; }
+  .schedule-users ul.checked-by { list-style: none; margin: 0 0 calc(-1 * var(--ha-space-1)); padding: 0; }
+  .checked-by a { display: block; line-height: var(--ha-space-4); padding: calc((var(--roleplug-listed-link) - var(--ha-space-4)) / 2) 0; }
+  .schedule-users .direct-use span a { padding: calc((var(--roleplug-target) - 1em) / 2) 0; }
+  .schedule-users > div > small { display: block; }
   .schedule-users .move-preview { margin: var(--ha-space-1) 0 var(--ha-space-2); }
   .schedule-users .direct-use { font-size: var(--ha-font-size-s); }
   .schedule-users .direct-use button { margin-left: auto; }

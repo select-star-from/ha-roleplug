@@ -140,6 +140,20 @@ export const answerNextWith = (page, type, title, different) =>
 export const changeState = (page, entityId, state) =>
   page.evaluate(([changed, to]) => window.changeState(changed, to), [entityId, state]);
 
+/* How many pixels from top to bottom press this and nothing else. Measured near its start: a last line can be short. */
+const NEAR_START = 20;
+export const pressableHeight = (locator) => locator.evaluate((element, nearStart) => {
+  element.scrollIntoView({ block: "center" });
+  const box = element.getBoundingClientRect();
+  const across = box.left + Math.min(box.width / 2, nearStart);
+  const middle = Math.round(box.top + box.height / 2);
+  const presses = (down) => element.contains(element.getRootNode().elementFromPoint(across, down));
+  let [top, bottom] = [middle, middle];
+  while (presses(top - 1)) top -= 1;
+  while (presses(bottom)) bottom += 1;
+  return bottom - top;
+}, NEAR_START);
+
 /* Counts from now on what a screen reader would say by itself: each alert that's put on the page. saidSince() gives the count. */
 export const listen = (page) => page.locator("main").evaluate((main) => {
   window.said = 0;
