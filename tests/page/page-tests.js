@@ -400,11 +400,11 @@ test("the pages work without an answer about the Energy dashboard", async ({ pag
 
 test("changing a group's setup saves at once and keeps its energy total", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
-  await press(page, "Change Counts as on");
+  await press(page, "Change Shows as on");
   await page.getByRole("radio", { name: /^Only when every plug is on/ }).click();
   await press(page, "Save");
   await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
-  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Garden counts as on when all are"]);
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Garden shows as on when all are"]);
 });
 
 test("taking every switch out of a group keeps its energy total", async ({ page }) => {
@@ -519,7 +519,8 @@ test("a refused save goes back to the question it's about, and says why", async 
   await press(page, "Add plug");
   await page.getByRole("checkbox", { name: /^Plug B/ }).check();
   await press(page, "Next");
-  await expect(question(page)).toHaveText("When should Pump count as on?"); // new, now that there are two plugs
+  await expect(question(page)).toHaveText("When should Pump show as on?"); // new, now that there are two plugs
+  await expect(page.getByText("Pump has 2 plugs. Sometimes only some of them are on.")).toBeVisible();
   await page.getByRole("radio", { name: /^Only when every plug is on/ }).click();
   await press(page, "Save");
 

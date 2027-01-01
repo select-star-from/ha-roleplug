@@ -75,7 +75,7 @@ export function summaryRows(answers, look, change, { created = false, withoutPlu
   if (!withoutPlugs && (look.offerSwitches || a.virtualSwitches.length)) {
     rows.push(row("Virtual switches", a.virtualSwitches.length ? a.virtualSwitches.map(look.switchName).join(", ") : "None", "switches"));
   }
-  if (severalPlugs(a, look.isGroup)) rows.push(row("Counts as on", a.showsOnWhen === SHOWS_ON_WHEN_ALL ? "When every plug is on" : "When any plug is on", "onWhen"));
+  if (severalPlugs(a, look.isGroup)) rows.push(row("Shows as on", a.showsOnWhen === SHOWS_ON_WHEN_ALL ? "When every plug is on" : "When any plug is on", "onWhen"));
   if (hasPower(a)) {
     if (asksRunning(a)) rows.push(row("Running", a.trackRunning ? runningInWords(a) : "Not shown", "running"));
     rows.push(row("Energy use", a.trackEnergy ? "Tracked" : "Not tracked", "energy"));

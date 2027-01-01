@@ -41,11 +41,11 @@
           "description": "Choose the plugs.",
           "data": {
             "plugs": "Plugs",
-            "shows_on_when": "Show as on when"
+            "shows_on_when": "Shows as on"
           },
           "data_description": {
             "plugs": "The real switches behind this virtual switch, all switched together. Can be left empty for now: this virtual switch shows as Unavailable until a plug is added. A plug can be shared with other virtual switches, but only one of them can be in service at a time.",
-            "shows_on_when": "Any: on when at least one plug is on. All: on only when every plug is on. Offline plugs are left out either way."
+            "shows_on_when": "Offline plugs are left out either way."
           }
         },
         "add_extras": {
@@ -103,12 +103,12 @@
           "title": "Plugs",
           "data": {
             "plugs": "Plugs",
-            "shows_on_when": "Show as on when",
+            "shows_on_when": "Shows as on",
             "how_to_fix_it": "How to fix it"
           },
           "data_description": {
             "plugs": "The real switches behind this virtual switch, all switched together. Can be left empty for now: this virtual switch shows as Unavailable until a plug is added. A plug can be shared with other virtual switches, but only one of them can be in service at a time.",
-            "shows_on_when": "Any: on when at least one plug is on. All: on only when every plug is on. Offline plugs are left out either way.",
+            "shows_on_when": "Offline plugs are left out either way.",
             "how_to_fix_it": "Pick one and save. Your plug choices are kept."
           }
         },
@@ -212,8 +212,8 @@
     },
     "shows_on_when": {
       "options": {
-        "any": "Any plug is on",
-        "all": "All plugs are on"
+        "any": "When any plug is on",
+        "all": "Only when every plug is on"
       }
     }
   },
