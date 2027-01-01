@@ -653,7 +653,8 @@ export const STYLE = `
   .schedule-users .direct-use button { margin-left: auto; }
   .schedule-users > :empty { display: none; }
   .schedule-users { display: grid; gap: var(--ha-space-2); padding-bottom: var(--ha-space-3); overflow-wrap: anywhere; }
-  .schedule-users small { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
+  .schedule-users small, .applies-to { color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
+  .applies-to { display: block; padding-bottom: var(--ha-space-3); }
   .line .what small a, .schedule-users a, .use a, .explain a { color: var(--roleplug-link); text-decoration: none; }
   .line .what small a:hover, .schedule-users a:hover, .use a:hover, .explain a:hover { text-decoration: underline; }
   button.info:hover, button.info[aria-expanded="true"] { color: var(--primary-color); }

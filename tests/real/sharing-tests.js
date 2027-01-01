@@ -49,7 +49,7 @@ test("two switches share a plug, and only the one in service counts", async ({ p
     await page.goto(`${home.address}/roleplug`);
     await page.getByText("Fan", { exact: true }).first().click();
     await page.getByRole("switch", { name: /In service/ }).click();
-    await press(page, "Take Tree out and put Fan in service");
+    await press(page, "Put Fan in service");
     await expect.poll(() => home.stateOf(inService(FAN))).toBe("on");
     await expect.poll(() => home.stateOf(inService(TREE))).toBe("off");
     await expect.poll(() => home.stateOf(TREE)).toBe("unavailable");
