@@ -68,6 +68,11 @@ const UPDATE_SWITCH = "roleplug/update_switch";
 const DELETE_SWITCH = "roleplug/delete_switch";
 const LIST_PAGE = "/roleplug";
 const SWITCH_PAGE = "/roleplug/switch/";
+
+// What each virtual switch's plugs were called when its page was last open, by entity ID. Gone when Home Assistant is
+// reloaded: it's only for finding a plug again that was just added here, or renamed on its device page.
+const lastSeen = new Map();
+
 const ENERGY_SETTINGS = "/config/energy";
 // By what to do about it (counted_twice.py). The first is the smaller of the two.
 const COUNTED_TWICE = {
@@ -108,6 +113,7 @@ export class SwitchPage {
     this.opener = null; // the name of the control that opened what's open now: focus goes back there
     this.confirmingDelete = false;
     this.helpOpen = null;
+    this.news = new Map(); // plugs that are new or renamed, and which of the two
     this.editor = null;
     this.watched = [];
     this.holdingBrightness = false; // the slider is being dragged: redrawing would let go of it
@@ -134,9 +140,12 @@ export class SwitchPage {
       return;
     }
     this.rememberInServiceInside();
+    this.lookForNews();
     const { opener } = this;
     this.opener = null;
     this.draw(opener);
+    // To the title just above it: going to the row itself would also scroll the list.
+    this.element.querySelector(".news")?.closest(".card").firstElementChild.scrollIntoView({ block: "center" });
   }
 
   // Redraw only when something this page shows has changed.
@@ -643,19 +652,38 @@ export class SwitchPage {
   }
 
   // ── Assigned plugs ─────────────────────────────────────────────────────
+  // Which plugs were added or renamed since the page last loaded. One without a name now isn't renamed: it's gone, or
+  // Home Assistant is still starting.
+  lookForNews() {
+    const before = lastSeen.get(this.switchId);
+    const now = new Map(this.details.plugs.map(({ entity_id: id }) => [id, this.hass.states[id]?.attributes.friendly_name || before?.get(id)]));
+    lastSeen.set(this.switchId, now);
+    this.news = new Map();
+    if (!before) return;
+    for (const [id, name] of now) {
+      if (!before.has(id)) this.news.set(id, "Just added");
+      else if (before.get(id) && before.get(id) !== name) this.news.set(id, "Renamed");
+    }
+  }
+
   assignedPlugs() {
     const d = this.details;
     const names = d.plugs.map((plug) => this.name(plug.entity_id));
-    const rows = d.plugs.map((plug) => {
+    // New and renamed ones first, so they're easy to find. The next time the page opens, they're in their place.
+    const plugs = [...d.plugs].sort((first, second) => this.news.has(second.entity_id) - this.news.has(first.entity_id)
+      || byName(this.name(first.entity_id), this.name(second.entity_id)));
+    const rows = plugs.map((plug) => {
+      const news = this.news.get(plug.entity_id);
       const now = this.state(plug.entity_id);
       const [chipClass, chipText] = now === STATE_ON ? ["on", "On"] : now === STATE_OFF ? ["off", "Off"] : ["trouble", "Offline"];
       const shared = inServiceFirst(plug.shared_with, this.hass.states).map((other) =>
         `${other.name} (${isOutOfService(other, this.hass.states) ? "out of service" : "in service"})`);
       const plugName = this.name(plug.entity_id);
       const sameName = names.filter((name) => name === plugName).length > ONE_NAME;
-      return make("div", { className: "line item" }, [
+      return make("div", { className: news ? "line item news" : "line item" }, [
         make("div", { className: "what" }, [
           make("b", {}, [document.createTextNode(plugName), plug.device_id ? iconLink(OPEN_ICON, `Open ${plugName}'s device page`, DEVICE_PAGE + plug.device_id) : null]),
+          news ? make("small", { className: "news-label", text: news }) : null,
           sameName ? make("small", { text: plug.entity_id }) : null,
           shared.length ? make("small", { text: `${plug.is_group ? "Has a plug also used by" : "Also used by"} ${shared.join(", ")}` }) : null,
           plug.loops_back ? make("small", { text: `Contains ${d.name} itself. Each plug is still switched only once.` }) : null,

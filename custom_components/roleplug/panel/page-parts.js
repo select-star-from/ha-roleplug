@@ -413,6 +413,7 @@ export const STYLE = `
           font-weight: var(--ha-font-weight-medium); white-space: nowrap; min-width: var(--roleplug-chip); box-sizing: border-box; text-align: center;
           color: var(--primary-text-color); }
   .chip.on { background: var(--roleplug-primary-tint); }
+  .line .what small.news-label { color: var(--primary-text-color); font-weight: var(--ha-font-weight-medium); }
   .chip.off { background: var(--secondary-background-color); color: var(--secondary-text-color); }
   .chip.trouble { background: var(--roleplug-error-tint); }
   .list-heading { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: var(--ha-space-6) 0 var(--ha-space-2); }

@@ -775,6 +775,63 @@ const openWithPlugs = (page, count) => openPage(page, PUMP_PAGE, {
   answering: { "roleplug/switch": withPlugs(count) }, changed: Object.fromEntries(withPlugs(count).plugs.map((plug) => [plug.entity_id, { state: "on", attributes: {} }])),
 });
 
+const assignedNames = (page) => page.locator(".card", { has: heading(page, "Assigned plugs") }).locator(".line.item .what > b");
+const PLUG_NAMES = { "switch.porch": "Porch", "switch.attic": "Attic", "switch.plug_10": "Plug 10", "switch.plug_9": "Plug 9" };
+const pumpWith = (...ids) => ({ ...REPLIES["Pump's page"], plugs: ids.map((id) => ({ ...REPLIES["Pump's page"].plugs[0], entity_id: id })) });
+const openPumpWith = (page, ...ids) => openPage(page, PUMP_PAGE, {
+  answering: { "roleplug/switch": pumpWith(...ids) },
+  changed: Object.fromEntries(Object.entries(PLUG_NAMES).map(([id, name]) => [id, { state: "on", attributes: { friendly_name: name } }])),
+});
+// Back to the list, and to Pump's page again.
+const leaveAndComeBack = async (page) => {
+  await press(page, "All virtual switches");
+  await page.getByText("Pump", { exact: true }).first().click();
+};
+
+test("assigned plugs are in name order", async ({ page }) => {
+  await openPumpWith(page, "switch.porch", "switch.plug_10", "switch.attic", "switch.plug_9");
+  await expect(assignedNames(page)).toHaveText(["Attic", "Plug 9", "Plug 10", "Porch"]);
+  await expect(page.getByText(/^(Just added|Renamed)$/)).toHaveCount(0);
+});
+
+test("a plug that was just added is first and in view, and in its place the next time", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openPumpWith(page, "switch.porch", "switch.attic");
+  const comeBackWithPlug9 = async () => {
+    await page.evaluate((reply) => { window.answering["roleplug/switch"] = reply; }, pumpWith("switch.porch", "switch.attic", "switch.plug_9"));
+    await leaveAndComeBack(page);
+  };
+  await comeBackWithPlug9();
+  await expect(assignedNames(page)).toHaveText(["Plug 9", "Attic", "Porch"]);
+  await expect(page.getByText("Just added", { exact: true })).toBeInViewport();
+  await changeState(page, "switch.porch", "off"); // a redraw keeps it there
+  await expect(assignedNames(page)).toHaveText(["Plug 9", "Attic", "Porch"]);
+
+  await comeBackWithPlug9();
+  await expect(assignedNames(page)).toHaveText(["Attic", "Plug 9", "Porch"]);
+  await expect(page.getByText("Just added", { exact: true })).toHaveCount(0);
+});
+
+test("in a list that scrolls, a plug that was just added shows at the top", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const before = withPlugs(20);
+  const ids = [...before.plugs.map((plug) => plug.entity_id), "switch.plug_9"];
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": before }, changed: Object.fromEntries(ids.map((id) => [id, { state: "on", attributes: {} }])) });
+  await page.evaluate((reply) => { window.answering["roleplug/switch"] = reply; }, pumpWith(...ids));
+  await leaveAndComeBack(page);
+  await expect(page.getByText("Just added", { exact: true })).toBeInViewport();
+  expect(await page.getByRole("group", { name: "Assigned plugs" }).evaluate((list) => list.scrollTop)).toBe(0);
+});
+
+test("a plug that was renamed meanwhile is first, but not one that's only gone for a moment", async ({ page }) => {
+  await openPumpWith(page, "switch.porch", "switch.attic", "switch.plug_9");
+  await changeState(page, "switch.porch", { state: "on", attributes: { friendly_name: "Terrace" } });
+  await changeState(page, "switch.attic", { state: "unavailable", attributes: {} });
+  await leaveAndComeBack(page);
+  await expect(assignedNames(page).first()).toHaveText("Terrace");
+  await expect(page.getByText("Renamed", { exact: true })).toHaveCount(1);
+});
+
 test("ten plugs all show, and more than that scroll inside the card", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await openWithPlugs(page, 10);

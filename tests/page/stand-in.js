@@ -92,7 +92,7 @@ function startHomeAssistant({ answers, automations, states, failing, answering, 
   page.hass = hass;
   window.changeState = (entityId, state) => {
     // A new object each time, as Home Assistant does: the page compares it with the one before.
-    hass = { ...hass, states: { ...hass.states, [entityId]: { ...hass.states[entityId], state } } };
+    hass = { ...hass, states: { ...hass.states, [entityId]: { ...hass.states[entityId], ...(typeof state === "string" ? { state } : state) } } };
     page.hass = hass;
   };
   window.changeAutomation = (path, changes) => { automations[path] = { ...automations[path], ...changes }; };

@@ -36,6 +36,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Home Assistant elements:** use only `ha-icon`, `ha-state-icon` and `ha-menu-button` freely. Others may not be loaded on a custom page, so check first and provide a fallback, as the icon picker does.
 - **Buttons:** one filled button per view or open question. All others are plain text buttons.
 - **Out of service:** in any list that shows which virtual switches are out of service, they go last. Each part is in name order.
+- **Assigned plugs:** in name order. One that was just added or renamed comes first, with a label that says so, until the page is opened again.
 - **Long lists in a card:** ten rows show (fewer if they would fill a phone); with more, the list scrolls inside the card and fades at the edges with more past them. Below it, "Show all 15" opens the whole list and "Show fewer" goes back. Use `scrollingList()`, and redraw through `keepScroll()`.
 - **Lists to choose from,** with checkboxes: the same, but at most 340px high, so the buttons below stay near, and without "Show all". Use `choosingList()`.
 - **Rows:** 56px minimum; 48px for the plugs and switches listed in a card. If a row opens something, the whole row is the target.
