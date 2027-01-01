@@ -54,7 +54,7 @@ test("move an automation from a plug to its virtual switch, restart, and undo it
     await press(page, "Use Porch Lights instead of Plug 1 in On at dusk");
     await expect(page.getByText("Turn on Plug 1 becomes Turn on Porch Lights")).toBeVisible();
     await press(page, "Change this automation");
-    await expect(page.getByText("Now uses Porch Lights")).toBeVisible();
+    await expect(page.getByText("Now uses the virtual switch Porch Lights")).toBeVisible();
     await expect(page.getByRole("button", { name: /in On at dusk$/ })).toHaveCount(0); // no longer flagged
     expect(home.savedAutomations()).toContain(PORCH);
   });
@@ -96,7 +96,7 @@ test("a brightness goes along to a virtual light", async ({ page, home }) => {
   await press(page, "Use Desk Lamp instead of Plug 3 in Reading light");
   await expect(page.getByText("Turn on Plug 3 at 40% becomes Turn on Desk Lamp at 40%")).toBeVisible();
   await press(page, "Change this automation");
-  await expect(page.getByText("Now uses Desk Lamp")).toBeVisible();
+  await expect(page.getByText("Now uses the virtual switch Desk Lamp")).toBeVisible();
   expect(home.savedAutomations()).toContain("light.desk_lamp");
   await home.act("automation.trigger", "automation.reading_light");
   await expect.poll(() => brightness("light.plug_3")).toBe(FORTY_PERCENT);

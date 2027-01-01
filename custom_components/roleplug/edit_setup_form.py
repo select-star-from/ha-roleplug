@@ -114,11 +114,12 @@ ON_WHEN_ALL_ARE_ON = " (on when all are on)"
 ON_WHEN_ANY_IS_ON = " (on when any is on)"
 NO_SENSOR_YET = "no sensor yet"
 SENSORS_OF_THE_SWITCHES = "the assigned virtual switches"
-ALREADY_COUNTED = "\n\nAlready counted in {others}. If you add both to the Energy dashboard, set *Upstream device* there to {name} for its switches."
-ALSO_COUNTED = "\n\nAlso counted in {others}. If you add both to the Energy dashboard, set {name}'s *Upstream device* there to {upstream}."
-ONE_OF_THEM = "one of them"
+ALREADY_COUNTED = "\n\nThis total includes the virtual switch {others}. If you add both to the Energy dashboard, set the *Upstream device* of {others} to {name} there."
+ALSO_COUNTED = "\n\nThe virtual switch {others} includes this total. If you add both to the Energy dashboard, set the *Upstream device* of {name} to {others} there."
+SEVERAL_ALREADY_COUNTED = "\n\nThis total includes the virtual switches {others}. If you add them to the Energy dashboard too, set the *Upstream device* of each to {name} there."
+SEVERAL_ALSO_COUNT = "\n\nThe virtual switches {others} include this total. If you add them to the Energy dashboard too, set the *Upstream device* of {name} to one of them there."
 """The Energy dashboard takes only one upstream device."""
-ONE_GROUP = 1
+ONE_NAME = 1
 """The page says the same (add-switch.js)."""
 SENSOR_SEPARATOR = ", "
 POWER_OFF = "off"
@@ -373,8 +374,11 @@ class EditSetupSteps(ConfigSubentryFlow):
         counted = power_from_switches(self.hass, self.switch_id, plugs, virtual_switches)
         name = self.current.get(NAME, self.subentry.title)
         return "".join(
-            text.format(others=NAMES_SEPARATOR.join(names), name=name, upstream=names[0] if len(names) == ONE_GROUP else ONE_OF_THEM)
-            for text, names in ((ALREADY_COUNTED, counted["energy_inside"]), (ALSO_COUNTED, counted["energy_above"]))
+            (one if len(names) == ONE_NAME else several).format(others=NAMES_SEPARATOR.join(f"**{each}**" for each in names), name=name)
+            for one, several, names in (
+                (ALREADY_COUNTED, SEVERAL_ALREADY_COUNTED, counted["energy_inside"]),
+                (ALSO_COUNTED, SEVERAL_ALSO_COUNT, counted["energy_above"]),
+            )
             if names
         )
 
