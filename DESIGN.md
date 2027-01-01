@@ -24,7 +24,7 @@ Use theme variables only, so light, dark and custom themes all work.
 
 - **Primary:** the main action, links, the current tab, and On.
 - **Warning:** needs attention.
-- **Error:** unavailable, failed, or Delete.
+- **Error:** unavailable, offline, failed, or Delete.
 - **Gray:** Off, out of service (put away on purpose, so not a warning), and secondary text.
 
 Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1). Home Assistant's red is too faint for text: use `--roleplug-error-text` instead, and `--roleplug-error-filled` behind white text.
@@ -54,6 +54,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 ## Words
 
 - Use these terms everywhere: virtual switch, plug, assigned, in service, out of service, automatic schedule.
+- A plug that can't be reached is **Offline**. **Unavailable** is for virtual switches, where it can also mean out of service or without plugs.
 - In a sentence it's **the Automatic schedule switch**, or it reads as a schedule. Only its own label is *Automatic schedule*.
 - **Remove** takes a plug off a switch and can be redone. **Delete** is permanent.
 - Buttons name the action and the thing: "Delete Porch Lights".
