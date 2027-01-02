@@ -13,14 +13,20 @@ from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import area_registry, device_registry, entity_registry
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.roleplug.config_flow import ENTRY_MINOR_VERSION, ENTRY_VERSION
 from custom_components.roleplug.device import (
     current_area_of_device,
+    find_device,
     move_device_to_area,
 )
+from custom_components.roleplug.moved_automations import moved_automations
+from custom_components.roleplug.offline_watch import offline_watch
+from custom_components.roleplug.plug_choices import plug_choices
 from custom_components.roleplug.settings_keys import (
+    AREA,
     DOMAIN,
     INTEGRATION_TITLE,
     NAME,
@@ -28,6 +34,8 @@ from custom_components.roleplug.settings_keys import (
     OLD_POWER_SENSOR,
     PLUGS,
     POWER_SENSORS,
+    SHOW_AS,
+    SHOW_AS_LIGHT,
     TRACK_ENERGY,
     TRACK_RUNNING,
     VIRTUAL_SWITCH,
@@ -199,3 +207,54 @@ async def test_an_area_or_a_switch_that_is_gone_moves_nothing(hass: HomeAssistan
     move_device_to_area(hass, entry_id, porch, "deleted_area")
     move_device_to_area(hass, entry_id, "deleted_switch", garden.id)
     assert current_area_of_device(hass, entry_id, porch) == garden.id
+
+
+def saved_as(data) -> dict:
+    return {"version": 1, "minor_version": 1, "data": data}
+
+
+SAVED_FILES = {
+    "roleplug.plug_choices": saved_as({"not_assignable": [PLUG_A]}),
+    "roleplug.ignored_offline_plugs": saved_as([PLUG_A]),
+    "roleplug.season_changes": saved_as({}),
+    "roleplug.moved_automations": saved_as({
+        "automation/dusk": {
+            "kind": "automation", "config_id": "dusk", "name": "Dusk", "switches": [PORCH], "versions": [{"v": 1}, {"v": 2}],
+        }
+    }),
+}
+
+
+async def test_what_was_saved_is_there_after_a_restart(hass: HomeAssistant, hass_storage):
+    hass_storage.update({key: {"key": key, **file} for key, file in SAVED_FILES.items()})
+    assert await async_setup_component(hass, DOMAIN, {})
+    assert plug_choices(hass).not_assignable == {PLUG_A}
+    assert offline_watch(hass).plugs.ignored == {PLUG_A}
+    assert [each["name"] for each in moved_automations(hass).everything()] == ["Dusk"]
+
+
+async def test_removing_roleplug_removes_every_file_it_saved(hass: HomeAssistant, hass_storage):
+    hass_storage.update({key: {"key": key, **file} for key, file in SAVED_FILES.items()})
+    entry = await install_roleplug(hass)
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert [key for key in hass_storage if key.startswith(DOMAIN)] == []
+
+
+async def test_a_device_moved_on_its_own_page_stays_there_after_a_restart(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    garden, garage = (area_registry.async_get(hass).async_create(name).id for name in ("Garden", "Garage"))
+    porch = await create_switch(hass, PORCH, [PLUG_A], **{AREA: garden})
+    entry_id = roleplug_entry(hass).entry_id
+    assert current_area_of_device(hass, entry_id, porch) == garden
+    move_device_to_area(hass, entry_id, porch, garage)
+    await hass.config_entries.async_reload(entry_id)
+    assert current_area_of_device(hass, entry_id, porch) == garage
+
+
+async def test_the_device_page_says_whether_it_is_a_switch_or_a_light(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A, PLUG_B)
+    porch = await create_switch(hass, PORCH, [PLUG_A])
+    tree = await create_switch(hass, TREE, [PLUG_B], **{SHOW_AS: SHOW_AS_LIGHT})
+    entry_id = roleplug_entry(hass).entry_id
+    assert [find_device(hass, entry_id, each).model for each in (porch, tree)] == ["Virtual switch", "Virtual light"]

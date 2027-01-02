@@ -39,7 +39,7 @@ from .fake_plugs import (
     unplug,
 )
 from .fake_plugs import POWER_SENSOR as FAKE_POWER_SENSOR
-from .roleplug_setup import change_switch
+from .roleplug_setup import change_switch, running_switch
 from .roleplug_setup import create_switch as save_switch
 
 NAME_OF_SWITCH = "Porch Lights"
@@ -317,3 +317,17 @@ async def test_energy_carries_over_after_plug_swap(hass: HomeAssistant, freezer)
 
     await change_switch(hass, switch_id, **{PLUGS: [PLUG_C], POWER_SENSORS: [OTHER_POWER_SENSOR]})
     assert float(state_of(hass, ENERGY)) == pytest.approx(ONE_KILOWATT_HOUR)
+
+
+async def test_after_a_change_the_old_switch_no_longer_listens(hass: HomeAssistant):
+    """RolePlug restarts after each change. Old ones still listening would pile up."""
+    await add_fake_plugs(hass, PLUG_A)
+    await set_power(hass, FAKE_POWER_SENSOR, 1)
+    dehumidifier = await save_switch(hass, "Basement", [PLUG_A], **{TRACK_ENERGY: True, POWER_SENSORS: [FAKE_POWER_SENSOR]})
+    old = running_switch(hass, dehumidifier)
+    await change_switch(hass, dehumidifier, icon="mdi:fan")
+    await set_plug(hass, PLUG_A, STATE_ON)
+    await set_power(hass, FAKE_POWER_SENSOR, 2)
+    assert running_switch(hass, dehumidifier) is not old
+    assert (old.watts, old.plug_states) == (1, {PLUG_A: STATE_OFF})
+    assert running_switch(hass, dehumidifier).watts == 2

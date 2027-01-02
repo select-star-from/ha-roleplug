@@ -221,3 +221,14 @@ def test_every_way_to_check_the_schedule_counts(config):
 )
 def test_starting_on_the_schedule_or_turning_it_off_is_not_checking_it(config):
     assert not checks_schedule(config)
+
+
+def test_a_fade_alone_goes_along_with_a_switch_that_can_only_fade():
+    fade = {**turn("turn_off", DIMMER, "light"), "data": {"transition": 3}}
+    assert moved_dimmer(fade, can_dim=False)[0] == {**turn("turn_off", PORCH_LIGHT, "light"), "data": {"transition": 3}}
+
+
+def test_an_action_picked_by_device_with_nothing_else_in_it_counts():
+    by_device = {"device_id": "d1", "domain": "switch", "type": "turn_on", "entity_id": KNOWN_AS}
+    assert moved_action(by_device) == turn("turn_on", PORCH)
+    assert switches_a_plug({"actions": [by_device]}, PLUGS)

@@ -12,16 +12,20 @@ from custom_components.roleplug.settings_keys import (
     IN_SERVICE_FROM,
     IN_SERVICE_UNTIL,
     NAME,
+    NEVER,
     PLUGS,
     POWER_SENSORS,
     RUNNING_ABOVE_WATTS,
     RUNNING_FOR_SECONDS,
     SCHEDULE_SWITCH,
     SHOWS_ON_WHEN,
+    SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON,
     SHOWS_ON_WHEN_ANY_PLUG_IS_ON,
     STOPPED_FOR_SECONDS,
     TRACK_ENERGY,
     TRACK_RUNNING,
+    VIRTUAL_SWITCHES,
+    WARN_OFFLINE_AFTER,
 )
 
 from .fake_plugs import PLUG_A, PLUG_B, PLUG_C, add_fake_plugs
@@ -308,3 +312,56 @@ async def test_emptying_a_number_is_refused_not_saved_as_zero(hass: HomeAssistan
         with pytest.raises(InvalidData):
             await answer(hass, result, {TRACK_RUNNING: False, TRACK_ENERGY: False, **others})
         assert settings_of(hass, dehumidifier)[emptied] == numbers[emptied]
+
+
+async def summaries_of(hass: HomeAssistant, switch_id: str) -> dict[str, str]:
+    return (await open_edit_setup(hass, switch_id))["description_placeholders"]
+
+
+async def test_the_menu_sums_up_a_switch_with_everything_changed(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A, PLUG_B)
+    hass.states.async_set(PLUG_A, "on", {"friendly_name": "Porch plug"})
+    hass.states.async_set(PLUG_B, "on", {"friendly_name": "Tree plug"})
+    porch = await create_switch(hass, PORCH, [PLUG_A, PLUG_B], **{SHOWS_ON_WHEN: SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON, WARN_OFFLINE_AFTER: NEVER})
+    await create_switch(hass, TREE, [PLUG_B])
+    shown = await summaries_of(hass, porch)
+    assert shown["plugs"] == "Porch plug, Tree plug (on when all are on)"
+    assert shown["offline"] == "never warn"
+    assert shown["shared_plugs"] == "Porch Lights (in service), Tree"
+
+
+async def test_the_menu_sums_up_a_switch_with_everything_left_as_it_was(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    hass.states.async_set(PLUG_A, "on", {"friendly_name": "Porch plug"})
+    porch = await create_switch(hass, PORCH, [PLUG_A])
+    shown = await summaries_of(hass, porch)
+    assert shown["plugs"] == "Porch plug", "with one plug, any and all are the same"
+    assert shown["offline"] == "warn after 24 h"
+    assert (shown["shared_plugs"], shown["virtual_switches"], shown["power"]) == ("not shared", "none", "off")
+
+
+async def test_the_menu_names_the_switches_in_it_and_what_is_tracked(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    tree = await create_switch(hass, TREE, [PLUG_A])
+    porch = await create_switch(hass, PORCH, [], **{VIRTUAL_SWITCHES: [tree], TRACK_ENERGY: True})
+    shown = await summaries_of(hass, porch)
+    assert shown["virtual_switches"] == TREE
+    assert shown["power"].startswith("energy use, from ")
+
+
+async def test_how_long_a_plug_may_be_offline_is_saved(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    porch = await create_switch(hass, PORCH, [PLUG_A])
+    result = await open_section(hass, porch, "offline")
+    assert result["description_placeholders"] == {"name": PORCH}
+    result = await answer(hass, result, {WARN_OFFLINE_AFTER: NEVER})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert settings_of(hass, porch)[WARN_OFFLINE_AFTER] == NEVER
+
+
+@pytest.mark.parametrize(("dates", "by_date"), [({IN_SERVICE_FROM: "12-01"}, True), ({IN_SERVICE_UNTIL: "01-06"}, True), ({}, False)])
+async def test_one_date_is_enough_to_open_with_in_service_by_date_on(hass: HomeAssistant, dates, by_date):
+    await add_fake_plugs(hass, PLUG_A)
+    porch = await create_switch(hass, PORCH, [PLUG_A], **dates)
+    assert suggested_value(await open_section(hass, porch, SEASON), IN_SERVICE_BY_DATE) is by_date

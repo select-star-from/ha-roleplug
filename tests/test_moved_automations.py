@@ -4,6 +4,7 @@ import json
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry
 from homeassistant.setup import async_setup_component
 
 from custom_components.roleplug.moved_automations import (
@@ -218,3 +219,31 @@ async def test_what_else_would_be_skipped_goes_by_name(hass: HomeAssistant, hass
     assert found["also"] == [
         {"name": "Evening lights off", "is_phrase": True}, {"name": "Fan", "is_phrase": False}, {"name": "notify.phone", "is_phrase": False},
     ]
+
+
+async def test_every_change_to_the_list_is_saved(hass: HomeAssistant, editor):
+    async def after_a_restart() -> list[dict]:
+        restarted = MovedAutomations(hass)
+        await restarted.load()
+        return restarted.everything()
+
+    moved = moved_automations(hass)
+    await moved.remember(**DUSK, name="Dusk", switch="Porch", before={"v": 1}, after={"v": 2})
+    await moved.remember(**DUSK, name="Dusk", switch="Garden", before={"v": 2}, after={"v": 3})
+    await moved.was_not_saved(**DUSK)
+    assert [each["after"] for each in await after_a_restart()] == [{"v": 2}]
+    await moved.forget(**DUSK)
+    assert await after_a_restart() == []
+
+
+async def test_a_switch_deleted_since_says_so(hass: HomeAssistant, hass_ws_client, editor):
+    reply = await ask(hass, hass_ws_client, MOVE_AUTOMATION, switch_id="deleted", config={"actions": []})
+    assert reply["error"]["code"] == "not_found"
+
+
+async def test_something_picked_by_device_goes_by_name_too(hass: HomeAssistant, hass_ws_client, editor):
+    garden = await create_switch(hass, "Garden", [PLUG_B], **{SCHEDULE_SWITCH: True})
+    picked_by_device = entity_registry.async_get(hass).async_get(PLUG_A).id
+    turn_on = {"action": "switch.turn_on", "target": {"entity_id": [GARDEN, picked_by_device]}}
+    found = await answer_to(hass, hass_ws_client, ADD_SCHEDULE_CHECK, switch_id=garden, config={"actions": [turn_on, {"delay": 5}]})
+    assert [each["name"] for each in found["also"]] == [hass.states.get(PLUG_A).name]

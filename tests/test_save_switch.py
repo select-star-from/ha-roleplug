@@ -177,3 +177,12 @@ async def test_page_is_given_the_area_the_device_is_in_now(hass: HomeAssistant, 
     device_registry.async_get(hass).async_update_device(device.id, area_id=areas[BACKYARD])
     details = (await ask(hass, hass_ws_client, SWITCH_DETAILS, switch_id=switch_id))["result"]
     assert details["settings"][AREA] == areas[BACKYARD]
+
+
+async def test_saving_something_else_does_not_undo_a_move_on_the_device_page(hass: HomeAssistant, save, areas):
+    switch_id = await fountain_in(hass, areas[KITCHEN])
+    device = find_device(hass, roleplug_entry(hass).entry_id, switch_id)
+    device_registry.async_get(hass).async_update_device(device.id, area_id=areas[BACKYARD])
+    changes = {PLUGS: [PLUG_A], SHOWS_ON_WHEN: SHOWS_ON_WHEN_ALL_PLUGS_ARE_ON}
+    assert await save(switch_id, PLUGS_SECTION, changes) == {}
+    assert area_of(hass, switch_id) == areas[BACKYARD]

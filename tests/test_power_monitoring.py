@@ -202,3 +202,11 @@ def test_power_counts_towards_running_and_energy_only_while_in_service():
     assert watts_to_count(ONE_KILOWATT, in_service=True) == ONE_KILOWATT
     assert watts_to_count(ONE_KILOWATT, in_service=False) is NO_READING
     assert watts_to_count(NO_READING, in_service=True) is NO_READING
+
+
+def test_exactly_the_threshold_is_not_above_it():
+    rule = RunningRule(running_above_watts=20, running_for_seconds=0, stopped_for_seconds=0)
+    rule.new_reading(20, 0)
+    assert not rule.is_running(0)
+    rule.new_reading(20.1, 0)
+    assert rule.is_running(0)

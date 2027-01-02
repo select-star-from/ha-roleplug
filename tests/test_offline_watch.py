@@ -6,6 +6,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry
+from homeassistant.loader import async_get_integration
 from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.roleplug.offline_watch import offline_watch
@@ -26,6 +27,7 @@ from .fake_plugs import (
     set_plug,
     unplug,
 )
+from .plug_devices import StripWithChildDevices
 from .roleplug_setup import change_switch, create_switch, roleplug_entry
 from .test_groups_as_plugs import press
 
@@ -42,6 +44,11 @@ def warnings(hass: HomeAssistant) -> dict[str, bool]:
         for (domain, _), issue in issue_registry.async_get(hass).issues.items()
         if domain == DOMAIN and issue.active
     }
+
+
+def words_in(hass: HomeAssistant, issue_id: str) -> dict[str, str]:
+    """What the warning's text is filled in with."""
+    return issue_registry.async_get(hass).async_get_issue(DOMAIN, issue_id).translation_placeholders
 
 
 async def ignore(hass: HomeAssistant, issue_id: str, ignored: bool = True) -> None:
@@ -187,3 +194,51 @@ async def test_each_switch_says_how_long(hass: HomeAssistant, porch, pass_hours)
     assert warnings(hass) == {}
     await pass_hours(48)
     assert warnings(hass) == {}
+
+
+async def test_ignoring_is_forgotten_for_good_once_it_is_out_of_service(hass: HomeAssistant, porch, pass_hours):
+    """Also in the file, or a restart would bring it back."""
+    await unplug(hass, PLUG_A)
+    await pass_hours(24)
+    await ignore(hass, PLUG_WARNING)
+    await pass_hours(1)
+    await press(hass, TURN_OFF, PORCH_IN_SERVICE)
+    await pass_hours(1)
+    await offline_watch(hass).load()
+    assert offline_watch(hass).plugs.ignored == set()
+
+
+async def test_a_warning_names_the_plug(hass: HomeAssistant, porch, pass_hours):
+    hass.states.async_set(PLUG_A, "unavailable", {"friendly_name": "Porch plug"})
+    await hass.async_block_till_done()
+    await pass_hours(24)
+    assert words_in(hass, PLUG_WARNING)["name"] == "Porch plug"
+
+
+async def test_a_hubs_warning_names_the_hub_and_every_switch(hass: HomeAssistant, pass_hours):
+    await async_get_integration(hass, "shelly")
+    hub = StripWithChildDevices(hass, "shelly")
+    for name in ("Garden", "Porch", "Shed"):
+        plug = hub.add("switch", f"{name.lower()}_plug")
+        await unplug(hass, plug)
+        await create_switch(hass, name, [plug])
+    await pass_hours(24)
+    words = words_in(hass, "integration_offline_shelly")
+    assert (words["name"], words["count"], words["switches"]) == ("Shelly", "3", "Garden, Porch, and Shed")
+
+
+async def test_repairs_of_other_integrations_are_left_alone(hass: HomeAssistant, porch, pass_hours):
+    issue_registry.async_create_issue(
+        hass, "other", "theirs", is_fixable=False, severity=issue_registry.IssueSeverity.WARNING, translation_key="theirs"
+    )
+    await unplug(hass, PLUG_A)
+    await pass_hours(24)
+    await set_plug(hass, PLUG_A, ON)
+    assert issue_registry.async_get(hass).async_get_issue("other", "theirs")
+
+
+async def test_a_change_to_a_switch_leaves_no_old_listener_behind(hass: HomeAssistant, porch):
+    event = issue_registry.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED
+    before = hass.bus.async_listeners()[event]
+    await change_switch(hass, porch, icon="mdi:lamp")
+    assert hass.bus.async_listeners()[event] == before

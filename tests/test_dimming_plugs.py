@@ -153,3 +153,28 @@ async def test_dimming_reaches_the_virtual_switches_in_it(hass: HomeAssistant):
     await create_switch(hass, CHRISTMAS, [OTHER_DIMMER], **AS_LIGHT, **{VIRTUAL_SWITCHES: [porch]})
     await act(hass, CHRISTMAS_LIGHT, brightness=FORTY_PERCENT)
     assert dimmer.brightness == shown(hass, PORCH_LIGHT) == shown(hass, CHRISTMAS_LIGHT) == FORTY_PERCENT
+
+
+async def test_plainly_turned_on_it_shows_the_plugs_own_level_at_once(hass: HomeAssistant):
+    dimmer, = await add_fake_dimmers(hass, DIMMER)
+    await create_switch(hass, PORCH, [DIMMER], **AS_LIGHT)
+    await act(hass, PORCH_LIGHT, brightness=FORTY_PERCENT)
+    await dimmer.dim_by_hand(EIGHTY_PERCENT)
+    await act(hass, PORCH_LIGHT)
+    assert shown(hass, PORCH_LIGHT) == EIGHTY_PERCENT
+
+
+async def test_a_new_fade_is_not_cut_short_by_the_one_before(hass: HomeAssistant):
+    dimmer, = await add_fake_dimmers(hass, DIMMER)
+    await create_switch(hass, PORCH, [DIMMER], **AS_LIGHT)
+    await act(hass, PORCH_LIGHT, brightness=FORTY_PERCENT)
+    await act(hass, PORCH_LIGHT, brightness=EIGHTY_PERCENT, transition=FADE_SECONDS)
+    await dimmer.dim_by_hand(FORTY_PERCENT)  # still on its way
+    await wait_until_settled(hass)
+    assert shown(hass, PORCH_LIGHT) == EIGHTY_PERCENT
+
+
+async def test_the_light_says_which_plugs_are_behind_it(hass: HomeAssistant):
+    await add_fake_dimmers(hass, DIMMER)
+    await create_switch(hass, PORCH, [DIMMER], **AS_LIGHT)
+    assert hass.states.get(PORCH_LIGHT).attributes["plugs"] == {DIMMER: STATE_OFF}

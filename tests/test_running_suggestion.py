@@ -13,6 +13,7 @@ from custom_components.roleplug.running_suggestion import (
     Suggestion,
     add_up_readings,
     highest_watts,
+    round_watts,
     runs_by_the_rule,
     suggest_running,
 )
@@ -66,6 +67,7 @@ def test_a_washing_machine_runs_once_per_wash_in_spite_of_its_pauses():
     found = washing_machine().suggestion()
     assert 4 < found.running_above_watts < 35
     assert 2 * MINUTE < found.stopped_for_seconds <= 5 * MINUTE
+    assert found.running_for_seconds == 5, "its short turns are part of a wash, not spikes"
     assert len(found.runs) == 4
 
 
@@ -218,3 +220,36 @@ def test_a_long_history_does_not_take_long():
     assert isinstance(found, Suggestion)
     assert all(end > start for start, end in found.runs)
     assert all(first[1] < second[0] for first, second in pairwise(found.runs))
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "expected"),
+    [(3, 290, 40), (10, 900, 110), (4, 30, 15), (60, 300, 140), (1200, 2900, 1900), (2, 6, 4), (1, 4, 2), (21, 24, 22)],
+)
+def test_the_number_of_watts_is_round_if_a_round_one_fits_in_between(low, high, expected):
+    assert round_watts(low, high) == expected
+
+
+@pytest.mark.parametrize(("idle_before", "idle_after"), [(10 * HOUR, 0), (0, 10 * HOUR)])
+def test_one_use_with_pauses_is_enough_to_suggest_waiting_them_out(idle_before, idle_after):
+    """Whether it was idle before or after it: that's how the pauses are known to be short."""
+    history = History().draw(1, idle_before)
+    for _ in range(3):
+        history.draw(150, 20 * MINUTE).draw(1, 3 * MINUTE)
+    found = history.draw(150, 20 * MINUTE).draw(1, idle_after).suggestion()
+    assert 3 * MINUTE < found.stopped_for_seconds <= 5 * MINUTE
+    assert len(found.runs) == 1
+
+
+@pytest.mark.parametrize("times", [5, 10])
+def test_short_spikes_are_no_work_however_many(times):
+    """Five of 8 seconds are less than a minute of work; ten are more, but never for long enough."""
+    history = History()
+    for _ in range(times):
+        history.draw(1, 5 * HOUR).draw(900, 8)
+    assert history.draw(1, 5 * HOUR).suggestion() == NO_CLEAR_GAP
+
+
+def test_the_graph_is_the_same_whenever_it_starts():
+    readings = [(105, 1), (112, 300), (113, 1), (130, None), (145, 7)]
+    assert highest_watts(readings, 100, 160, 6) == [1, 300, 1, None, 7, 7]

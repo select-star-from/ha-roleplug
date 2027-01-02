@@ -395,3 +395,18 @@ async def test_running_starts_after_the_delay_when_the_switch_goes_in_service(ha
     assert state_of(hass, VALENTINES_RUNNING) == STATE_OFF
     await wait_out_the_running_delay(hass, freezer)
     assert state_of(hass, VALENTINES_RUNNING) == STATE_ON
+
+
+async def test_shared_plugs_section_can_choose_the_switch_it_was_opened_from(hass: HomeAssistant):
+    christmas, _ = await christmas_and_valentines(hass)
+    await put_in_service(hass, VALENTINES_SWITCH)
+    result = await answer(hass, await open_edit_setup(hass, christmas), {MENU_CHOICE: SHARED_PLUGS})
+    await answer(hass, result, {WHICH_IS_IN_SERVICE: christmas})
+    await hass.async_block_till_done()
+    assert (state_of(hass, CHRISTMAS_IN_SERVICE), state_of(hass, VALENTINES_IN_SERVICE)) == (STATE_ON, STATE_OFF)
+
+
+async def test_put_in_service_action_refuses_an_entity_that_does_not_exist(hass: HomeAssistant):
+    await christmas_and_valentines(hass)
+    with pytest.raises(ServiceValidationError):
+        await put_in_service(hass, "switch.mistyped")

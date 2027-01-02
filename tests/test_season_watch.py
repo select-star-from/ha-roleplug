@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.roleplug.season_watch import load_changes_made
+from custom_components.roleplug.season_watch import dates_key, load_changes_made
 from custom_components.roleplug.settings_keys import IN_SERVICE_FROM, IN_SERVICE_UNTIL
 
 from .fake_plugs import PLUG_A, add_fake_plugs
@@ -109,3 +109,21 @@ async def test_with_only_a_last_day_it_goes_out_of_service_the_day_after(hass: H
     async_fire_time_changed(hass, dt_util.utcnow())
     await hass.async_block_till_done()
     assert in_service(hass, CHRISTMAS_IN_SERVICE) == STATE_OFF
+
+
+async def test_with_only_a_first_day_it_goes_in_service_that_day(hass: HomeAssistant, freezer):
+    freezer.move_to(local_time(NEXT_YEAR, JANUARY, THIRTY_FIRST, NOON))
+    await add_fake_plugs(hass, LEDS)
+    await create_switch(hass, VALENTINES, [LEDS], **{IN_SERVICE_FROM: VALENTINES_DATES[IN_SERVICE_FROM]})
+    await hass.services.async_call("switch", "turn_off", {"entity_id": VALENTINES_IN_SERVICE}, blocking=True)
+    freezer.move_to(local_time(NEXT_YEAR, FEBRUARY, FIRST, MIDNIGHT, SECOND_AFTER_MIDNIGHT))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert in_service(hass, VALENTINES_IN_SERVICE) == STATE_ON
+
+
+def test_the_last_change_is_remembered_with_both_dates():
+    """Saved in a file, and how a change to either date is noticed."""
+    assert dates_key("12-01", "01-06") == "12-01/01-06"
+    assert dates_key("12-01", None) == "12-01/"
+    assert dates_key(None, "01-06") == "/01-06"

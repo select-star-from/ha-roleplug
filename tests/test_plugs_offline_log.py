@@ -73,3 +73,12 @@ async def test_plugs_that_load_late_are_only_logged_if_still_missing_once_starte
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await hass.async_block_till_done()
     assert caplog.text.count(OFFLINE) == 1
+
+
+async def test_put_back_in_service_while_offline_is_logged(hass: HomeAssistant, caplog):
+    await add_fake_plugs(hass, PLUG_A)
+    porch = await create_switch(hass, PORCH, [PLUG_A])
+    running_switch(hass, porch).set_in_service(False)
+    await report(hass, UNAVAILABLE, PLUG_A)
+    running_switch(hass, porch).set_in_service(True)
+    assert caplog.text.count(OFFLINE) == 1

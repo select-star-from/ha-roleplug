@@ -221,3 +221,13 @@ async def test_an_odd_id_from_powercalc_does_not_get_in_the_way_either(hass: Hom
     assert power_sensors_of_plugs(hass, [plug]) == [own]
     assert power_sensors_beside_energy_sensor(hass, own_energy) == [own]
     assert chosen_sensors_added_up_twice(hass, [own, odd]) == [own, odd]
+
+
+async def test_a_disabled_outlet_still_tells_the_others_apart(hass: HomeAssistant):
+    """Or the only one left would get the sensors of both."""
+    strip = StripWithChildDevices(hass)
+    first = strip.add("switch", "strip_1")
+    strip.add("switch", "strip_2", disabled_by=entity_registry.RegistryEntryDisabler.USER)
+    first_power = strip.add("sensor", "strip_1_power", measures=POWER)
+    strip.add("sensor", "strip_2_power", measures=POWER)
+    assert power_sensors_of_plugs(hass, [first]) == [first_power]

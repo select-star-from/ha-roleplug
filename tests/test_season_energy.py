@@ -277,3 +277,12 @@ async def test_the_energy_dashboard_does_not_offer_it(hass: HomeAssistant, freez
     await christmas(hass, freezer, 2026, 12, 20, 12)
     assert "state_class" in hass.states.get(ENERGY).attributes
     assert "state_class" not in hass.states.get(THIS_SEASON).attributes
+
+
+async def test_at_midnight_the_new_season_shows_zero_without_waiting_for_a_reading(hass: HomeAssistant, freezer):
+    await christmas(hass, freezer, 2026, 11, 20, 12)
+    await press(hass, TURN_ON, IN_SERVICE)
+    freezer.move_to(datetime(2026, 12, 1, 0, 0, 1, tzinfo=dt_util.get_default_time_zone()))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert used(hass) == (0, "2026-12-01")
