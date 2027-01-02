@@ -36,7 +36,7 @@ import { AddScheduleCheck } from "./add-schedule-check.js";
 import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords, whoIs } from "./add-switch.js";
 import {
-  NODE_RED_NOTE, aboutNames, byName, canDim, couldntLoad, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon, nameOfControl,
+  NODE_RED_NOTE, aboutNames, byName, canDim, couldntLoad, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, loading, lookUntil, make, makeIcon, nameOfControl,
   NO_READING, named, oneAtATime, problemBox, readingOf, say, scrollingList, whatFailed,
 } from "./page-parts.js";
 import { IN_A_CARD, MovedAutomations } from "./move-automation.js";
@@ -126,7 +126,7 @@ export class SwitchPage {
     this.addingCheck = null; // { item, preview }: the automation being made to check the schedule
     this.madeToCheck = null; // MovedAutomations, once it has an Automatic schedule
     this.countedTwice = []; // in the Energy dashboard, this switch and another
-    this.element = make("div", {}, [make("p", { className: "hint", text: "Loading…" })]);
+    this.element = make("div", {}, [loading()]);
     this.load();
   }
 
@@ -142,7 +142,7 @@ export class SwitchPage {
       ]);
     } catch (error) {
       this.element.replaceChildren(this.backLink(), couldntLoad("this page", error, () => {
-        keepFocus(this.element, () => this.element.replaceChildren(this.backLink(), make("p", { className: "hint", text: "Loading…" })));
+        keepFocus(this.element, () => this.element.replaceChildren(this.backLink(), loading()));
         this.load();
       }));
       return;

@@ -13,7 +13,7 @@
  *     Nothing.
  */
 
-import { aboutTab, anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, problemBox, whatFailed } from "./page-parts.js";
+import { aboutTab, anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, loading, make, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -86,7 +86,7 @@ export class SwitchList {
     if (this.problem) {
       this.list.append(problemBox(this.problem, { tryAgain: () => { this.problem = null; this.load(); } }));
     } else if (this.switches === null) {
-      this.list.append(message("Loading…"));
+      this.list.append(make("div", { className: "card" }, [loading("message")]));
     } else if (this.switches.length === 0) {
       this.list.append(make("div", { className: "card" }, [
         make("div", { className: "message" }, [make("p", { text: "You don't have any virtual switches yet." }), this.addButton()]),
@@ -143,10 +143,6 @@ export class SwitchList {
 }
 
 // In place of the switches.
-function message(text) {
-  return make("div", { className: "card" }, [make("p", { className: "message", text })]);
-}
-
 // "Basement · 1 plug · running · energy", or "2 of 3 virtual switches in service" when some aren't
 // the way the switch itself is.
 function describe(virtualSwitch, states, countedTwice) {

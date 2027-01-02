@@ -14,7 +14,7 @@
  *     "roleplug/remember_move", "roleplug/forget_move": the list of what can be undone.
  */
 
-import { focusHeading, goTo, inBold, make, problemBox, say, whatFailed } from "./page-parts.js";
+import { focusHeading, goTo, inBold, loading, make, problemBox, say, whatFailed } from "./page-parts.js";
 
 const REMEMBER_MOVE = "roleplug/remember_move";
 export const FORGET_MOVE = "roleplug/forget_move";
@@ -43,7 +43,7 @@ export class ChangeAutomation {
     this.configId = item.edit_path.split(EDITOR)[1];
     this.path = settingsPath(item.kind, this.configId);
     this.element = make("div", { className: "move-preview", attributes: { role: "region", "aria-label": this.label } },
-      [make("p", { className: "secondary", text: "Loading…" })]);
+      [loading("secondary")]);
     this.load();
   }
 

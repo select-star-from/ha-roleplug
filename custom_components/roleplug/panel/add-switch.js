@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { NO_READING, aboutNames, byName, canDim, choosingList, couldntLoad, focusHeading, inBold, infoButton, keepFocus, listNames, make, named, oneAtATime, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
+import { NO_READING, aboutNames, byName, canDim, choosingList, couldntLoad, focusHeading, inBold, infoButton, keepFocus, listNames, loading, make, named, oneAtATime, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
 import { makeRunningDemo } from "./running-demo.js";
@@ -208,7 +208,7 @@ export class GuidedAdd {
       this.at = editing.step;
       this.backToSummary = true;
     }
-    this.element = make("div", { className: "card question" }, [make("p", { className: "hint", text: "Loading…" })]);
+    this.element = make("div", { className: "card question" }, [loading()]);
     this.load();
   }
 
@@ -221,7 +221,7 @@ export class GuidedAdd {
       ]);
     } catch (error) {
       this.element.replaceChildren(couldntLoad("your plugs", error, () => {
-        keepFocus(this.element, () => this.element.replaceChildren(make("p", { className: "hint", text: "Loading…" })));
+        keepFocus(this.element, () => this.element.replaceChildren(loading()));
         this.load();
       }));
       return;

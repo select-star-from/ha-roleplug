@@ -1829,3 +1829,13 @@ test("a toggle is as big as Home Assistant's, with a larger target", async ({ pa
   expect([size.width, size.height]).toEqual([48, 24]);
   expect(await pressableHeight(toggle)).toBeGreaterThanOrEqual(TARGET);
 });
+
+test("Loading shows only when it takes a moment", async ({ page }) => {
+  await openPage(page);
+  await page.evaluate(() => { window.answering["roleplug/plugs"] = new Promise(() => {}); });
+  await page.getByRole("link", { name: "Plugs", exact: true }).click();
+  const word = page.locator(".loading");
+  expect(await word.evaluate((element) => element.getAnimations()[0].effect.getTiming().delay)).toBe(500);
+  await expect(word).toHaveText("Loading…");
+  await expect(word).toBeVisible();
+});

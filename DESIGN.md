@@ -53,6 +53,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Toggles:** the size of Home Assistant's own, 48px by 24px. They apply immediately, with no Save button.
 - **Brightness slider:** applies when let go. Don't redraw while it's being dragged. The percentage is beside its label.
 - **Confirmations:** ask in place, next to the control, not in a dialog: the question before deleting is long, and Home Assistant's own dialogs aren't always there for a custom page. Ask only before deleting or when another switch is affected. Deleting starts on Cancel, and its button is red.
+- **Loading:** use `loading()`, which shows nothing for the first half second, so the word doesn't flash.
 - **Problems:** use `problemBox()`: normal text and an icon on a faint red background, right where the problem is.
 - **Help:** one short line at most. Put longer explanations behind the info button, using the text in `strings.json`. In a guided question, the button comes right after the title (`help` in `add-switch.js`). Leave out the short line if the title and the answers already say it.
 

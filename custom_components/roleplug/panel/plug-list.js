@@ -28,7 +28,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { aboutTab, alreadySaid, anyChanged, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { aboutTab, alreadySaid, anyChanged, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, loading, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
@@ -143,7 +143,7 @@ export class PlugList {
       make("p", { text: "Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab." }),
     ]));
     if (this.problem) return this.list.append(problemBox(this.problem, { tryAgain: () => { this.problem = null; this.load(); } }));
-    if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
+    if (this.plugs === null) return this.list.append(loading("message"));
     const anyDirect = this.plugs.some((plug) => plug.used_by.length + plug.watched_by.length > 0);
     this.list.classList.toggle("no-direct", !anyDirect);
     const shown = this.plugs.filter((plug) => FILTERS[this.filter].keep(plug) || this.justChanged.has(plug.entity_id))

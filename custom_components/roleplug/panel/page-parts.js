@@ -7,6 +7,7 @@
  *     iconOnly(), iconLink(), infoButton(): the round icon buttons.
  *     keepFocus(), focusHeading(): redraw without losing a keyboard user's place.
  *     oneAtATime(): saves or deletes once, however often the button is pressed.
+ *     loading(): says it's loading, if that takes a moment.
  *     problemBox(), couldntLoad(): what went wrong, with Try again where that can help.
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
  *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
@@ -189,6 +190,11 @@ export async function oneAtATime(view, action) {
     view.busy = false;
     for (const button of buttons) button.removeAttribute("aria-busy");
   }
+}
+
+// Says so only when it takes longer than half a second (STYLE), or it would flash.
+export function loading(className = "hint") {
+  return make("p", { className: `${className} loading`, text: "Loading…" });
 }
 
 // Says what went wrong. Screen readers say it right away, and again each time it's drawn.
@@ -517,6 +523,8 @@ export const STYLE = `
     button.row .detail { grid-area: 2 / 2 / auto / -1; }
   }
   .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }
+  .loading { animation: appear 0s 500ms both; }
+  @keyframes appear { from { visibility: hidden; } to { visibility: visible; } }
   .message > p { margin: 0; }
   .message > button { margin-top: var(--ha-space-4); }
 

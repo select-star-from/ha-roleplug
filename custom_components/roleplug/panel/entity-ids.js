@@ -12,7 +12,7 @@
  *     "roleplug/change_entity_ids"  only when asked; checked there (matching_entity_ids.py)
  */
 
-import { focusHeading, make, oneAtATime, problemBox, whatFailed } from "./page-parts.js";
+import { focusHeading, loading, make, oneAtATime, problemBox, whatFailed } from "./page-parts.js";
 
 const ENTITY_ID_CHANGES = "roleplug/entity_id_changes";
 const CHANGE_ENTITY_IDS = "roleplug/change_entity_ids";
@@ -33,7 +33,7 @@ export class ChangeEntityIds {
     this.name = name;
     this.renamed = renamed;
     this.onDone = onDone;
-    this.element = make("div", { className: "card question" }, [make("p", { className: "hint", text: "Loading…" })]);
+    this.element = make("div", { className: "card question" }, [loading()]);
     this.load();
   }
 
