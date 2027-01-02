@@ -28,6 +28,7 @@
 
 import { NO_READING, byName, canDim, choosingList, focusHeading, infoButton, keepFocus, listNames, make, problemBox, readingOf, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
+import { moveByArrow, oneTabStop } from "./radio-buttons.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
 import {
@@ -413,7 +414,7 @@ export class GuidedAdd {
 
   // A list of big answer buttons. Picking one marks it; Next moves on.
   choiceButtons(options, chosen, pick) {
-    return make("div", { className: "choices", attributes: { role: "radiogroup" } },
+    return oneTabStop(make("div", { className: "choices", attributes: { role: "radiogroup" }, on: { keydown: moveByArrow } },
       options.map((option) => make("button", {
         className: `choice ${option.value === chosen ? "chosen" : ""}`,
         attributes: { type: "button", role: "radio", "aria-checked": String(option.value === chosen) },
@@ -424,7 +425,7 @@ export class GuidedAdd {
           option.tag ? make("span", { className: "tag", text: ` · ${option.tag}` }) : null,
           option.detail ? make("small", { text: option.detail }) : null,
         ]),
-      ])));
+      ]))));
   }
 
   yesOrNo(chosen, pick, yes, no) {

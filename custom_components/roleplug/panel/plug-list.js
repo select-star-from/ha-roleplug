@@ -32,6 +32,7 @@
 import { NODE_RED_NOTE, alreadySaid, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
+import { moveByArrow, oneTabStop } from "./radio-buttons.js";
 import { iconOf } from "./setup-summary.js";
 import { entityIdOf, entityIdsSwitch } from "./show-entity-ids.js";
 
@@ -71,7 +72,7 @@ export class PlugList {
     this.open = new Set();
     this.moving = null; // { key, preview } of the one open
     this.explaining = false;
-    this.filters = make("div", { className: "filters", attributes: { role: "radiogroup", "aria-label": "Show" } });
+    this.filters = make("div", { className: "filters", attributes: { role: "radiogroup", "aria-label": "Show" }, on: { keydown: moveByArrow } });
     this.list = make("div", { className: "card plug-table" });
     this.moved = new MovedAutomations(hass, { onChange: (each) => this.loadUntil(() => this.plugs.some((plug) => plug.used_by.some((item) => item.name === each.name))) });
     this.tools = make("div", { className: "plug-tools" }, [
@@ -160,6 +161,7 @@ export class PlugList {
       attributes: { type: "button", role: "radio", "aria-checked": String(key === this.filter) },
       on: { click: () => { this.filter = key; this.justChanged.clear(); this.draw(); } },
     })));
+    oneTabStop(this.filters);
   }
 
   headings(anyDirect) {
