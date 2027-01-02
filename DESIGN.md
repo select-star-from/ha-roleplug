@@ -87,4 +87,4 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 
 ## Before showing a design
 
-Screenshot the changed screen on desktop and phone, in light and dark. Check it against this page, fix what fails, and then show it with a list of anything still unresolved.
+Screenshot the changed screen on desktop and phone, in light and dark. Use the changed screen with only a keyboard, and look at the page zoomed to 200%. Check the screen against this page, fix what fails, and then show it with a list of anything still unresolved.
