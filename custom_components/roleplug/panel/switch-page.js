@@ -886,15 +886,15 @@ export class SwitchPage {
     const groups = [...new Set(d.groups_above.map((chain) => chain[chain.length - 1].name))];
     return make("div", { className: "explain danger" }, [
       make("p", {}, [make("b", { text: `Delete ${d.name}?` })]),
-      make("p", { text: "These entities will be removed:" }),
+      make("p", { text: "These entities will be deleted:" }),
       make("ul", {}, entities.map((entityId) => make("li", {}, [make("code", { text: entityId })]))),
       ...(users.length
         ? [make("p", { text: "These automations and scripts use them and will stop working:" }),
           make("ul", {}, users.map((item) => make("li", {}, [this.link(item)])))]
         : [make("p", { text: "No Home Assistant automations or scripts use them." })]),
       d.node_red ? make("p", { text: "Node-RED flows can't be checked from here: check them in Node-RED." }) : null,
-      make("p", { text: `${d.entities.energy ? "Their history and energy total are" : "Their history is"} lost, even if you add the switch again.` }),
-      groups.length ? make("p", { text: `It's also taken out of ${listNames(groups)}.` }) : null,
+      make("p", { text: `${d.entities.energy ? "The history and energy total are" : "The history is"} lost, even if you create the virtual switch again.` }),
+      groups.length ? make("p", { text: say`${d.name} is also removed from ${named("virtual switch", groups)}.` }) : null,
       make("p", { text: d.virtual_switches.length ? "The assigned plugs and virtual switches stay as they are." : "The plugs stay as they are." }),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(`Delete ${d.name}`); } } }),

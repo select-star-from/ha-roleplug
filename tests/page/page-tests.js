@@ -1803,3 +1803,13 @@ test("only the field that must be filled in is marked", async ({ page }) => {
   await expect(page.locator("label.field")).toHaveText(["Name *", "Area", "Icon"]);
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveAttribute("aria-required", "true");
 });
+
+test("before deleting, it says what goes and which virtual switch loses it", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Delete Pump");
+  const asked = page.locator(".explain.danger");
+  await expect(asked).toContainText("These entities will be deleted:");
+  await expect(asked).toContainText("lost, even if you create the virtual switch again.");
+  await expect(asked).toContainText("Pump is also removed from the virtual switch Garden.");
+  await expect(asked.locator("p b").last()).toHaveText("Garden");
+});
