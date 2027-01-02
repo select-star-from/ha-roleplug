@@ -1737,3 +1737,35 @@ test("each tab says what it's for, without showing its name twice", async ({ pag
   await expect(page.getByText("You can see which role each plug is assigned to.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Plugs", exact: true })).toHaveCount(1);
 });
+
+test("the title bar stays, and never covers what Tab reaches", async ({ page }) => {
+  await page.setViewportSize({ width: PHONE.width, height: 400 });
+  await openPage(page, PUMP_PAGE);
+  const bar = page.locator(".toolbar");
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(400);
+  expect((await bar.boundingBox()).y).toBe(0);
+  const { height } = await bar.boundingBox();
+  await page.locator("main button").last().focus();
+  for (let press = 0; press < 12; press += 1) {
+    await page.keyboard.press("Shift+Tab");
+    const top = await page.locator("main :focus").evaluate((element) => element.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(height);
+  }
+});
+
+test("a phone's notch and home bar cover nothing, and a short page doesn't scroll", async ({ page }) => {
+  await page.setViewportSize({ width: PHONE.width, height: 740 });
+  await openPage(page, "", { answering: { "roleplug/switches": { switches: [] } } });
+  await expect(page.getByText("You don't have any virtual switches yet.")).toBeVisible();
+  await page.evaluate(() => {
+    for (const [side, size] of [["top", 47], ["bottom", 34], ["left", 20], ["right", 10]]) document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${size}px`);
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(740);
+  const title = await page.getByRole("heading", { name: "RolePlug" }).boundingBox();
+  expect(title.y).toBeGreaterThanOrEqual(47);
+  const bar = await page.locator(".toolbar").boundingBox();
+  expect([bar.x, bar.y, bar.width]).toEqual([0, 0, PHONE.width]); // its color fills the strip beside the notch
+  const card = await page.locator("main .card").boundingBox();
+  expect([card.x, PHONE.width - card.x - card.width]).toEqual([16 + 20, 16 + 10]);
+});
