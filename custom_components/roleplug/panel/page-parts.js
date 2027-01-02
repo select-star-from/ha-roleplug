@@ -368,7 +368,7 @@ export const STYLE = `
   :host { --roleplug-target: var(--ha-space-10);         /* smallest thing to press: 40px */
           --roleplug-listed-link: 30px;                  /* links listed under each other, which 40px would spread too far */
           --roleplug-row: var(--ha-space-14);            /* shortest row: 56px */
-          --roleplug-item: var(--ha-space-12);           /* a plug or switch in a card, one line: 48px */
+          --roleplug-item: var(--ha-space-12);           /* a plug, switch or automation in a card, one line: 48px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
           --roleplug-chip: 100px;                        /* narrowest status chip, so they line up */
           --roleplug-pill: var(--ha-space-8);            /* filters and warnings: 32px, pressable to 40px */
@@ -651,7 +651,7 @@ export const STYLE = `
   .move-preview { margin: 0 0 var(--ha-space-3); padding: var(--ha-space-4); border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); }
   .moved { padding: var(--ha-space-4); margin-bottom: var(--ha-space-4); }
   .moved h2 { margin: 0; font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); }
-  .moved-one { display: flex; align-items: center; justify-content: space-between; gap: var(--ha-space-4); min-height: 48px; }
+  .moved-one { display: flex; align-items: center; justify-content: space-between; gap: var(--ha-space-4); min-height: var(--roleplug-item); }
   .moved-one > :last-child { flex: none; }
   .move-preview h3 { margin: 0 0 var(--ha-space-2); font-size: var(--ha-font-size-m); font-weight: var(--ha-font-weight-medium); }
   .move-preview p, .move-preview ul { margin: 0 0 var(--ha-space-2); }
