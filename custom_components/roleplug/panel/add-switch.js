@@ -115,15 +115,20 @@ const TEXT = {
   offline: "step.offline.description",
 };
 
+// A Power sensor with this switch in its total: RolePlug doesn't read it (group_power.py), so it's not an answer.
+// Missing if RolePlug was updated and Home Assistant hasn't restarted.
+const countsThisOne = (fromSwitches, sensor) => (fromSwitches.counts_this_one || []).includes(sensor);
+
 // A saved switch ("roleplug/switch", panel_api.py) as answers to the questions.
 export function answersFrom(details) {
   const s = details.settings;
+  const powerSensors = (s.power_sensors || []).filter((sensor) => !countsThisOne(details.power_from_switches, sensor));
   return {
     kind: details.show_as === SHOW_AS_LIGHT ? LIGHTS : details.track_running ? APPLIANCE : OTHER,
     name: details.name, area: s.area || "", icon: details.icon || "", plugs: details.plugs.map((plug) => plug.entity_id),
     virtualSwitches: details.virtual_switches.map((inside) => inside.id),
     showsOnWhen: s.shows_on_when || SHOWS_ON_WHEN_ANY,
-    powerSensors: s.power_sensors || [], sensorChosenByHand: Boolean(s.power_sensors && s.power_sensors.length), wantsAnotherSensor: false,
+    powerSensors, sensorChosenByHand: powerSensors.length > 0, wantsAnotherSensor: false,
     trackRunning: details.track_running, trackEnergy: details.track_energy,
     wasRunning: details.track_running, fromSwitches: details.power_from_switches,
     // It has no sensors of its own but tracks power: its total stays, even while it has no switches in it.
@@ -558,7 +563,7 @@ export class GuidedAdd {
     const plugsOwn = [...this.foundSensors].sort(byFriendlyName);
     const elsewhere = Object.keys(this.hass.states)
       .filter((entityId) => (this.hass.states[entityId].attributes.device_class === POWER_DEVICE_CLASS || a.powerSensors.includes(entityId))
-        && !this.foundSensors.includes(entityId))
+        && !this.foundSensors.includes(entityId) && !countsThisOne(a.fromSwitches, entityId))
       .sort(byFriendlyName);
     const list = choosingList("Power sensors");
     const drawSensors = (filter) => {
