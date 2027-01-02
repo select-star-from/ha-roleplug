@@ -12,7 +12,7 @@ Use Home Assistant's variables. If a value repeats and none fits, name it at the
 | Page title | `--ha-font-size-3xl` 28px, normal weight |
 | Question or toolbar title | `--ha-font-size-xl` 20px, normal weight |
 | Card title | `--ha-font-size-l` 16px, medium weight |
-| Everything else | `--ha-font-size-m` 14px; `-s` 12px for entity IDs and secondary lines |
+| Everything else, also the title of a box inside a card | `--ha-font-size-m` 14px; `-s` 12px for entity IDs and secondary lines |
 | Corners | Cards `--ha-border-radius-lg` 12px; fields and inner boxes `-md` 8px; buttons and status chips `-pill` |
 | Page width | `--ha-content-width-wide` 1280px for lists and switch pages; `-narrow` 720px for a question |
 

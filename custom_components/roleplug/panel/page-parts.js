@@ -642,7 +642,7 @@ export const STYLE = `
   .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; margin-bottom: var(--ha-space-4); }
   .page-columns .column { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: var(--ha-space-4); }
   .section { padding: var(--ha-space-4); }
-  .section h3 { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: 0 0 var(--ha-space-1); }
+  .section > h3 { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: 0 0 var(--ha-space-1); }
   .section .small { margin: var(--ha-space-2) 0 0; }
   .line-block { border-top: var(--roleplug-line); }
   .line-block:first-of-type { border-top: 0; }
