@@ -9,6 +9,7 @@
 import { expect, test } from "@playwright/test";
 import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState, contrastOf, failNext, listen, MESSAGES, messagesSent, openPage, pressableHeight, REPLIES, saidSince } from "./stand-in.js";
 
+const MIDDLE_MAY_DIFFER = 1; // px
 const PHONE = { width: 375, height: 740 };
 const DESKTOP = { width: 1440, height: 1000 };
 const TARGET = 40; // DESIGN.md
@@ -984,6 +985,72 @@ test("a long name stays beside its checkbox on a phone: power sensors", async ({
   await openPage(page, PUMP_PAGE, { changed: { "sensor.long_name_power": sensor } });
   await press(page, "Change Power readings");
   await besideItsCheckbox(page, `${LONG_NAME} Power`);
+});
+
+// The middle of a title's capitals, measured with a letter's own font, and of the icon after it.
+const middles = (page) => page.locator(".title-with-help").evaluate((title) => {
+  const heading = title.querySelector("h2");
+  const icon = title.querySelector(".info ha-icon").shadowRoot.firstChild.getBoundingClientRect();
+  const atBaseline = document.createElement("span");
+  atBaseline.style.cssText = "display: inline-block; width: 0; height: 0";
+  heading.append(atBaseline);
+  const baseline = atBaseline.getBoundingClientRect().bottom;
+  atBaseline.remove();
+  const pen = document.createElement("canvas").getContext("2d");
+  const { fontSize, fontFamily, fontWeight } = getComputedStyle(heading);
+  pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+  return { letters: baseline - pen.measureText("H").actualBoundingBoxAscent / 2, icon: icon.top + icon.height / 2 };
+});
+
+// With these lengths the title ends at different spots on its line, also where only the icon wouldn't fit.
+test("the info button stays in the middle of a title's last line, however long the name is", async ({ page }) => {
+  await page.addInitScript(() => customElements.define("ha-icon", class extends HTMLElement { // as Home Assistant's own: drawn in a line of text
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      this.attachShadow({ mode: "open" }).innerHTML = '<span style="display: inline-flex; vertical-align: middle; width: 20px; height: 20px"></span>';
+      this.style.display = "block";
+    }
+  }));
+  await page.setViewportSize(PHONE);
+  const pump = REPLIES["Pump's page"];
+  for (const length of [1, 4, 8, 12, 16, 20, 24]) {
+    await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...pump, name: "n".repeat(length) } } });
+    await press(page, "Change Energy use");
+    const { letters, icon } = await middles(page);
+    expect(Math.abs(letters - icon), `a name of ${length} letters`).toBeLessThan(MIDDLE_MAY_DIFFER);
+  }
+});
+
+test("a question's explanation opens beside its title, and keeps a search", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Add plug");
+  const info = page.getByRole("button", { name: "About this question" });
+  const explanation = page.getByText("All the plugs you choose turn on and off together.");
+  await expect(page.getByText("The plugs that Pump turns on and off.", { exact: true })).toBeVisible();
+  await expect(explanation).toBeHidden();
+  await page.getByRole("searchbox").fill("plug b");
+  const found = await page.getByRole("checkbox").count();
+  await info.focus();
+  await page.keyboard.press("Enter");
+  await expect(info).toHaveAttribute("aria-expanded", "true");
+  await expect(info).toBeFocused();
+  await expect(explanation).toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveValue("plug b");
+  await expect(page.getByRole("checkbox")).toHaveCount(found);
+  await page.keyboard.press("Enter");
+  await expect(explanation).toBeHidden();
+});
+
+test("a question's explanation stays open when an answer is chosen, and is closed in the next question", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Change Energy use");
+  await press(page, "About this question");
+  await page.getByRole("radio").last().click();
+  await expect(page.getByText(/^Adds an Energy entity/)).toBeVisible();
+  await press(page, "Cancel");
+  await press(page, "Change Offline plugs");
+  await expect(page.getByText("You'll see a warning in Home Assistant, but not on your phone.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "About this question" })).toHaveAttribute("aria-expanded", "false");
 });
 
 test("a long entity ID stays inside its answer on a phone", async ({ page }) => {

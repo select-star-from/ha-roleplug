@@ -107,7 +107,7 @@
             "how_to_fix_it": "How to fix it"
           },
           "data_description": {
-            "plugs": "The real switches behind this virtual switch, all switched together. Can be left empty for now: this virtual switch shows as Unavailable until a plug is added. A plug can be shared with other virtual switches, but only one of them can be in service at a time.",
+            "plugs": "All the plugs you choose turn on and off together. Without any, this virtual switch shows as Unavailable.\n\nA plug can be in several virtual switches, but only one of them can be in service at a time.",
             "shows_on_when": "Any: on when at least one plug is on. All: on only when every plug is on. Offline plugs are left out either way.",
             "how_to_fix_it": "Pick one and save. Your plug choices are kept."
           }
@@ -119,7 +119,7 @@
             "virtual_switches": "Virtual switches"
           },
           "data_description": {
-            "virtual_switches": "Turning this virtual switch on or off does the same to every virtual switch you choose here. Each one keeps its own plugs and settings, and still works on its own. One that's out of service is skipped."
+            "virtual_switches": "All the virtual switches you choose turn on and off together with this one. Their In service and Automatic schedule follow it too.\n\nEach one keeps its own plugs and settings, and you can still use it on its own. One that's out of service isn't turned on or off."
           }
         },
         "power": {
@@ -134,12 +134,12 @@
             "track_energy": "Track energy use"
           },
           "data_description": {
-            "power_sensors": "Their readings, in watts, are added together. The total shows when this virtual switch is actually working (Running) and how much energy it uses (Energy). A sensor that's offline counts as 0 W. The power of assigned virtual switches is added by itself.",
-            "track_running": "Switched on only means the plug is supplying power. Many appliances then decide for themselves when to work: a dehumidifier runs until the air is dry, then sits idle, still switched on. Running is on only while the appliance is actually working, judged from the power it draws, and always off while the switch is out of service. Useful for \"tell me when the washing machine has finished\", \"how long did the dehumidifier run today\" or \"warn me if the sump pump hasn't run for two days\". Not needed for lights.",
+            "power_sensors": "If you choose more than one, their readings in watts are added together. RolePlug uses the total for Running and Energy.\n\nA sensor that's offline counts as 0 W. The power of assigned virtual switches is added by itself, so you don't need to choose theirs.",
+            "track_running": "A plug can be on while the appliance in it does nothing. A dehumidifier, for example, stops when the air is dry. Running is on only while the appliance is really working, which RolePlug can tell from the power it uses.\n\nUseful for things like:\n- Tell me when the washing machine has finished.\n- How long did the dehumidifier run today?\n- Warn me if the sump pump hasn't run for two days.\n\nLights don't need a Running sensor. While this virtual switch is out of service, Running is always off.",
             "running_above_watts": "Pick a number between what the appliance draws when idle and when working. Watch the power reading once in each state if unsure.",
             "running_for_seconds": "Stops a brief start-up spike counting as running.",
             "stopped_for_seconds": "How long the power has to stay low before Running turns off. Some appliances pause partway, such as a washing machine between wash and spin, and would look finished too soon. Choose longer than the longest pause, perhaps 180 seconds for a washing machine. At 0, Running turns off right away.",
-            "track_energy": "Adds Energy: a running total in kWh, for the Energy dashboard. The plug's own count starts again when the plug is swapped; this total carries on. It counts only while the switch is in service, so switches that share a plug don't count the same energy twice. With virtual switches assigned to it, it counts theirs too, while they're in service."
+            "track_energy": "Adds an Energy entity: a running total in kWh, which you can add to the Energy dashboard. The total carries on when you swap the plug, while the plug's own total starts again.\n\nEnergy only counts while this virtual switch is in service, so switches that share a plug don't count the same energy twice. Energy from assigned virtual switches is included while they're in service."
           }
         },
         "schedule_switch": {
@@ -150,7 +150,7 @@
           "data_description": {
             "schedule_switch": "Adds the Automatic schedule switch. Removing it later makes automations that check it stop at that check, so remove those conditions too."
           },
-          "description": "**Should your automations run {name} right now?**\n\n**On its own, the Automatic schedule switch does nothing.** It's a handle for your automations: an automation that checks it only runs while it's on.\n\n- **Off:** every automation that checks it pauses, while you're away for example, without editing them.\n- Automations that don't check it carry on as normal.\n\nTo make an automation check it:\n- **Home Assistant automation:** under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only passes the message on while it's on.\n\nEven when the Automatic schedule is off, {name} still works by hand, from dashboards and by voice.\n\nTurning it off or on does the same to the Automatic schedule of any virtual switches assigned to {name}."
+          "description": "**The Automatic schedule switch does nothing by itself.** Your automations check it, and only run while it's on. Turn it off to pause them all, while you're away for example, without editing them.\n\n**To make an automation check the switch:**\n- **In RolePlug:** on {name}'s page, press *Add schedule check* next to the automation.\n- **In Home Assistant:** in the automation, under *And if*, add a *State* condition: *{name} Automatic schedule* is *On*.\n- **In Node-RED:** before the action, add a *current state* node for `{schedule_entity}` that only passes the message on while it's on.\n\nWhile the switch is off, {name} still works by hand, from dashboards, by voice, and with automations that don't check the switch. To block those too, take {name} out of service instead.\n\nThe Automatic schedule of virtual switches assigned to {name} follows this one."
         },
         "shared_plugs": {
           "title": "Shared plugs",
@@ -164,14 +164,14 @@
         },
         "offline": {
           "title": "Offline plugs",
-          "description": "Shows a warning in Home Assistant under Settings > Repairs when a plug assigned to {name} has been offline for this long. It goes away when the plug is back, or when {name} goes out of service.\n\n- **24 hours** suits most things: short dropouts pass unnoticed.\n- **1 or 8 hours** suits something you'd miss sooner, such as a freezer.\n- **Never** suits a plug you unplug often.\n\n**Need an urgent warning?** This one isn't sent to your phone. Make an automation with {name}'s *Plug offline* sensor, which turns on right away, whatever you choose here. Virtual switches assigned to {name} have their own setting.",
+          "description": "Shows a warning under Settings > Repairs when one of {name}'s plugs has been offline for this long. The warning goes away when the plug is back, or when {name} goes out of service.\n\n- **24 hours** suits most things. Short dropouts pass unnoticed.\n- **1 or 8 hours** suits something you'd miss sooner, such as a freezer.\n- **Never** suits a plug you unplug often.\n\n**Want it on your phone?** Make an automation with {name}'s *Plug offline* sensor. That sensor turns on as soon as a plug goes offline, whatever time you chose here.\n\nVirtual switches assigned to {name} have their own setting.",
           "data": {
             "warn_offline_after": "Warn after"
           }
         },
         "season": {
           "title": "In service dates",
-          "description": "A first day, a last day, or both, every year. On the first day {name} goes in service, and switches sharing its plugs go out. The day after the last day, {name} goes out of service. Virtual switches assigned to it go in and out with it. In between, In service can still be changed by hand.\n\nIf {name} tracks energy, a first day also adds Energy this season, which starts from zero each year. Changing the dates during a season keeps its count. Removing the first day removes it.",
+          "description": "{name} goes in service on the first day, and out of service the day after the last day, every year. You can also set only a first day, or only a last day.\n\nWhen {name} goes in service, virtual switches that share its plugs go out of service. Virtual switches assigned to {name} go in and out of service with it. You can still change In service by hand at any time.\n\nIf {name} tracks energy, setting a first day also adds an Energy this season entity, which starts from zero each year. The count continues if you change the dates during a season. If you remove the first day, Energy this season is removed too.",
           "data": {
             "in_service_by_date": "In service dates",
             "in_service_from": "First day (optional)",
