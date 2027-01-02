@@ -6,6 +6,7 @@
  *         so a switch called "<b>Pump</b>" shows exactly that.
  *     iconOnly(), iconLink(), infoButton(): the round icon buttons.
  *     keepFocus(), focusHeading(): redraw without losing a keyboard user's place.
+ *     problemBox(), couldntLoad(): what went wrong, with Try again where that can help.
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
  *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
  *     readingOf(): what a sensor says now, with its unit.
@@ -163,8 +164,19 @@ export function whatFailed(couldnt, error) {
 
 // Says what went wrong. Screen readers say it right away, and again each time it's drawn.
 // said: it's been on screen before, so only show it.
-export function problemBox(text, { said = false } = {}) {
-  return make("div", { className: "problem", attributes: { role: said ? null : "alert" } }, [makeIcon(PROBLEM_ICON), make("span", { text })]);
+// tryAgain: for something that couldn't be loaded, what loads it again.
+export function problemBox(text, { said = false, tryAgain = null } = {}) {
+  return make("div", { className: "problem" }, [
+    makeIcon(PROBLEM_ICON),
+    make("span", { text, attributes: { role: said ? null : "alert" } }),
+    tryAgain ? make("button", { className: "plain", text: "Try again", attributes: { type: "button" }, on: { click: tryAgain } }) : null,
+  ]);
+}
+
+// When a whole view couldn't be loaded. Without the button if it's gone: trying again wouldn't help.
+const GONE = "not_found";
+export function couldntLoad(what, error, tryAgain) {
+  return problemBox(whatFailed(`Couldn't load ${what}`, error), { tryAgain: error.code === GONE ? null : tryAgain });
 }
 
 // Before a redraw that puts back parts as they are: what's in them has been said.
@@ -407,7 +419,9 @@ export const STYLE = `
   .problem { display: flex; align-items: flex-start; gap: var(--ha-space-3); margin: var(--ha-space-4) 0; padding: var(--ha-space-3) var(--ha-space-4);
              background: var(--roleplug-error-tint); border-radius: var(--ha-border-radius-md); overflow-wrap: anywhere; }
   .problem ha-icon { flex: 0 0 auto; --mdc-icon-size: var(--roleplug-small-icon); color: var(--error-color); }
-  .problem span { min-width: 0; }
+  .problem span { flex: 1; min-width: 0; }
+  .problem:has(button) { align-items: center; }
+  .problem button { flex: none; margin-right: calc(-1 * var(--ha-space-3)); } /* its text ends where a longer message does */
   .plug-table > .problem { margin: var(--ha-space-4); }
 
   /* The list of switches */

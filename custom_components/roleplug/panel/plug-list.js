@@ -136,7 +136,7 @@ export class PlugList {
     const foundNone = !this.problem && this.plugs?.length === 0;
     this.tools.hidden = foundNone; // nothing to search or filter
     if (foundNone) return this.list.append(make("p", { className: "message", text: "No smart plugs found in Home Assistant. New plugs show up here." }));
-    if (this.problem) return this.list.append(problemBox(this.problem));
+    if (this.problem) return this.list.append(problemBox(this.problem, { tryAgain: () => { this.problem = null; this.load(); } }));
     if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
     const anyDirect = this.plugs.some((plug) => plug.used_by.length + plug.watched_by.length > 0);
     this.list.classList.toggle("no-direct", !anyDirect);

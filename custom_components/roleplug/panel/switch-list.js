@@ -83,7 +83,7 @@ export class SwitchList {
   drawList() {
     this.list.replaceChildren();
     if (this.problem) {
-      this.list.append(problemBox(this.problem));
+      this.list.append(problemBox(this.problem, { tryAgain: () => { this.problem = null; this.load(); } }));
     } else if (this.switches === null) {
       this.list.append(message("Loading…"));
     } else if (this.switches.length === 0) {
