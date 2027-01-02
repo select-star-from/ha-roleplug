@@ -1574,3 +1574,15 @@ test("nothing is cut off on a phone with dimmers", async ({ page }) => {
   await expect(page.getByRole("slider", { name: SLIDER })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("the buttons below a card's text start where the text does", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  const textStart = (locator) => locator.evaluate((element) => {
+    const text = document.createRange();
+    text.selectNodeContents(element);
+    return text.getBoundingClientRect().x;
+  });
+  for (const [title, name] of [["Assigned plugs", "Add plug"], ["Assigned virtual switches", "Choose virtual switches"]]) {
+    expect.soft(await textStart(button(page, name)), name).toBeCloseTo(await textStart(heading(page, title)), 0);
+  }
+});
