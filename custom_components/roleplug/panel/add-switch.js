@@ -1,5 +1,5 @@
 /*
- * The guided questions: adding a virtual switch, or changing one's setup.
+ * The guided questions: creating a virtual switch, or changing one's setup.
  *
  * WHAT THIS DOES
  *     Adding: asks what it controls, what to call it, which plugs power it (none
@@ -375,7 +375,7 @@ export class GuidedAdd {
     const label = isSummary ? `Create ${this.answers.name.trim()}` : this.mainButtonLabel();
     const where = this.editing
       ? `${this.editing.details.name} · change setup`
-      : isSummary ? "Add a virtual switch · check and create" : `Add a virtual switch · question ${number + 1}`;
+      : isSummary ? "Create a virtual switch · check and create" : `Create a virtual switch · question ${number + 1}`;
     const parts = [
       this.editing ? null : make("div", { className: "progress", attributes: { "aria-hidden": "true" } },
         steps.map((_, index) => make("i", { className: index <= number ? "done" : "" }))),

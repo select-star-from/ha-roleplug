@@ -1,7 +1,7 @@
-"""The "Add virtual switch" form: Basics -> Plugs -> Extras.
+"""The "Create virtual switch" form: Basics -> Plugs -> Extras.
 
 WHAT THIS DOES
-    Opened by "Add virtual switch" on RolePlug's page. Three short steps, each
+    Opened by "Create virtual switch" on RolePlug's page. Three short steps, each
     checked (save_switch.py) before moving on. The last step saves the new
     switch as a sub-entry of the RolePlug entry; __init__.py then starts it.
     "Show as" is chosen here only: Edit setup never offers it, so it stays fixed.

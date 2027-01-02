@@ -46,7 +46,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.
 - **Targets:** things to press have a target of at least 40px. What's drawn, including the hover background, fits the content: a small icon or pill can look smaller, with its target extended past its edge. Links listed under each other in a card have 30px (`--roleplug-listed-link`), so the list doesn't fall apart. If a name wraps, its lines are closer together than the names are.
 - **Title bar:** stays at the top while the page scrolls, as on Home Assistant's own pages. The tabs scroll away. The page itself keeps clear of a phone's notch and home bar, on all four sides: use the `--roleplug-inset-` sizes.
-- **Add button:** at the top of the list, and scrolls away with the page. When the list is empty, in the middle of the card instead, below a sentence that says so.
+- **Create button:** at the top of the list, and scrolls away with the page. When the list is empty, in the middle of the card instead, below a sentence that says so.
 - **Hover:** a faint tint of the button's own color (Material's state layer), not the gray surface color.
 - **Icons:** Material Design Icons through `ha-icon`, never text symbols such as ⓘ, ⚠ or ×.
 - **Toggles:** apply immediately, with no Save button.
@@ -60,7 +60,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - Use these terms everywhere: virtual switch, plug, assigned, in service, out of service, automatic schedule.
 - A plug that can't be reached is **Offline**. **Unavailable** is for virtual switches, where it can also mean out of service or without plugs.
 - In a sentence it's **the Automatic schedule switch**, or it reads as a schedule. Only its own label is *Automatic schedule*.
-- **Remove** takes a plug off a switch and can be redone. **Delete** is permanent.
+- **Add** puts something that already exists somewhere, and **Remove** takes it away again: "Add plug". **Create** makes something new, and **Delete** is permanent: "Create virtual switch".
 - **Name the thing.** Use "it" only where it's clear what that is and a name would read worse: "The warning goes away", not "It goes away". Avoid "it" that stands for nothing: "For guided steps, open RolePlug", not "It's easier in RolePlug". Never "its" and "it's" in the same sentence.
 - **Role:** what a virtual switch stands for, such as Porch Lights. Plugs play the role. Each tab opens with two short sentences that say what the tab is for: use `aboutTab()`.
 - Buttons name the action and the thing: "Delete Porch Lights".

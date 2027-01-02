@@ -1,4 +1,4 @@
-"""Tests for the Add form ("Add virtual switch" on RolePlug's page), driven the way the UI drives it."""
+"""Tests for the Add form ("Create virtual switch" on RolePlug's page), driven the way the UI drives it."""
 
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType

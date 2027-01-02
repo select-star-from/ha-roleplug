@@ -1702,9 +1702,9 @@ for (const [address, mark, unrelated, shown] of [
   });
 }
 
-test("Add virtual switch is at the top, or in the middle while there are none", async ({ page }) => {
+test("Create virtual switch is at the top, or in the middle while there are none", async ({ page }) => {
   await openPage(page);
-  const add = button(page, "Add virtual switch");
+  const add = button(page, "Create virtual switch");
   await expect(add).toHaveCount(1);
   await expect(page.locator(".list-top").getByRole("button")).toBeVisible();
   await page.getByRole("link", { name: "Plugs", exact: true }).click();

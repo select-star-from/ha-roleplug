@@ -3,26 +3,26 @@
     "step": {
       "user": {
         "title": "Install RolePlug",
-        "description": "Installs RolePlug. You add virtual switches afterwards, on RolePlug's page in the sidebar."
+        "description": "Installs RolePlug. You create virtual switches afterwards, on RolePlug's page in the sidebar."
       }
     },
     "create_entry": {
-      "default": "RolePlug is ready. To add your first virtual switch, open **RolePlug** in the sidebar and choose **Add virtual switch**."
+      "default": "RolePlug is ready. To create your first virtual switch, open **RolePlug** in the sidebar and choose **Create virtual switch**."
     },
     "abort": {
-      "single_instance_allowed": "RolePlug is already installed. Open RolePlug in the sidebar to add or change virtual switches."
+      "single_instance_allowed": "RolePlug is already installed. Open RolePlug in the sidebar to create or change virtual switches."
     }
   },
   "config_subentries": {
     "virtual_switch": {
       "initiate_flow": {
-        "user": "Add virtual switch"
+        "user": "Create virtual switch"
       },
       "entry_type": "Virtual switch",
       "step": {
         "user": {
-          "title": "Add a virtual switch · step 1 of 3",
-          "description": "For guided steps, open **RolePlug** in the sidebar and choose **Add virtual switch**. This form works too.",
+          "title": "Create a virtual switch · step 1 of 3",
+          "description": "For guided steps, open **RolePlug** in the sidebar and choose **Create virtual switch**. This form works too.",
           "data": {
             "name": "[%key:component::roleplug::config_subentries::virtual_switch::step::basics::data::name%]",
             "show_as": "[%key:component::roleplug::config_subentries::virtual_switch::step::basics::data::show_as%]",
@@ -37,7 +37,7 @@
           }
         },
         "add_plugs": {
-          "title": "Add a virtual switch · step 2 of 3",
+          "title": "Create a virtual switch · step 2 of 3",
           "description": "Choose the plugs.",
           "data": {
             "plugs": "[%key:component::roleplug::config_subentries::virtual_switch::step::plugs::data::plugs%]",
@@ -49,7 +49,7 @@
           }
         },
         "add_extras": {
-          "title": "Add a virtual switch · step 3 of 3",
+          "title": "Create a virtual switch · step 3 of 3",
           "description": "Extras (optional). These can be changed later.\n\n**Running and energy use:** {running}\n\n{schedule}\n\n**In service:** every virtual switch also gets an In service switch.\n\n{in_service}",
           "data": {
             "power_sensors": "[%key:component::roleplug::config_subentries::virtual_switch::step::power::data::power_sensors%]",

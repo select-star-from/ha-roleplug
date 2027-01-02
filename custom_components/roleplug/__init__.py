@@ -51,7 +51,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 OLD_ONE_ENTRY_PER_SWITCH_MESSAGE = (
     "This RolePlug entry was made by an earlier test version, which saved one entry per "
-    "switch. Delete it, add RolePlug again, then add your switches with Add virtual switch."
+    "switch. Delete it, add RolePlug again, then create your switches with Create virtual switch."
 )
 
 OLD_SCHEDULES_FILE = f"{DOMAIN}.schedules"

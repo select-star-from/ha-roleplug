@@ -4,7 +4,7 @@
  * WHAT THIS DOES
  *     Shows each switch's name, entity id, area, plugs, and whether it's on, off or
  *     unavailable. Those out of service are in a section of their own, below. Clicking one opens its own page (switch-page.js).
- *     "Add virtual switch" opens the guided Add.
+ *     "Create virtual switch" opens the guided questions.
  * READS
  *     "roleplug/switches" (panel_api.py) for the list, when the view opens, and which of them the
  *     Energy dashboard counts twice. Their own pages say what to do about it.
@@ -39,7 +39,7 @@ export class SwitchList {
     this.countedTwice = [];
     this.problem = null;
     this.list = make("div");
-    this.addButton = () => make("button", { className: "main", text: "Add virtual switch", attributes: { type: "button" }, on: { click: onAdd } });
+    this.addButton = () => make("button", { className: "main", text: "Create virtual switch", attributes: { type: "button" }, on: { click: onAdd } });
     this.addAtTop = this.addButton();
     this.element = make("div", {}, [
       make("div", { className: "list-top" }, [

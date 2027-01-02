@@ -4,7 +4,7 @@
 
 > [!WARNING]
 > **Still in testing.** RolePlug isn't ready for everyday use yet, and its setup may change in ways
-> that mean deleting and re-adding your switches. Please don't install it on a home you rely on
+> that mean deleting and creating your switches again. Please don't install it on a home you rely on
 > until this notice is gone.
 
 You want to turn on the Christmas tree lights, not `smart_plug_7`. The plug can change; your
@@ -35,7 +35,7 @@ swapped, you change the plugs behind it and nothing else needs to know.
   It counts only while the switch is in service, so switches sharing a plug never count the
   same energy twice. One that controls other virtual switches adds up theirs too, so you can
   see what "Christmas" cost this year.
-- 🧰 **No YAML.** A RolePlug page in the sidebar walks you through adding a switch, one
+- 🧰 **No YAML.** A RolePlug page in the sidebar walks you through creating a switch, one
   question at a time.
 - 🔌 **Every plug at a glance.** The Plugs tab lists each plug with the virtual switches it's
   assigned to, and flags automations or scripts that switch a plug directly, around its virtual
@@ -251,7 +251,7 @@ Requires Home Assistant 2026.12 or newer. The Marketplace was called HACS before
 
 1. Go to **Settings → Devices & services → Add integration → RolePlug**. This sets up RolePlug once;
    it doesn't create a switch yet.
-2. Open **RolePlug** in the sidebar and choose **Add virtual switch**. It asks what the switch
+2. Open **RolePlug** in the sidebar and choose **Create virtual switch**. It asks what the switch
    controls, what to call it, and which plugs power it (you can skip the plugs for now), then
    only the questions that apply.
 

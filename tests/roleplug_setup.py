@@ -1,7 +1,7 @@
 """Test helpers: install RolePlug, then add, change and edit virtual switches in it.
 
 RolePlug is installed once (one config entry). Each virtual switch is a sub-entry
-of it, added with "Add virtual switch" and edited with Reconfigure. These helpers
+of it, added with "Create virtual switch" and edited with Reconfigure. These helpers
 do the same things the Home Assistant UI does, so the tests read like a user's steps.
 """
 
@@ -107,7 +107,7 @@ async def nothing_unfilled(hass: HomeAssistant, result):
 
 
 async def start_adding(hass: HomeAssistant):
-    """Press "Add virtual switch" on RolePlug's page."""
+    """Press "Create virtual switch" on RolePlug's page."""
     entry = await install_roleplug(hass)
     return await nothing_unfilled(hass, await hass.config_entries.subentries.async_init(
         (entry.entry_id, VIRTUAL_SWITCH), context={"source": config_entries.SOURCE_USER}

@@ -1,11 +1,11 @@
-"""Installing RolePlug, and the "Add virtual switch" button on its page.
+"""Installing RolePlug, and the "Create virtual switch" button on its page.
 
 WHAT THIS DOES
     Install: Devices & services > Add integration > RolePlug saves the one RolePlug
     entry and says it's ready. It adds no virtual switch and asks no questions.
     RolePlug can only be installed once (manifest.json: single_config_entry).
     Each virtual switch is then a sub-entry of that one entry:
-        Add virtual switch (on RolePlug's page) -> add_switch_form.py
+        Create virtual switch (on RolePlug's page) -> add_switch_form.py
         Reconfigure (on a virtual switch)       -> edit_setup_form.py
     Both are steps of the same form, VirtualSwitchForm, as Home Assistant expects.
 """
@@ -49,7 +49,7 @@ class InstallRolePlug(ConfigFlow, domain=DOMAIN):
     def async_get_supported_subentry_types(
         cls, config_entry: ConfigEntry
     ) -> dict[str, type[ConfigSubentryFlow]]:
-        """Puts an "Add virtual switch" button on RolePlug's page, and Reconfigure on each switch."""
+        """Puts a "Create virtual switch" button on RolePlug's page, and Reconfigure on each switch."""
         return {VIRTUAL_SWITCH: VirtualSwitchForm}
 
 
