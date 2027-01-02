@@ -49,6 +49,13 @@ is promised.
   Powercalc's estimates no longer count as what a plug measures, and a switch's page says when its power
   sensors count the same power twice. The warning about energy counted twice also works on Home Assistant 2027.1.
 
+- **0.8.0:** a review of the whole page against Home Assistant's own design rules, which are now in `DESIGN.md`. Each
+  tab says what it's for, the guided questions are shorter, and texts are clearer. Removing a plug or virtual switch
+  from a virtual switch can be undone.
+  The page works better on a phone, with a keyboard, and with a screen reader.
+  A virtual switch's own total no longer counts as one of its power sensors, and an emptied number box is no longer
+  saved as 0.
+
 ## Next
 
 Nothing planned right now.
