@@ -59,7 +59,8 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - A plug that can't be reached is **Offline**. **Unavailable** is for virtual switches, where it can also mean out of service or without plugs.
 - In a sentence it's **the Automatic schedule switch**, or it reads as a schedule. Only its own label is *Automatic schedule*.
 - **Remove** takes a plug off a switch and can be redone. **Delete** is permanent.
-- **Name the thing.** Use "it" only where it's clear what that is and a name would read worse: "The warning goes away", not "It goes away". Avoid "it" that stands for nothing: "For guided steps, open RolePlug", not "It's easier in RolePlug".
+- **Name the thing.** Use "it" only where it's clear what that is and a name would read worse: "The warning goes away", not "It goes away". Avoid "it" that stands for nothing: "For guided steps, open RolePlug", not "It's easier in RolePlug". Never "its" and "it's" in the same sentence.
+- **Role:** what a virtual switch stands for, such as Porch Lights. Plugs play the role. Each tab opens with two short sentences that say what the tab is for: use `aboutTab()`.
 - Buttons name the action and the thing: "Delete Porch Lights".
 - Errors say what failed and, where possible, what to do next. Use `whatFailed()`: "Couldn't turn off Pump: Connection lost."
 - **Names of automations, scripts and scenes** are often whole phrases. In a sentence or heading, set them in bold, error messages too: ``say`Couldn't read ${inBold(name)}` ``. Not in a list or a link, where the name stands alone.

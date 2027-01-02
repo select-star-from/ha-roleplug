@@ -28,7 +28,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { alreadySaid, anyChanged, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { aboutTab, alreadySaid, anyChanged, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
@@ -79,7 +79,9 @@ export class PlugList {
       this.filters,
       entityIdsSwitch(hass, () => this.draw()),
     ]);
+    this.about = aboutTab("Plugs", ["These are the smart plugs in your home.", "You can see which role each plug is assigned to."]);
     this.element = make("div", {}, [
+      this.about,
       this.tools,
       this.moved.element,
       this.list,
@@ -135,7 +137,7 @@ export class PlugList {
     this.drawFilters();
     this.list.replaceChildren();
     const foundNone = !this.problem && this.plugs?.length === 0;
-    this.tools.hidden = foundNone; // nothing to search or filter
+    this.about.hidden = this.tools.hidden = foundNone; // nothing to search or filter
     if (foundNone) return this.list.append(make("p", { className: "message", text: "No smart plugs found in Home Assistant. New plugs show up here." }));
     if (this.problem) return this.list.append(problemBox(this.problem));
     if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));

@@ -13,7 +13,7 @@
  *     Nothing.
  */
 
-import { anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { aboutTab, anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -40,16 +40,9 @@ export class SwitchList {
     this.problem = null;
     this.list = make("div");
     this.element = make("div", {}, [
-      make("div", { className: "top" }, [
-        make("div", {}, [
-          make("h2", { text: "Virtual switches" }),
-          make("p", {
-            className: "hint",
-            text:
-              "Named switches your automations, dashboards and voice assistants use. " +
-              "The plugs behind them can change without breaking anything.",
-          }),
-        ]),
+      aboutTab("Virtual switches", [
+        "Virtual switches can represent roles in your home.",
+        "RolePlug lets you change which plugs play each role without changing your automations.",
       ]),
       this.list,
     ]);
@@ -92,7 +85,7 @@ export class SwitchList {
     } else if (this.switches === null) {
       this.list.append(message("Loading…"));
     } else if (this.switches.length === 0) {
-      this.list.append(message("No virtual switches yet. Add one for each job, such as Porch Lights or Dehumidifier."));
+      this.list.append(message("No virtual switches yet. Add one for each role, such as Porch Lights or Dehumidifier."));
     } else {
       const sorted = inServiceFirst(this.switches, this.hass.states);
       const inService = sorted.filter((virtualSwitch) => !isOutOfService(virtualSwitch, this.hass.states));

@@ -94,6 +94,11 @@ export function anyChanged(entityIds, before, now) {
   return entityIds.some((entityId) => before[entityId] !== now[entityId]);
 }
 
+// What a tab is for, a sentence on each line. The tab already shows its name, so the heading is only for screen readers.
+export function aboutTab(name, sentences) {
+  return make("div", { className: "about-tab" }, [make("h2", { text: name }), ...sentences.map((text) => make("p", { className: "hint", text }))]);
+}
+
 // Each part by name.
 export function inServiceFirst(switches, states) {
   return [...switches].sort((first, second) =>
@@ -189,7 +194,7 @@ export function infoButton(label, open, toggle) {
 // pressing Enter again does nothing: never to another control, which could switch or delete something.
 // to: the name of the control to go to instead, such as the one that opened what's now closed.
 const CONTROLS = "button, a[href], input, select, .scroll-list";
-const HEADINGS = "h2, h3";
+const HEADINGS = "h2:not(.about-tab > h2), h3"; // not a tab's own, which doesn't show
 
 // data-control: for a control whose words change, or that shares them with another.
 export const nameOfControl = (control) => control.dataset.control || control.getAttribute("aria-label") || control.id || control.textContent;
@@ -436,11 +441,11 @@ export const STYLE = `
   .plug-table > .problem { margin: var(--ha-space-4); }
 
   /* The list of switches */
-  .top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ha-space-4); margin-bottom: var(--ha-space-6); }
-  .top div { flex: 1 1 380px; }
-  .top h2, .switch-heading h2 { font-size: var(--ha-font-size-3xl); font-weight: var(--ha-font-weight-normal);
+  .about-tab { margin-bottom: var(--ha-space-4); position: relative; }
+  .about-tab h2 { ${ONLY_FOR_SCREEN_READERS} }
+  .about-tab p { margin: 0; }
+  .switch-heading h2 { font-size: var(--ha-font-size-3xl); font-weight: var(--ha-font-weight-normal);
                                 line-height: var(--ha-line-height-condensed); margin: 0; overflow-wrap: anywhere; }
-  .top p { margin: var(--ha-space-2) 0 0; }
   .row-item + .row-item { border-top: var(--roleplug-line); }
   button.row { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); text-align: left;
                background: transparent; color: inherit; border: 0; padding: var(--ha-space-2) var(--ha-space-4); min-height: var(--roleplug-row); }

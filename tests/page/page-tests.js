@@ -1687,3 +1687,12 @@ for (const [screen, size] of [["a phone", { ...PHONE, height: 400 }], ["a comput
     await expect(add).toHaveCount(0);
   });
 }
+
+test("each tab says what it's for, without showing its name twice", async ({ page }) => {
+  await openPage(page);
+  await expect(page.getByText("RolePlug lets you change which plugs play each role without changing your automations.")).toBeVisible();
+  expect((await page.getByRole("heading", { name: "Virtual switches", exact: true }).boundingBox()).width).toBe(1); // for screen readers
+  await page.getByRole("link", { name: "Plugs", exact: true }).click();
+  await expect(page.getByText("You can see which role each plug is assigned to.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plugs", exact: true })).toHaveCount(1);
+});
