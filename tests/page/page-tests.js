@@ -1839,3 +1839,31 @@ test("Loading shows only when it takes a moment", async ({ page }) => {
   await expect(word).toHaveText("Loading…");
   await expect(word).toBeVisible();
 });
+
+test("removing a plug can be undone, and a refusal keeps Undo", async ({ page }) => {
+  await openWithPlugs(page, 3);
+  const removed = { switch_id: "id_of_Pump" };
+  const answer = (type, reply) => page.evaluate(([kind, what]) => { window.answering[kind] = what; }, [type, reply]);
+  await answerNextWith(page, "roleplug/switch", "Pump's page", () => ({ plugs: withPlugs(3).plugs.filter((_, index) => index !== 1) }));
+  await answer("roleplug/update_switch", removed);
+  await press(page, "Remove switch.strip_2 from Pump");
+  await expect(page.getByRole("status")).toHaveText("The plug switch.strip_2 was removed.");
+  expect((await page.getByRole("status").boundingBox()).height).toBeLessThan(30); // on one line
+  await expect(page.getByRole("heading", { name: "Assigned plugs" })).toBeVisible();
+
+  const undo = page.getByRole("button", { name: "Undo removing switch.strip_2" });
+  await answerNext(page, "roleplug/update_switch", "refused: Pump with plug B, where Pond is in service");
+  await answerNextWith(page, "roleplug/switch", "Pump's page", () => ({ plugs: withPlugs(3).plugs.filter((_, index) => index !== 1) }));
+  await undo.click();
+  await expect(page.getByRole("alert")).toContainText("Couldn't put the plug switch.strip_2 back: the virtual switch Pond is in service");
+
+  await answer("roleplug/update_switch", removed);
+  await answerNextWith(page, "roleplug/switch", "Pump's page", () => withPlugs(3));
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  await expect(page.getByText("Just added")).toHaveCount(0);
+  await expect(button(page, "Remove switch.strip_2 from Pump")).toBeVisible();
+  const sent = (await messagesSent(page)).filter((message) => message.type === "roleplug/update_switch").map((message) => message.settings.plugs);
+  expect(sent[0]).toEqual(["switch.strip_1", "switch.strip_3"]);
+  expect(sent.at(-1)).toEqual(["switch.strip_1", "switch.strip_2", "switch.strip_3"]);
+});

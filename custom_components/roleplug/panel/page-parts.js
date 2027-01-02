@@ -767,6 +767,7 @@ export const STYLE = `
   .scroll-list:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); mask-image: none; } /* the whole outline shows */
   .scroll-list > .line + .line { border-top: var(--roleplug-line); }
   .line.item.out-of-service b { color: var(--secondary-text-color); font-weight: var(--ha-font-weight-normal); }
+  .line.item.undo { color: var(--secondary-text-color); justify-content: space-between; }
   .line.item { min-height: var(--roleplug-item); padding: var(--ha-space-1) 0; }
   .line .what .rest { margin-left: calc(-1 * var(--ha-space-3)); }
   .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
