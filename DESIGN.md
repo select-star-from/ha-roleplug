@@ -44,6 +44,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Entity IDs in a list of plugs, or of virtual switches to choose from:** one press away, with `entityIdsSwitch()` above the list. Where two names are the same, they always show.
 - **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.
 - **Targets:** things to press have a target of at least 40px. What's drawn, including the hover background, fits the content: a small icon or pill can look smaller, with its target extended past its edge. Links listed under each other in a card have 30px (`--roleplug-listed-link`), so the list doesn't fall apart. If a name wraps, its lines are closer together than the names are.
+- **Floating button:** the main thing to do on a list, such as Add virtual switch, floats at the bottom right on every screen size, as on Home Assistant's lists. Give the view a `floating` button. One per tab, and none on the Plugs tab, where it would cover the toggles.
 - **Hover:** a faint tint of the button's own color (Material's state layer), not the gray surface color.
 - **Icons:** Material Design Icons through `ha-icon`, never text symbols such as ⓘ, ⚠ or ×.
 - **Toggles:** apply immediately, with no Save button.

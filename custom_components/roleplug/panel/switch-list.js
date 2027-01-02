@@ -13,7 +13,7 @@
  *     Nothing.
  */
 
-import { anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, problemBox, whatFailed } from "./page-parts.js";
+import { anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -50,10 +50,12 @@ export class SwitchList {
               "The plugs behind them can change without breaking anything.",
           }),
         ]),
-        make("button", { className: "main", text: "Add virtual switch", attributes: { type: "button" }, on: { click: onAdd } }),
       ]),
       this.list,
     ]);
+    // Always in reach, as on Home Assistant's own lists.
+    this.floating = make("button", { className: "main", attributes: { type: "button" }, on: { click: onAdd } },
+      [makeIcon("mdi:plus"), make("span", { text: "Add virtual switch" })]);
     this.load();
   }
 

@@ -1669,3 +1669,21 @@ for (const [address, mark, unrelated, shown] of [
     expect(await page.evaluate(() => scrollY)).toBe(before);
   });
 }
+
+for (const [screen, size] of [["a phone", { ...PHONE, height: 400 }], ["a computer", { width: 1400, height: 400 }]]) {
+  test(`Add virtual switch stays in the corner on ${screen}, and never hides the last switch`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openPage(page);
+    const add = button(page, "Add virtual switch");
+    const before = await add.boundingBox();
+    expect(before.height).toBeGreaterThanOrEqual(48);
+    expect(size.height - before.y - before.height).toBe(16);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    expect(await add.boundingBox()).toEqual(before);
+    const last = await page.locator(".row").last().boundingBox();
+    expect(last.y + last.height).toBeLessThanOrEqual(before.y);
+
+    await page.getByRole("link", { name: "Plugs", exact: true }).click();
+    await expect(add).toHaveCount(0);
+  });
+}
