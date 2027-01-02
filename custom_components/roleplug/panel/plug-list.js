@@ -138,8 +138,11 @@ export class PlugList {
     this.list.replaceChildren();
     const foundNone = !this.problem && this.plugs?.length === 0;
     this.about.hidden = this.tools.hidden = foundNone; // nothing to search or filter
-    if (foundNone) return this.list.append(make("p", { className: "message", text: "No smart plugs found in Home Assistant. Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab." }));
-    if (this.problem) return this.list.append(problemBox(this.problem));
+    if (foundNone) return this.list.append(make("div", { className: "message" }, [
+      make("p", { text: "No smart plugs found in Home Assistant." }),
+      make("p", { text: "Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab." }),
+    ]));
+    if (this.problem) return this.list.append(problemBox(this.problem, { tryAgain: () => { this.problem = null; this.load(); } }));
     if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
     const anyDirect = this.plugs.some((plug) => plug.used_by.length + plug.watched_by.length > 0);
     this.list.classList.toggle("no-direct", !anyDirect);

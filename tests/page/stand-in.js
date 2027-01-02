@@ -8,6 +8,7 @@
  *     error, so the page can't start sending something RolePlug was never asked.
  *     An automation's settings, as Home Assistant's editor gives them, are the ones in messages.json.
  *     failNext: the next message or action of one kind fails instead, as when the connection drops.
+ *     worksAgain: what failed since the page opened no longer does.
  *     answerNext: the next message of one kind gets another message's recorded reply.
  *     changeAutomation: someone edits an automation while the page is open.
  *     changeState: an entity changes while the page is open.
@@ -52,7 +53,7 @@ function startHomeAssistant({ answers, automations, states, failing, answering, 
   window.failing = {};
   window.answering = {};
   const failIfAsked = (kind) => {
-    const failure = kind === failing ? connectionLost : window.failing[kind];
+    const failure = kind === failing && !window.worksAgain ? connectionLost : window.failing[kind];
     delete window.failing[kind];
     if (failure) throw failure; // Home Assistant's own errors aren't Error objects either
   };
@@ -125,6 +126,9 @@ export async function openPage(page, address, { theme = "light", failing = null,
   await page.addScriptTag({ type: "module", url: `${PAGE_FILES}roleplug-panel.js` });
   await page.evaluate(startHomeAssistant, { answers, automations, states: { ...states, ...now }, failing, answering, userData, connectionLost: CONNECTION_LOST, narrowBelow: NARROW_BELOW, pageAddress: PAGE_ADDRESS, darkMode: theme === "dark" });
 }
+
+/* What was failing since the page opened (failing, in openPage) works from now on. */
+export const worksAgain = (page) => page.evaluate(() => { window.worksAgain = true; });
 
 /* kind  a message's type, or an action such as "switch.turn_on" */
 export const failNext = (page, kind, error = CONNECTION_LOST) =>

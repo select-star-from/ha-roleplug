@@ -7,7 +7,7 @@
  * here that shows it, then fix it.
  */
 import { expect, test } from "@playwright/test";
-import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState, contrastOf, failNext, listen, MESSAGES, messagesSent, openPage, pressableHeight, REPLIES, saidSince } from "./stand-in.js";
+import { answerNext, answerNextWith, backgroundOf, changeAutomation, changeState, contrastOf, failNext, listen, MESSAGES, messagesSent, openPage, pressableHeight, REPLIES, saidSince, worksAgain } from "./stand-in.js";
 
 const MIDDLE_MAY_DIFFER = 1; // px
 const PHONE = { width: 375, height: 740 };
@@ -440,7 +440,8 @@ test("a switch's page still opens if RolePlug was updated and Home Assistant has
 test("without any plugs, the Plugs tab and the question about plugs say so", async ({ page }) => {
   const none = { "roleplug/plugs": { ...REPLIES["plugs tab"], plugs: [] }, "roleplug/add_choices": { ...REPLIES["adding: choices"], plugs: [] } };
   await openPage(page, "/plugs", { answering: none });
-  await expect(page.getByText("No smart plugs found in Home Assistant. Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab.")).toBeVisible();
+  await expect(page.getByText("No smart plugs found in Home Assistant.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab.", { exact: true })).toBeVisible(); // on a line of its own
   await expect(page.getByRole("searchbox")).toBeHidden();
   await openPage(page, PUMP_PAGE, { answering: none });
   await press(page, "Add plug");
@@ -629,12 +630,12 @@ async function thingsChange(page) {
 }
 
 const LOADING = [
-  ["", "roleplug/switches", "Couldn't load your virtual switches"],
-  ["/plugs", "roleplug/plugs", "Couldn't load your plugs"],
-  [PUMP_PAGE, "roleplug/switch", "Couldn't load this page"],
-  ["/add", "roleplug/add_choices", "Couldn't load your plugs"],
+  ["", "roleplug/switches", "Couldn't load your virtual switches", "Pump"],
+  ["/plugs", "roleplug/plugs", "Couldn't load your plugs", "Plug A"],
+  [PUMP_PAGE, "roleplug/switch", "Couldn't load this page", "Assigned plugs"],
+  ["/add", "roleplug/add_choices", "Couldn't load your plugs", "What will it control?"],
 ];
-for (const [address, failing, said] of LOADING) {
+for (const [address, failing, said, shows] of LOADING) {
   test(`when a view can't load, it says so: ${address || "the list"}`, async ({ page }) => {
     await openPage(page, address, { failing });
     await expect(page.getByRole("alert")).toHaveText(`${said}: Connection lost.`);
@@ -642,8 +643,39 @@ for (const [address, failing, said] of LOADING) {
     await thingsChange(page);
     expect(await saidSince(page)).toBe(0);
     await expect(page.getByText(`${said}: Connection lost.`)).toBeVisible();
+
+    await press(page, "Try again");
+    await expect.poll(() => saidSince(page)).toBe(1); // it failed again, so it's said again
+    await worksAgain(page);
+    await press(page, "Try again");
+    await expect(page.getByText(shows).first()).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.locator("main, h2").and(page.locator(":focus"))).toHaveCount(1); // where a keyboard carries on from
   });
 }
+
+test("a virtual switch that's gone has no Try again", async ({ page }) => {
+  await openPage(page, "/plugs");
+  await failNext(page, "roleplug/switch", { code: "not_found", message: "That virtual switch no longer exists." });
+  await page.getByRole("link", { name: "Pump" }).first().click();
+  await expect(page.getByRole("alert")).toHaveText("Couldn't load this page: That virtual switch no longer exists.");
+  await expect(button(page, "All virtual switches")).toBeVisible();
+  await expect(button(page, "Try again")).toHaveCount(0);
+});
+
+test("the changed automations can be loaded again, but that isn't offered for a failed Undo", async ({ page }) => {
+  await openPage(page, "/plugs", { failing: "roleplug/moved_automations" });
+  const problem = page.getByText("Couldn't load what RolePlug changed: Connection lost.");
+  await expect(problem).toBeVisible();
+  await worksAgain(page);
+  await answerNext(page, "roleplug/moved_automations", "changed by RolePlug: Pump off at night");
+  await press(page, "Try again");
+  await expect(problem).toHaveCount(0);
+  await failNext(page, `GET ${NIGHT_SETTINGS}`);
+  await press(page, "Undo Pump off at night");
+  await expect(page.getByRole("alert")).toContainText("Couldn't undo the change to Pump off at night");
+  await expect(button(page, "Try again")).toHaveCount(0);
+});
 
 for (const [address, kind, control, said] of [
   [PUMP_PAGE, "switch.turn_off", "Pump on or off", "Couldn't turn off Pump"],
@@ -1688,6 +1720,7 @@ test("Add virtual switch is at the top, or in the middle while there are none", 
 
 test("each tab says what it's for, without showing its name twice", async ({ page }) => {
   await openPage(page);
+  await expect(page.getByText("You can create virtual switches to represent roles in your home.")).toBeVisible();
   await expect(page.getByText("RolePlug lets you change which plugs play each role without changing your automations.")).toBeVisible();
   expect((await page.getByRole("heading", { name: "Virtual switches", exact: true }).boundingBox()).width).toBe(1); // for screen readers
   await page.getByRole("link", { name: "Plugs", exact: true }).click();

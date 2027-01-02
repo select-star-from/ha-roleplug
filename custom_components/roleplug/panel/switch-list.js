@@ -44,7 +44,7 @@ export class SwitchList {
     this.element = make("div", {}, [
       make("div", { className: "list-top" }, [
         aboutTab("Virtual switches", [
-          "Virtual switches can represent roles in your home.",
+          "You can create virtual switches to represent roles in your home.",
           "RolePlug lets you change which plugs play each role without changing your automations.",
         ]),
         this.addAtTop,
@@ -84,7 +84,7 @@ export class SwitchList {
     this.list.replaceChildren();
     this.addAtTop.hidden = !this.problem && this.switches?.length === 0; // then the button is in the middle
     if (this.problem) {
-      this.list.append(problemBox(this.problem));
+      this.list.append(problemBox(this.problem, { tryAgain: () => { this.problem = null; this.load(); } }));
     } else if (this.switches === null) {
       this.list.append(message("Loading…"));
     } else if (this.switches.length === 0) {

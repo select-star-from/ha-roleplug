@@ -100,6 +100,7 @@ export class MovedAutomations {
   constructor(hass, { onChange, only = () => true, className = "card moved" }) {
     Object.assign(this, { hass, onChange, only, className });
     this.moved = [];
+    this.canTryAgain = false; // the problem is that they couldn't be loaded
     this.element = make("div");
     this.load();
   }
@@ -108,8 +109,10 @@ export class MovedAutomations {
     try {
       this.moved = (await this.hass.callWS({ type: MOVED_AUTOMATIONS })).moved.filter(this.only);
       this.problem = "";
+      this.canTryAgain = false;
     } catch (error) {
       this.problem = whatFailed("Couldn't load what RolePlug changed", error);
+      this.canTryAgain = true;
     }
     this.draw();
   }
@@ -124,7 +127,7 @@ export class MovedAutomations {
     if (!this.moved.length && !this.problem) return;
     this.element.append(make("div", { className: this.className, attributes: { role: "region", "aria-label": "Changed by RolePlug" } }, [
       make(this.className === IN_A_CARD ? "h3" : "h2", { text: "Changed by RolePlug" }),
-      this.problem ? problemBox(this.problem) : null,
+      this.problem ? problemBox(this.problem, { tryAgain: this.canTryAgain ? () => this.load() : null }) : null,
       ...this.moved.map((each) => this.drawOne(each)),
     ]));
   }
@@ -158,6 +161,7 @@ export class MovedAutomations {
     this.undoing = true;
     this.asking = null;
     this.problem = "";
+    this.canTryAgain = false;
     const path = settingsPath(each.kind, each.config_id);
     try {
       const now = await this.hass.callApi("GET", path);
@@ -181,6 +185,7 @@ export class MovedAutomations {
   }
 
   async forget(each) {
+    this.canTryAgain = false;
     try {
       await this.hass.callWS({ type: FORGET_MOVE, kind: each.kind, config_id: each.config_id });
       this.moved = this.moved.filter((other) => other !== each);
