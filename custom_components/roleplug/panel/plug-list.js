@@ -28,7 +28,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { aboutTab, alreadySaid, anyChanged, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { aboutTab, alreadySaid, anyChanged, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, loading, lookUntil, make, nothingHere, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
@@ -74,12 +74,12 @@ export class PlugList {
     this.list = make("div", { className: "card plug-table" });
     this.moved = new MovedAutomations(hass, { onChange: (each) => this.loadUntil(() => this.plugs.some((plug) => plug.used_by.some((item) => item.name === each.name))) });
     this.tools = make("div", { className: "plug-tools" }, [
-      make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand or protocol", "aria-label": "Search plugs", autocomplete: "off" },
+      make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand, or protocol", "aria-label": "Search plugs", autocomplete: "off" },
         on: { input: (event) => { this.words = event.target.value.trim().toLowerCase(); this.draw(); } } }),
       this.filters,
       entityIdsSwitch(hass, () => this.draw()),
     ]);
-    this.about = aboutTab("Plugs", ["These are the smart plugs in your home.", "You can see which role each plug is assigned to."]);
+    this.about = aboutTab("Plugs", ["See which virtual switch each smart plug is assigned to, find automations that still switch a plug directly, and choose which plugs RolePlug can use."]);
     this.element = make("div", {}, [
       this.about,
       this.tools,
@@ -138,12 +138,11 @@ export class PlugList {
     this.list.replaceChildren();
     const foundNone = !this.problem && this.plugs?.length === 0;
     this.about.hidden = this.tools.hidden = foundNone; // nothing to search or filter
-    if (foundNone) return this.list.append(make("div", { className: "message" }, [
-      make("p", { text: "No smart plugs found in Home Assistant." }),
-      make("p", { text: "Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab." }),
-    ]));
+    if (foundNone) return this.list.append(nothingHere("No smart plugs found in Home Assistant", {
+      text: "Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab.",
+    }));
     if (this.problem) return this.list.append(problemBox(this.problem, { tryAgain: () => { this.problem = null; this.load(); } }));
-    if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
+    if (this.plugs === null) return this.list.append(loading("message"));
     const anyDirect = this.plugs.some((plug) => plug.used_by.length + plug.watched_by.length > 0);
     this.list.classList.toggle("no-direct", !anyDirect);
     const shown = this.plugs.filter((plug) => FILTERS[this.filter].keep(plug) || this.justChanged.has(plug.entity_id))
@@ -153,7 +152,7 @@ export class PlugList {
     if (this.explaining) this.list.append(make("div", { className: "explain column-help" }, [
       make("p", { text: "Assignable plugs are offered when choosing plugs for a virtual switch. Turning this off doesn't take the plug away from a switch it's already assigned to." }),
     ]));
-    if (shown.length === 0) this.list.append(make("p", { className: "message", text: "No plugs match." }));
+    if (shown.length === 0) this.list.append(make("p", { className: "message", text: this.words ? "No plugs match. Try a different search or filter." : "No plugs match this filter." }));
     this.list.append(make("div", { attributes: { role: "list" } }, shown.map((plug) => this.drawRow(plug, anyDirect))));
   }
 
@@ -254,7 +253,7 @@ export class PlugList {
 
   directUses(plug) {
     const goesAround = plug.switches.length
-      ? `They go around ${plug.switches.map((owner) => owner.name).join(" and ")}, so In service doesn't stop them.`
+      ? `They go around ${listNames(plug.switches.map((owner) => owner.name))}, so In service doesn't stop them.`
       : null;
     return make("div", { className: "direct-uses" }, [
       ...(plug.used_by.length ? [useHeading("Switched directly by", goesAround), ...plug.used_by.flatMap((item) => this.directUse(plug, item))] : []),

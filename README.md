@@ -4,7 +4,7 @@
 
 > [!WARNING]
 > **Still in testing.** RolePlug isn't ready for everyday use yet, and its setup may change in ways
-> that mean deleting and re-adding your switches. Please don't install it on a home you rely on
+> that mean deleting and creating your switches again. Please don't install it on a home you rely on
 > until this notice is gone.
 
 You want to turn on the Christmas tree lights, not `smart_plug_7`. The plug can change; your
@@ -12,7 +12,7 @@ automations and dashboards don't have to.
 
 RolePlug gives each role its own **virtual switch** (or light) in Home Assistant, such as
 `light.christmas_tree_lights`, and lets you assign physical smart plugs to it. Your automations,
-dashboards and voice assistants talk to the virtual switch. When a plug dies, moves or gets
+dashboards, and voice assistants talk to the virtual switch. When a plug dies, moves, or gets
 swapped, you change the plugs behind it and nothing else needs to know.
 
 <!-- ha-marketplace:exclude-start -->
@@ -35,7 +35,7 @@ swapped, you change the plugs behind it and nothing else needs to know.
   It counts only while the switch is in service, so switches sharing a plug never count the
   same energy twice. One that controls other virtual switches adds up theirs too, so you can
   see what "Christmas" cost this year.
-- 🧰 **No YAML.** A RolePlug page in the sidebar walks you through adding a switch, one
+- 🧰 **No YAML.** A RolePlug page in the sidebar walks you through creating a switch, one
   question at a time.
 - 🔌 **Every plug at a glance.** The Plugs tab lists each plug with the virtual switches it's
   assigned to, and flags automations or scripts that switch a plug directly, around its virtual
@@ -50,7 +50,7 @@ The link works both ways, so the two always agree:
 
 | You do this | What happens |
 |---|---|
-| Turn the virtual switch on or off (from an automation, a dashboard or a voice assistant) | Every plug assigned to it turns on or off |
+| Turn the virtual switch on or off (from an automation, a dashboard, or a voice assistant) | Every plug assigned to it turns on or off |
 | Press the button on one of the plugs | The virtual switch updates to match |
 | Dim a virtual light | Every plug that can dim goes to that brightness. The others just turn on. [More about dimming](#dimming) |
 | A plug goes offline | The virtual switch carries on with the plugs that are still online. If the plug stays offline, [you get a warning](#when-a-plug-stays-offline) |
@@ -74,7 +74,7 @@ what the light can do changes with them.
 - **Swapping a dimmer for a plug that can't dim:** an automation that asks for 40% then turns it on at full. The
   page says so before you save.
 
-The Plugs tab, and the list for choosing plugs, show which ones can dim. Color, white temperature and effects
+The Plugs tab, and the list for choosing plugs, show which ones can dim. Color, white temperature, and effects
 aren't passed on yet.
 
 ## Putting a switch away, and pausing a schedule
@@ -86,18 +86,18 @@ switch. They're easy to mix up. Each answers a different question:
   such as Christmas Lights in February, or a plug that another role is using. Out of service, the
   virtual switch is unavailable and ignores every command, even yours.
 - **Automatic schedule:** should your automations run it right now? It's for one-off pauses,
-  such as a holiday, a party or a sick day. You can still switch it by hand.
+  such as a holiday, a party, or a sick day. You can still switch it by hand.
 
 | | In service | Automatic schedule |
 |---|---|---|
 | What it's for | Putting something away, such as Christmas lights in February | Pausing a timetable, such as no porch lights while you're away |
 | Works on its own? | **Yes** | **No:** each scheduled automation has to check it (below) |
-| While it's off | The switch shows unavailable and ignores commands. The plugs' own buttons still work | The switch still works by hand, from dashboards and by voice. Only automations that check it pause |
+| While it's off | The switch shows unavailable and ignores commands. The plugs' own buttons still work | The switch still works by hand, from dashboards, and by voice. Only automations that check it pause |
 | You get it | Always | Only if you choose it |
 
-**In service.** Turn it off and automations, dashboards and voice commands that use the switch
+**In service.** Turn it off and automations, dashboards, and voice commands that use the switch
 simply do nothing. They don't fail and don't need editing. Nothing is deleted: the name, entity ID,
-settings, history and energy total all come back when you turn it on again. A plug shared with
+settings, history, and energy total all come back when you turn it on again. A plug shared with
 another switch is then free for that one.
 
 While a switch is out of service, its *Running* sensor is off. For "tell me when the washing machine
@@ -189,9 +189,9 @@ skip while the schedule is off, then **Change this automation** adds the conditi
 - **Blueprints and automations written by hand in YAML** can't be changed from here.
 
 **Virtual switches in a virtual switch.** One virtual switch can control others. *Christmas* can hold
-*Tree*, *Porch Lights* and *Candles*, and works like the light switch for a room: **whatever you do to
+*Tree*, *Porch Lights*, and *Candles*, and works like the light switch for a room: **whatever you do to
 Christmas happens to everything in it.** Turn it on or off, take it out of service, or pause its
-Automatic schedule, and the others go along. The same goes for dates, automations and voice.
+Automatic schedule, and the others go along. The same goes for dates, automations, and voice.
 
 You can still change *Tree* on its own at any time. It stays that way until the next time you change
 *Christmas*, whose page shows it meanwhile: "Partly in service: 2 of 3 virtual switches". The one
@@ -251,8 +251,8 @@ Requires Home Assistant 2026.12 or newer. The Marketplace was called HACS before
 
 1. Go to **Settings → Devices & services → Add integration → RolePlug**. This sets up RolePlug once;
    it doesn't create a switch yet.
-2. Open **RolePlug** in the sidebar and choose **Add virtual switch**. It asks what the switch
-   controls, what to call it and which plugs power it (you can skip the plugs for now), then
+2. Open **RolePlug** in the sidebar and choose **Create virtual switch**. It asks what the switch
+   controls, what to call it, and which plugs power it (you can skip the plugs for now), then
    only the questions that apply.
 
 To change a switch later, open it in the RolePlug list. Each setting has its own **Change**, plugs can be
@@ -264,7 +264,7 @@ Automations you already have still switch the plug itself. That goes around the 
 while it's out of service, and need editing when you swap the plug. The **Plugs** tab flags them. Open the
 flag and choose **Use Porch Lights instead** to see what would change, then **Change this automation**.
 
-- **Only on, off and toggle change.** A brightness or a fade goes along if the virtual switch is a light that can
+- **Only on, off, and toggle change.** A brightness or a fade goes along if the virtual switch is a light that can
   do that: "Turn on Plug 7 at 40%" becomes "Turn on Porch Lights at 40%". Triggers, conditions, templates,
   blueprints and actions with other settings stay as they are. RolePlug lists them so you can check them.
 - **Only automations that switch the plug are flagged.** One that just watches it, such as "when Plug 7 turns
@@ -283,22 +283,22 @@ Only the name and what the switch controls are needed to create it. The rest can
 | Shows as | Light suits lamps and decorations, and can [dim](#dimming); Switch suits everything else. It can't be changed after the switch is created. |
 | Area | Where the switch appears in Home Assistant. |
 | Icon | Leave it empty for Home Assistant's standard switch or light icon. |
-| Plugs | The switches, lights, fans, toggles or groups of them that turn on and off together. With none, the virtual switch is unavailable. |
+| Plugs | The switches, lights, fans, toggles, or groups of them that turn on and off together. With none, the virtual switch is unavailable. |
 | Virtual switches | Other virtual switches this one turns on and off too. |
 | Shows as on | With several plugs: when any plug is on (the default), or only when every plug is on. Offline plugs are left out. |
-| Running | Shows when an appliance is really working: when it draws more than a number of watts for a number of seconds. It starts at 20 W for 5 seconds. Pick a number of watts between what it draws idle and working: the RolePlug page shows its past power as a graph and suggests one, if Home Assistant has enough of it. For an appliance that pauses partway, such as a washing machine, also set how long the power has to stay low before it counts as stopped. |
+| Running | Shows when an appliance is really working: when it draws more than a number of watts for a number of seconds. It starts at 20 W for 5 seconds. Choose a number of watts between what it draws idle and working: the RolePlug page shows its past power as a graph and suggests one, if Home Assistant has enough of it. For an appliance that pauses partway, such as a washing machine, also set how long the power has to stay low before it counts as stopped. |
 | Energy use | Adds a running total in kWh, for the Energy dashboard, and the power now in watts. With a first day set under In service dates, also *Energy this season*. |
 | Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. On a power strip, check that it chose the right outlet's. |
 | Automatic schedule switch | Adds the switch your automations can check before they run. |
 | In service dates | A first day, a last day, or both, every year. |
-| Offline plugs | How long a plug can be offline before there's a warning: 1, 8 or 24 hours (the default), or never. |
+| Offline plugs | How long a plug can be offline before there's a warning: 1, 8, or 24 hours (the default), or never. |
 
 ## When a plug stays offline
 
 **RolePlug puts a notice in Home Assistant's Repairs. If you need an urgent warning, make your own automation**
 ([example below](#get-an-urgent-warning)).
 
-The notice appears under **Settings > Repairs** once a plug has been offline for 24 hours. For each virtual
+The notice appears under **Settings > System > Repairs** once a plug has been offline for 24 hours. For each virtual
 switch you can change that to 1 or 8 hours, or to never, for the plug you keep borrowing.
 
 - **Only what's in use:** plugs of a virtual switch that's out of service are left out, so a box of Christmas
@@ -363,7 +363,7 @@ than the Christmas it's part of.
 ## Appliances that run a program
 
 *Running* answers two questions about anything on a plug: is it working, and is it done? RolePlug stops
-there on purpose. For washing machines, dryers, dishwashers and other appliances that run a program,
+there on purpose. For washing machines, dryers, dishwashers, and other appliances that run a program,
 [WashData](https://github.com/3dg1luk43/ha_washdata) goes much further: it learns your programs,
 recognizes which one is running, and says how long is left.
 
@@ -429,7 +429,7 @@ If this only follows the calendar, *In service dates* does it without an automat
 ## Remove RolePlug
 
 Removing RolePlug deletes every virtual switch and its settings, and this can't be undone. Your plugs
-aren't affected, but automations, scripts and dashboards that use a virtual switch stop working, so point
+aren't affected, but automations, scripts, and dashboards that use a virtual switch stop working, so point
 those at the plugs first. Each switch's page lists the automations and scripts that use it.
 
 1. Go to **Settings → Devices & services → RolePlug**, open the three-dot menu and choose **Delete**.
@@ -444,7 +444,7 @@ Every smart plug has a maximum load, and RolePlug doesn't know what it is or che
 responsible for following the manufacturer's instructions and limits for your plugs and for
 whatever you plug into them.
 
-A dimmer plug is for lamps that can be dimmed. Don't use one for a motor, a pump or any other appliance.
+A dimmer plug is for lamps that can be dimmed. Don't use one for a motor, a pump, or any other appliance.
 
 ## Contributing
 
@@ -453,4 +453,4 @@ For how the code is organised and tested, see [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License
 
-MIT: anyone may use, copy, change, fork and share it. See [LICENSE](LICENSE).
+MIT: anyone may use, copy, change, fork, and share it. See [LICENSE](LICENSE).

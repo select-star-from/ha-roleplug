@@ -4,7 +4,7 @@
  * WHAT THIS DOES
  *     Shows each switch's name, entity id, area, plugs, and whether it's on, off or
  *     unavailable. Those out of service are in a section of their own, below. Clicking one opens its own page (switch-page.js).
- *     "Add virtual switch" opens the guided Add.
+ *     "Create virtual switch" opens the guided questions.
  * READS
  *     "roleplug/switches" (panel_api.py) for the list, when the view opens, and which of them the
  *     Energy dashboard counts twice. Their own pages say what to do about it.
@@ -13,7 +13,7 @@
  *     Nothing.
  */
 
-import { aboutTab, anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, problemBox, whatFailed } from "./page-parts.js";
+import { aboutTab, anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, loading, make, nothingHere, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -39,13 +39,13 @@ export class SwitchList {
     this.countedTwice = [];
     this.problem = null;
     this.list = make("div");
-    this.addButton = () => make("button", { className: "main", text: "Add virtual switch", attributes: { type: "button" }, on: { click: onAdd } });
+    this.addButton = () => make("button", { className: "main", text: "Create virtual switch", attributes: { type: "button" }, on: { click: onAdd } });
     this.addAtTop = this.addButton();
     this.element = make("div", {}, [
       make("div", { className: "list-top" }, [
         aboutTab("Virtual switches", [
           "You can create virtual switches to represent roles in your home.",
-          "RolePlug lets you change which plugs play each role without changing your automations.",
+          "RolePlug lets you change which plugs fill each role without changing your automations.",
         ]),
         this.addAtTop,
       ]),
@@ -86,10 +86,10 @@ export class SwitchList {
     if (this.problem) {
       this.list.append(problemBox(this.problem, { tryAgain: () => { this.problem = null; this.load(); } }));
     } else if (this.switches === null) {
-      this.list.append(message("Loading…"));
+      this.list.append(make("div", { className: "card" }, [loading("message")]));
     } else if (this.switches.length === 0) {
       this.list.append(make("div", { className: "card" }, [
-        make("div", { className: "message" }, [make("p", { text: "You don't have any virtual switches yet." }), this.addButton()]),
+        nothingHere("You don't have any virtual switches yet", { button: this.addButton() }),
       ]));
     } else {
       const sorted = inServiceFirst(this.switches, this.hass.states);
@@ -140,11 +140,6 @@ export class SwitchList {
     if (theSwitch.state === STATE_UNAVAILABLE) return STATUS.unavailable;
     return STATUS.off;
   }
-}
-
-// In place of the switches.
-function message(text) {
-  return make("div", { className: "card" }, [make("p", { className: "message", text })]);
 }
 
 // "Basement · 1 plug · running · energy", or "2 of 3 virtual switches in service" when some aren't

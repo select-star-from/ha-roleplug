@@ -440,7 +440,7 @@ test("a switch's page still opens if RolePlug was updated and Home Assistant has
 test("without any plugs, the Plugs tab and the question about plugs say so", async ({ page }) => {
   const none = { "roleplug/plugs": { ...REPLIES["plugs tab"], plugs: [] }, "roleplug/add_choices": { ...REPLIES["adding: choices"], plugs: [] } };
   await openPage(page, "/plugs", { answering: none });
-  await expect(page.getByText("No smart plugs found in Home Assistant.", { exact: true })).toBeVisible();
+  await expect(page.getByText("No smart plugs found in Home Assistant", { exact: true })).toBeVisible();
   await expect(page.getByText("Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab.", { exact: true })).toBeVisible(); // on a line of its own
   await expect(page.getByRole("searchbox")).toBeHidden();
   await openPage(page, PUMP_PAGE, { answering: none });
@@ -1580,7 +1580,7 @@ test("up to three names are in the sentence itself, and more are listed below it
     });
   };
   await openWithDimmers(3);
-  await expect(page.getByText("The plugs Lamp 1, Lamp 2 and Lamp 3 can dim, but Pump shows as a switch and only turns on and off.")).toBeVisible();
+  await expect(page.getByText("The plugs Lamp 1, Lamp 2, and Lamp 3 can dim, but Pump shows as a switch and only turns on and off.")).toBeVisible();
   await expect(page.locator("small b").first()).toHaveCSS("display", "inline"); // not each name on a line of its own
   await openWithDimmers(4);
   await expect(page.getByText("These 4 plugs can dim, but Pump shows as a switch and only turns on and off.")).toBeVisible();
@@ -1702,9 +1702,9 @@ for (const [address, mark, unrelated, shown] of [
   });
 }
 
-test("Add virtual switch is at the top, or in the middle while there are none", async ({ page }) => {
+test("Create virtual switch is at the top, or in the middle while there are none", async ({ page }) => {
   await openPage(page);
-  const add = button(page, "Add virtual switch");
+  const add = button(page, "Create virtual switch");
   await expect(add).toHaveCount(1);
   await expect(page.locator(".list-top").getByRole("button")).toBeVisible();
   await page.getByRole("link", { name: "Plugs", exact: true }).click();
@@ -1712,16 +1712,16 @@ test("Add virtual switch is at the top, or in the middle while there are none", 
 
   await answerNextWith(page, "roleplug/switches", "list", () => ({ switches: [] }));
   await page.getByRole("link", { name: "Virtual switches", exact: true }).click();
-  await expect(page.getByText("You don't have any virtual switches yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You don't have any virtual switches yet" })).toBeVisible();
   await expect(add).toHaveCount(1); // only the one in the middle
   const look = () => page.locator(".message").evaluate((box) => {
-    const { color, padding, textAlign } = getComputedStyle(box.querySelector("p").parentElement);
-    return [color, padding, textAlign, getComputedStyle(box.querySelector("p")).color];
+    const { color, padding, textAlign } = getComputedStyle(box.querySelector("h2").parentElement);
+    return [color, padding, textAlign, getComputedStyle(box.querySelector("h2")).color];
   });
   const withoutSwitches = await look();
   await answerNextWith(page, "roleplug/plugs", "plugs tab", () => ({ plugs: [] }));
   await page.getByRole("link", { name: "Plugs", exact: true }).click();
-  await expect(page.getByText("No smart plugs found in Home Assistant.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No smart plugs found in Home Assistant" })).toBeVisible();
   expect(await look()).toEqual(withoutSwitches); // both empty tabs look the same
   await page.getByRole("link", { name: "Virtual switches", exact: true }).click();
   await add.click();
@@ -1731,10 +1731,10 @@ test("Add virtual switch is at the top, or in the middle while there are none", 
 test("each tab says what it's for, without showing its name twice", async ({ page }) => {
   await openPage(page);
   await expect(page.getByText("You can create virtual switches to represent roles in your home.")).toBeVisible();
-  await expect(page.getByText("RolePlug lets you change which plugs play each role without changing your automations.")).toBeVisible();
+  await expect(page.getByText("RolePlug lets you change which plugs fill each role without changing your automations.")).toBeVisible();
   expect((await page.getByRole("heading", { name: "Virtual switches", exact: true }).boundingBox()).width).toBe(1); // for screen readers
   await page.getByRole("link", { name: "Plugs", exact: true }).click();
-  await expect(page.getByText("You can see which role each plug is assigned to.")).toBeVisible();
+  await expect(page.getByText("See which virtual switch each smart plug is assigned to, find automations that still switch a plug directly, and choose which plugs RolePlug can use.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Plugs", exact: true })).toHaveCount(1);
 });
 
@@ -1757,7 +1757,7 @@ test("the title bar stays, and never covers what Tab reaches", async ({ page }) 
 test("a phone's notch and home bar cover nothing, and a short page doesn't scroll", async ({ page }) => {
   await page.setViewportSize({ width: PHONE.width, height: 740 });
   await openPage(page, "", { answering: { "roleplug/switches": { switches: [] } } });
-  await expect(page.getByText("You don't have any virtual switches yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You don't have any virtual switches yet" })).toBeVisible();
   await page.evaluate(() => {
     for (const [side, size] of [["top", 47], ["bottom", 34], ["left", 20], ["right", 10]]) document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${size}px`);
   });
@@ -1768,4 +1768,124 @@ test("a phone's notch and home bar cover nothing, and a short page doesn't scrol
   expect([bar.x, bar.y, bar.width]).toEqual([0, 0, PHONE.width]); // its color fills the strip beside the notch
   const card = await page.locator("main .card").boundingBox();
   expect([card.x, PHONE.width - card.x - card.width]).toEqual([16 + 20, 16 + 10]);
+});
+
+test("the page doesn't paint over a theme's own background", async ({ page }) => {
+  await openPage(page, "");
+  await expect(page.locator("roleplug-panel")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
+
+test("pressing twice saves, creates or deletes once", async ({ page }) => {
+  const count = async (type) => (await messagesSent(page)).filter((message) => message.type === type).length;
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Delete Pump");
+  await page.getByRole("button", { name: "Delete Pump" }).evaluate((element) => { element.click(); element.click(); });
+  expect(await count("roleplug/delete_switch")).toBe(1);
+
+  await answerUpToThePlugs(page, "Fountain");
+  for (const next of ["Next", "Skip"]) await press(page, next);
+  await page.getByRole("radio", { name: /^Yes/ }).click();
+  await page.getByRole("spinbutton", { name: "Counts as stopped after" }).fill("180");
+  await press(page, "Next");
+  await page.getByRole("radio", { name: /^Yes/ }).click();
+  await press(page, "Next");
+  await page.getByRole("radio", { name: /^No/ }).click();
+  await press(page, "Next");
+  await page.getByRole("button", { name: "Create Fountain" }).evaluate((element) => { element.click(); element.click(); });
+  await expect(question(page)).toHaveText("Fountain is ready");
+  expect(await count("roleplug/add_switch")).toBe(1);
+});
+
+test("only the field that must be filled in is marked", async ({ page }) => {
+  await openPage(page, "/add");
+  await page.getByRole("radio", { name: /^An appliance/ }).click();
+  await press(page, "Next");
+  await expect(page.locator("label.field")).toHaveText(["Name *", "Area", "Icon"]);
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveAttribute("aria-required", "true");
+});
+
+test("before deleting, it says what goes and which virtual switch loses it", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Delete Pump");
+  const asked = page.locator(".explain.danger");
+  await expect(asked).toContainText("These entities will be deleted:");
+  await expect(asked).toContainText("lost, even if you create the virtual switch again.");
+  await expect(asked).toContainText("Pump is also removed from the virtual switch Garden.");
+  await expect(asked.locator("p b").last()).toHaveText("Garden");
+});
+
+test("whatever shows only an icon says what it is on hover", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  for (const icon of await page.locator("button.icon-only, a.icon-only").all()) {
+    await expect(icon).toHaveAttribute("title", await icon.getAttribute("aria-label"));
+  }
+  await expect(page.locator(".toolbar-links a").first()).toHaveAttribute("title", "Marketplace");
+});
+
+test("a toggle is as big as Home Assistant's, with a larger target", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  const toggle = page.getByRole("switch", { name: "In service", exact: true });
+  const size = await toggle.boundingBox();
+  expect([size.width, size.height]).toEqual([48, 24]);
+  expect(await pressableHeight(toggle)).toBeGreaterThanOrEqual(TARGET);
+});
+
+test("Loading shows only when it takes a moment", async ({ page }) => {
+  await openPage(page);
+  await page.evaluate(() => { window.answering["roleplug/plugs"] = new Promise(() => {}); });
+  await page.getByRole("link", { name: "Plugs", exact: true }).click();
+  const word = page.locator(".loading");
+  expect(await word.evaluate((element) => element.getAnimations()[0].effect.getTiming().delay)).toBe(500);
+  await expect(word).toHaveText("Loading…");
+  await expect(word).toBeVisible();
+});
+
+test("removing a plug can be undone, and a refusal keeps Undo", async ({ page }) => {
+  await openWithPlugs(page, 3);
+  const removed = { switch_id: "id_of_Pump" };
+  const answer = (type, reply) => page.evaluate(([kind, what]) => { window.answering[kind] = what; }, [type, reply]);
+  await answerNextWith(page, "roleplug/switch", "Pump's page", () => ({ plugs: withPlugs(3).plugs.filter((_, index) => index !== 1) }));
+  await answer("roleplug/update_switch", removed);
+  await press(page, "Remove switch.strip_2 from Pump");
+  await expect(page.getByRole("status")).toHaveText("The plug switch.strip_2 was removed.");
+  expect((await page.getByRole("status").boundingBox()).height).toBeLessThan(30); // on one line
+  await expect(page.getByRole("heading", { name: "Assigned plugs" })).toBeVisible();
+
+  const undo = page.getByRole("button", { name: "Undo removing switch.strip_2" });
+  await answerNext(page, "roleplug/update_switch", "refused: Pump with plug B, where Pond is in service");
+  await answerNextWith(page, "roleplug/switch", "Pump's page", () => ({ plugs: withPlugs(3).plugs.filter((_, index) => index !== 1) }));
+  await undo.click();
+  await expect(page.getByRole("alert")).toContainText("Couldn't put the plug switch.strip_2 back: the virtual switch Pond is in service");
+
+  await answer("roleplug/update_switch", removed);
+  await answerNextWith(page, "roleplug/switch", "Pump's page", () => withPlugs(3));
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  await expect(page.getByText("Just added")).toHaveCount(0);
+  await expect(button(page, "Remove switch.strip_2 from Pump")).toBeVisible();
+  const sent = (await messagesSent(page)).filter((message) => message.type === "roleplug/update_switch").map((message) => message.settings.plugs);
+  expect(sent[0]).toEqual(["switch.strip_1", "switch.strip_3"]);
+  expect(sent.at(-1)).toEqual(["switch.strip_1", "switch.strip_2", "switch.strip_3"]);
+});
+
+test("each page is as wide as it needs, and the status stays at the end of the line", async ({ page }) => {
+  const outOfService = { "switch.pond_in_service": "off" };
+  const widths = [];
+  await page.setViewportSize({ width: 1500, height: 900 });
+  for (const address of ["", "/plugs", PUMP_PAGE]) {
+    await openPage(page, address, { changed: outOfService });
+    await expect(page.locator("main .card").first()).toBeVisible();
+    widths.push((await page.locator("main").boundingBox()).width);
+  }
+  expect(widths).toEqual([720, 1040, 1280]);
+
+  await page.setViewportSize({ width: 720, height: 900 });
+  await openPage(page, "", { changed: outOfService });
+  await expect(page.locator(".out-of-service .row")).toBeVisible();
+  const starts = await page.locator("button.row .detail").evaluateAll((all) => all.map((detail) => detail.getBoundingClientRect().left));
+  expect(new Set(starts).size).toBe(1); // also in the list of those out of service
+  const row = page.locator("button.row", { has: page.locator(".chip") }).first();
+  const [line, name, status] = await Promise.all([row, row.locator(".name"), row.locator(".chip")].map((part) => part.boundingBox()));
+  expect(status.x + status.width).toBeGreaterThan(line.x + line.width - 30);
+  expect(Math.abs(status.y + status.height / 2 - (name.y + name.height / 2))).toBeLessThan(2);
 });

@@ -154,7 +154,7 @@ test("a name is taken as typed, or refused beside the question", async ({ page }
 test("an icon that can't be one is refused where it's typed", async ({ page }) => {
   await askItsName(page);
   await page.getByRole("textbox", { name: "Name" }).fill("Fountain");
-  const box = page.getByRole("textbox", { name: "Icon (optional)" });
+  const box = page.getByRole("textbox", { name: "Icon" });
   for (const typed of ["pump", "mdi:", ":pump", "mdi: pump", "a:b:c"]) {
     await box.fill(typed);
     await press(page, "Next");

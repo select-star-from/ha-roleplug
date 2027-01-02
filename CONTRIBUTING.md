@@ -71,7 +71,7 @@ custom_components/roleplug/
 
   SETUP FORMS
   config_flow.py*            install RolePlug once; each virtual switch is a sub-entry of it
-  add_switch_form.py         Add virtual switch: Basics -> Plugs -> Extras
+  add_switch_form.py         Create virtual switch: Basics -> Plugs -> Extras
   edit_setup_form.py         Reconfigure (Edit setup): a menu of Basics / Plugs / Running and energy use / Schedule switch
   form_sections.py           the fields of each section, shared by Add and Edit
   save_switch.py             checks and saves every change, for the forms and the page alike

@@ -12,12 +12,12 @@
  *     "roleplug/change_entity_ids"  only when asked; checked there (matching_entity_ids.py)
  */
 
-import { focusHeading, make, problemBox, whatFailed } from "./page-parts.js";
+import { focusHeading, loading, make, oneAtATime, problemBox, whatFailed } from "./page-parts.js";
 
 const ENTITY_ID_CHANGES = "roleplug/entity_id_changes";
 const CHANGE_ENTITY_IDS = "roleplug/change_entity_ids";
 const PROBLEMS = {
-  not_valid: "can't be used. Use lowercase letters, numbers and single underscores between them.",
+  not_valid: "can't be used. Use lowercase letters, numbers, and single underscores between them.",
   too_long: "is too long. Use fewer letters.",
   taken: "is already used by something else. Try another.",
 };
@@ -33,7 +33,7 @@ export class ChangeEntityIds {
     this.name = name;
     this.renamed = renamed;
     this.onDone = onDone;
-    this.element = make("div", { className: "card question" }, [make("p", { className: "hint", text: "Loading…" })]);
+    this.element = make("div", { className: "card question" }, [loading()]);
     this.load();
   }
 
@@ -84,7 +84,7 @@ export class ChangeEntityIds {
           ? [make("p", { text: "Changing the entity IDs breaks the automations and scripts below until each has the new IDs:" }),
             make("ul", {}, usedBy.map((item) => make("li", { text: item.name })))]
           : [make("p", { text: "No Home Assistant automations or scripts use the current entity IDs." })]),
-        make("p", { text: `RolePlug can't check ${nodeRed ? "dashboards, groups, voice assistants or Node-RED flows" : "dashboards, groups or voice assistants"}, so look for the current entity IDs there too.` }),
+        make("p", { text: `RolePlug can't check ${nodeRed ? "dashboards, groups, voice assistants, or Node-RED flows" : "dashboards, groups, or voice assistants"}, so look for the current entity IDs there too.` }),
       ]),
       this.problemPlace,
       make("div", { className: "buttons" }, [
@@ -120,8 +120,12 @@ export class ChangeEntityIds {
       : make("p", { className: "hint", text: "No change yet. Type a new entity ID to see what changes." }));
   }
 
-  async change() {
+  change() {
     if (!this.changes().length) return this.onDone();
+    return oneAtATime(this, () => this.changeNow());
+  }
+
+  async changeNow() {
     try {
       const reply = await this.hass.callWS({ type: CHANGE_ENTITY_IDS, switch_id: this.switchId, chosen: this.chosen });
       if (!reply.problem) return this.onDone();

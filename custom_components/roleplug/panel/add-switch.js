@@ -1,5 +1,5 @@
 /*
- * The guided questions: adding a virtual switch, or changing one's setup.
+ * The guided questions: creating a virtual switch, or changing one's setup.
  *
  * WHAT THIS DOES
  *     Adding: asks what it controls, what to call it, which plugs power it (none
@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { NO_READING, aboutNames, byName, canDim, choosingList, couldntLoad, focusHeading, inBold, infoButton, keepFocus, make, named, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
+import { NO_READING, aboutNames, byName, canDim, choosingList, couldntLoad, focusHeading, inBold, infoButton, keepFocus, listNames, loading, make, named, oneAtATime, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
 import { makeRunningDemo } from "./running-demo.js";
@@ -81,7 +81,7 @@ const NOTHING_FROM_SWITCHES = { sensors: [], in_service_sensors: [], energy_insi
 
 const KINDS = {
   [LIGHTS]: { title: "Lights or decorations", detail: "Shows as a light: lamps, string lights, a Christmas tree", showAs: "light", example: "Christmas Tree Lights" },
-  [APPLIANCE]: { title: "An appliance", detail: "A dehumidifier, pump, heater, fan or washing machine", showAs: "switch", example: "Dehumidifier" },
+  [APPLIANCE]: { title: "An appliance", detail: "A dehumidifier, pump, heater, fan, or washing machine", showAs: "switch", example: "Dehumidifier" },
   [OTHER]: { title: "Something else", detail: "Shows as a plain on/off switch", showAs: "switch", example: "Garden Fountain" },
 };
 
@@ -208,7 +208,7 @@ export class GuidedAdd {
       this.at = editing.step;
       this.backToSummary = true;
     }
-    this.element = make("div", { className: "card question" }, [make("p", { className: "hint", text: "Loading…" })]);
+    this.element = make("div", { className: "card question" }, [loading()]);
     this.load();
   }
 
@@ -221,7 +221,7 @@ export class GuidedAdd {
       ]);
     } catch (error) {
       this.element.replaceChildren(couldntLoad("your plugs", error, () => {
-        keepFocus(this.element, () => this.element.replaceChildren(make("p", { className: "hint", text: "Loading…" })));
+        keepFocus(this.element, () => this.element.replaceChildren(loading()));
         this.load();
       }));
       return;
@@ -284,7 +284,7 @@ export class GuidedAdd {
 
   problemWith(step) {
     const a = this.answers;
-    if (step === "kind" && !a.kind) return "Pick one to carry on.";
+    if (step === "kind" && !a.kind) return "Choose an answer to continue.";
     if (step === "name") {
       const name = a.name.trim();
       if (!name) return PROBLEMS.name_is_empty.message;
@@ -292,9 +292,9 @@ export class GuidedAdd {
       if (a.icon && !ICON_FORMAT.test(a.icon)) return this.problemText("icon_not_valid");
     }
     if (step === "pickSensor" && !hasPower(a)) return "Choose at least one sensor, or go back.";
-    if (step === "running" && a.trackRunning === null) return "Pick Yes or No.";
-    if (step === "energy" && a.trackEnergy === null) return "Pick Yes or No.";
-    if (step === "schedule" && a.schedule === null) return "Pick Yes or No.";
+    if (step === "running" && a.trackRunning === null) return "Choose Yes or No.";
+    if (step === "energy" && a.trackEnergy === null) return "Choose Yes or No.";
+    if (step === "schedule" && a.schedule === null) return "Choose Yes or No.";
     if (step === "season" && a.seasonOn && !a.seasonUsesFrom && !a.seasonUsesUntil) return this.problemText("season_needs_a_date");
     return "";
   }
@@ -375,7 +375,7 @@ export class GuidedAdd {
     const label = isSummary ? `Create ${this.answers.name.trim()}` : this.mainButtonLabel();
     const where = this.editing
       ? `${this.editing.details.name} · change setup`
-      : isSummary ? "Add a virtual switch · check and create" : `Add a virtual switch · question ${number + 1}`;
+      : isSummary ? "Create a virtual switch · check and create" : `Create a virtual switch · question ${number + 1}`;
     const parts = [
       this.editing ? null : make("div", { className: "progress", attributes: { "aria-hidden": "true" } },
         steps.map((_, index) => make("i", { className: index <= number ? "done" : "" }))),
@@ -461,7 +461,7 @@ export class GuidedAdd {
     const preview = make("code", { text: this.entityId() });
     const nameField = make("input", {
       className: "text",
-      attributes: { id: "name", value: a.name, placeholder: KINDS[a.kind].example, autocomplete: "off" },
+      attributes: { id: "name", value: a.name, placeholder: KINDS[a.kind].example, autocomplete: "off", "aria-required": "true" },
       on: { input: (event) => { a.name = event.target.value; preview.textContent = this.entityId(); this.clearProblem(); },
             keydown: (event) => { if (event.key === "Enter") this.next(); } },
     });
@@ -473,13 +473,13 @@ export class GuidedAdd {
       title: "What should we call it?",
       hint: "Name the job, not the plug: what you'd say to a voice assistant.",
       parts: [
-        make("label", { className: "field", text: "Name", attributes: { for: "name" } }),
+        make("label", { className: "field", text: "Name", attributes: { for: "name" } }, [make("span", { text: " *", attributes: { "aria-hidden": "true" } })]),
         nameField,
         make("p", { className: "preview" }, [document.createTextNode("Entity ID: "), preview]),
         make("div", { className: "hint" }, this.explain("name")),
-        make("label", { className: "field", text: "Area (optional)", attributes: { for: "area" } }),
+        make("label", { className: "field", text: "Area", attributes: { for: "area" } }),
         areaField,
-        make("label", { className: "field", text: "Icon (optional)", attributes: { for: "icon" } }),
+        make("label", { className: "field", text: "Icon", attributes: { for: "icon" } }),
         this.iconField(),
         make("div", { className: "hint" }, this.explain("icon")),
       ],
@@ -514,10 +514,10 @@ export class GuidedAdd {
         ]),
         featuresOf(plug, this.hass.states, { onlyIcons: true }),
         whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
-      ])) : [make("p", { className: "message", text: this.choices.plugs.length ? "Nothing matches." : "There are no plugs to choose from yet." })]);
+      ])) : [make("p", { className: "message", text: this.choices.plugs.length ? "No plugs match. Try a different search." : "There are no plugs to choose from yet." })]);
     };
     drawPlugs("");
-    const find = make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand or protocol", autocomplete: "off" },
+    const find = make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand, or protocol", autocomplete: "off" },
       on: { input: () => drawPlugs(find.value) } });
     return {
       title: `Which plugs power ${this.name}?`,
@@ -625,7 +625,7 @@ export class GuidedAdd {
         ...group(`From ${this.name}'s plugs`, plugsOwn),
         ...group("Other power sensors", elsewhere),
       ];
-      list.fill(rows.length ? rows : [make("p", { className: "message", text: "Nothing matches." })]);
+      list.fill(rows.length ? rows : [make("p", { className: "message", text: "No power sensors match. Try a different search." })]);
     };
     const sensorRow = (entityId) => make("label", {}, [
         make("input", {
@@ -859,7 +859,11 @@ export class GuidedAdd {
   }
 
   // ── Creating ───────────────────────────────────────────────────────────
-  async create() {
+  create() {
+    return oneAtATime(this, () => this.createNow());
+  }
+
+  async createNow() {
     const a = this.answers;
     const settings = {
       name: a.name.trim(),
@@ -896,8 +900,12 @@ export class GuidedAdd {
     }
   }
 
+  save() {
+    return oneAtATime(this, () => this.saveNow());
+  }
+
   // Changing a saved switch: send every answer the questions cover. Show as never changes.
-  async save() {
+  async saveNow() {
     const a = this.answers;
     const settings = {
       name: a.name.trim(),
@@ -935,10 +943,14 @@ export class GuidedAdd {
   }
 
   inTheWayNames() {
-    return this.inTheWay.map((other) => other.name).join(" and ");
+    return listNames(this.inTheWay.map((other) => other.name));
   }
 
-  async takeOutOfServiceAndSave() {
+  takeOutOfServiceAndSave() {
+    return oneAtATime(this, () => this.takeOutOfServiceAndSaveNow());
+  }
+
+  async takeOutOfServiceAndSaveNow() {
     try {
       for (const other of this.inTheWay) await this.hass.callService("switch", "turn_off", { entity_id: other.in_service_entity_id });
     } catch (error) {
@@ -946,7 +958,7 @@ export class GuidedAdd {
       return this.draw();
     }
     this.problem = "";
-    await this.save();
+    await this.saveNow();
   }
 
   // Save when this is the last question of a change; Skip for now when no plug is ticked yet.

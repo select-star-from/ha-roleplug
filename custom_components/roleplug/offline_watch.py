@@ -2,7 +2,7 @@
 
 WHAT THIS DOES
     Looks again whenever a plug's state or In service changes, and when the next plug's time is up.
-    offline_plugs.py decides what to warn about. The warnings appear under Settings > Repairs, and
+    offline_plugs.py decides what to warn about. The warnings appear under Settings > System > Repairs, and
     go away by themselves when there's no reason for them any more.
     Someone pressing Ignore there is remembered, as Home Assistant forgets it once a warning goes away.
     After a restart the time starts again: plugs may take a while to load.
@@ -48,6 +48,7 @@ IGNORED_OR_NOT = "update"
 
 SECONDS_PER_HOUR = 3600
 ONE_HOUR = 1
+TWO_NAMES = 2
 
 
 @dataclass
@@ -64,8 +65,10 @@ def in_hours(wait: timedelta) -> str:
 
 
 def names_in_words(names: list[str]) -> str:
-    """ "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden" """
-    return " and ".join([part for part in (", ".join(names[:-1]), names[-1]) if part])
+    """ "Tree", "Tree and Porch Lights", "Tree, Porch Lights, and Garden" """
+    if len(names) <= TWO_NAMES:
+        return " and ".join(names)
+    return f"{', '.join(names[:-1])}, and {names[-1]}"
 
 
 class OfflineWatch:

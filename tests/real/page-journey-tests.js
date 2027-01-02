@@ -82,6 +82,16 @@ test("a virtual switch from adding it to deleting it", async ({ page, home }) =>
     await expect.poll(() => home.stateOf("switch.plug_2")).toBe("on");
   });
 
+  await test.step("remove its plug, and Undo puts it back", async () => {
+    const plugs = async () => (await home.send({ type: "roleplug/switch", switch_id: pump })).plugs.map((plug) => plug.entity_id);
+    const before = await plugs();
+    await page.getByRole("button", { name: /^Remove Plug 2 from Pump/ }).click();
+    await expect.poll(plugs).toEqual([]);
+    await page.getByRole("button", { name: "Undo removing Plug 2" }).click();
+    await expect.poll(plugs).toEqual(before);
+    await staysOnPumpsPage();
+  });
+
   await test.step("rename it, and its entity IDs with it", async () => {
     await press(page, "Change Name");
     await page.getByRole("textbox", { name: "Name" }).fill("Fountain");

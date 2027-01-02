@@ -49,6 +49,13 @@ is promised.
   Powercalc's estimates no longer count as what a plug measures, and a switch's page says when its power
   sensors count the same power twice. The warning about energy counted twice also works on Home Assistant 2027.1.
 
+- **0.8.0:** a review of the whole page against Home Assistant's own design rules, which are now in `DESIGN.md`. Each
+  tab says what it's for, the guided questions are shorter, and texts are clearer. Removing a plug or virtual switch
+  from a virtual switch can be undone.
+  The page works better on a phone, with a keyboard, and with a screen reader.
+  A virtual switch's own total no longer counts as one of its power sensors, and an emptied number box is no longer
+  saved as 0.
+
 ## Next
 
 Nothing planned right now.
@@ -59,8 +66,21 @@ Nothing planned right now.
   schedule.
 - **"Tell me when it's finished":** a blueprint built on the Running sensor, for washing
   machines and the like.
-- **More languages:** every text is already in `strings.json`, ready for translations.
+- **More languages:** the texts of Home Assistant's own forms are in `strings.json`, ready for translations. Most of the
+  page's texts are still in the files in `panel/`, and have to move there first.
 - **Try RolePlug and WashData together** on a real washing machine (see Running, under Decided).
+- **Try the page on real devices.** So far the page was only tried in test browsers on a computer, some of them set to
+  the size of a phone.
+  - **An iPhone, and a phone with a notch:** nothing is hidden behind the notch or the bar at the bottom, and the
+    Plugs tab doesn't jump back to the top while scrolling. That jump was fixed using Safari's engine in a test
+    browser, not an iPhone.
+  - **Firefox,** on a computer and on Android.
+  - **A screen reader:** the software that reads the page aloud for people who can't see it, such as VoiceOver on an
+    iPhone or TalkBack on Android. Create a virtual switch, remove a plug and undo that, and delete the virtual switch.
+- **Try the page with a few custom themes, once.** A theme gives its own values to Home Assistant's colors, and
+  RolePlug's page already uses those, so most themes should simply work. Check that RolePlug's own mixes, such as a
+  faint tint behind text, can still be read. Only fix what looks fine on Home Assistant's own pages but not on
+  RolePlug's: the rest is up to the theme.
 
 ## Ideas
 

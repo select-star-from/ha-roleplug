@@ -114,6 +114,7 @@ class RolePlugPanel extends HTMLElement {
     else if (wanted === ADD) this.view = new GuidedAdd(this._hass, { onDone: () => goTo(PAGE_ADDRESS) });
     else if (wanted === LIST) this.view = new SwitchList(this._hass, { onAdd: () => goTo(PAGE_ADDRESS + ADD_ADDRESS) });
     else this.view = new SwitchPage(this._hass, decodeURIComponent(path.slice(SWITCH_ADDRESS.length)));
+    this.main.className = wanted === LIST ? "for-switches" : wanted === PLUGS ? "for-plugs" : ""; // how wide
     this.main.replaceChildren(this.view.element);
   }
 
@@ -130,9 +131,9 @@ class RolePlugPanel extends HTMLElement {
 }
 
 // A quiet link in the title bar: icon and words, or the icon alone on a narrow page,
-// where the words stay for screen readers.
+// where the words stay for screen readers, and show when a mouse rests on the link.
 function toolbarLink(iconName, label, href, { attributes = {}, on = {} } = {}) {
-  return make("a", { attributes: { href, ...attributes }, on }, [makeIcon(iconName), make("span", { text: label })]);
+  return make("a", { attributes: { href, title: label, ...attributes }, on }, [makeIcon(iconName), make("span", { text: label })]);
 }
 
 customElements.define("roleplug-panel", RolePlugPanel);

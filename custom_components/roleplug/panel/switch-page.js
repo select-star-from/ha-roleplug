@@ -36,8 +36,8 @@ import { AddScheduleCheck } from "./add-schedule-check.js";
 import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords, whoIs } from "./add-switch.js";
 import {
-  NODE_RED_NOTE, aboutNames, byName, canDim, couldntLoad, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon, nameOfControl,
-  NO_READING, named, problemBox, readingOf, say, scrollingList, whatFailed,
+  NODE_RED_NOTE, aboutNames, byName, canDim, couldntLoad, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, loading, lookUntil, make, makeIcon, nameOfControl,
+  NO_READING, named, oneAtATime, problemBox, readingOf, say, scrollingList, whatFailed,
 } from "./page-parts.js";
 import { IN_A_CARD, MovedAutomations } from "./move-automation.js";
 import { iconOf, showDatesEveryYear, showDay, summaryRows } from "./setup-summary.js";
@@ -118,6 +118,7 @@ export class SwitchPage {
     this.opener = null; // the name of the control that opened what's open now: focus goes back there
     this.confirmingDelete = false;
     this.helpOpen = null;
+    this.removed = null; // what was just removed, for Undo: { kind, id, name, index }
     this.news = new Map(); // plugs that are new or renamed, and which of the two
     this.editor = null;
     this.watched = [];
@@ -126,7 +127,7 @@ export class SwitchPage {
     this.addingCheck = null; // { item, preview }: the automation being made to check the schedule
     this.madeToCheck = null; // MovedAutomations, once it has an Automatic schedule
     this.countedTwice = []; // in the Energy dashboard, this switch and another
-    this.element = make("div", {}, [make("p", { className: "hint", text: "Loading…" })]);
+    this.element = make("div", {}, [loading()]);
     this.load();
   }
 
@@ -142,7 +143,7 @@ export class SwitchPage {
       ]);
     } catch (error) {
       this.element.replaceChildren(this.backLink(), couldntLoad("this page", error, () => {
-        keepFocus(this.element, () => this.element.replaceChildren(this.backLink(), make("p", { className: "hint", text: "Loading…" })));
+        keepFocus(this.element, () => this.element.replaceChildren(this.backLink(), loading()));
         this.load();
       }));
       return;
@@ -703,6 +704,7 @@ export class SwitchPage {
       ]);
     });
     return this.section("Assigned plugs", [
+      this.undoLine("plug"),
       ...(rows.length ? scrollingList("Assigned plugs", rows) : [make("p", { className: "hint", text: "None yet." })]),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Add plug", attributes: { type: "button" }, on: { click: () => this.edit("plugs") } }),
@@ -728,6 +730,7 @@ export class SwitchPage {
       : "None yet.";
     return this.section("Assigned virtual switches", [
       make("p", { className: "hint", text: hint }),
+      this.undoLine("virtual switch"),
       ...scrollingList("Assigned virtual switches", rows),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Choose virtual switches", attributes: { type: "button" }, on: { click: () => this.edit("switches") } }),
@@ -773,29 +776,57 @@ export class SwitchPage {
     return this.link({ name, edit_path: SWITCH_PAGE + id });
   }
 
-  async removeSwitch(switchId) {
-    await this.removeAndReload(named("virtual switch", [this.nameOfSwitchInside(switchId)]), { virtual_switches: this.details.virtual_switches.map((inside) => inside.id).filter((id) => id !== switchId) });
+  // What's assigned now, as the setting that holds it.
+  assigned(kind) {
+    return kind === "plug" ? this.details.plugs.map((plug) => plug.entity_id) : this.details.virtual_switches.map((inside) => inside.id);
   }
 
-  async removePlug(entityId) {
-    const plugs = this.details.plugs.map((plug) => plug.entity_id).filter((plug) => plug !== entityId);
-    await this.removeAndReload(named("plug", [this.name(entityId)]), { plugs });
+  removeSwitch(switchId) {
+    return this.remove("virtual switch", switchId, this.details.virtual_switches.find((inside) => inside.id === switchId).name);
   }
 
-  nameOfSwitchInside(switchId) {
-    return this.details.virtual_switches.find((inside) => inside.id === switchId).name;
+  removePlug(entityId) {
+    return this.remove("plug", entityId, this.name(entityId));
   }
 
-  // removed: "the plug Porch outlet", or a virtual switch. settings: what's left.
-  async removeAndReload(removed, settings) {
-    const couldnt = say`Couldn't remove ${removed} from ${this.details.name}`;
+  remove(kind, id, name) {
+    const before = this.assigned(kind);
+    return this.saveAssigned(kind, before.filter((each) => each !== id), {
+      couldnt: say`Couldn't remove ${named(kind, [name])} from ${this.details.name}`,
+      removed: { kind, id, name, index: before.indexOf(id) },
+    });
+  }
+
+  // Back in the place it had. Home Assistant may refuse: another virtual switch may use the plug by now.
+  undoRemove() {
+    const { kind, id, name, index } = this.removed;
+    const now = this.assigned(kind).filter((each) => each !== id);
+    lastSeen.delete(this.switchId); // it isn't new
+    return this.saveAssigned(kind, [...now.slice(0, index), id, ...now.slice(index)], { couldnt: say`Couldn't put ${named(kind, [name])} back`, removed: null });
+  }
+
+  // Where the one removed was listed, until something else is removed or the page is opened again.
+  undoLine(kind) {
+    if (this.removed?.kind !== kind) return null;
+    return make("div", { className: "line item undo" }, [
+      make("span", { text: say`${named(kind, [this.removed.name], "The")} was removed.`, attributes: { role: "status" } }),
+      make("button", { className: "plain", text: "Undo", attributes: { type: "button", "aria-label": `Undo removing ${this.removed.name}` }, on: { click: () => this.undoRemove() } }),
+    ]);
+  }
+
+  // removed: what to offer Undo for, once it's saved.
+  saveAssigned(kind, ids, { couldnt, removed }) {
+    return oneAtATime(this, () => this.saveAssignedNow({ [kind === "plug" ? "plugs" : "virtual_switches"]: ids }, couldnt, removed));
+  }
+
+  async saveAssignedNow(settings, couldnt, removed) {
     this.problem = "";
     try {
       const reply = await this.hass.callWS({ type: UPDATE_SWITCH, switch_id: this.switchId, settings });
       if (reply.problems) {
         const [first] = Object.values(reply.problems);
         this.failed(say`${couldnt}: ${problemInWords(this.texts, first, { ...reply.words, who_is: whoIs(reply.in_the_way) })}`);
-      }
+      } else this.removed = removed;
     } catch (error) {
       this.failed(whatFailed(couldnt, error));
     }
@@ -882,15 +913,15 @@ export class SwitchPage {
     const groups = [...new Set(d.groups_above.map((chain) => chain[chain.length - 1].name))];
     return make("div", { className: "explain danger" }, [
       make("p", {}, [make("b", { text: `Delete ${d.name}?` })]),
-      make("p", { text: "These entities will be removed:" }),
+      make("p", { text: "These entities will be deleted:" }),
       make("ul", {}, entities.map((entityId) => make("li", {}, [make("code", { text: entityId })]))),
       ...(users.length
         ? [make("p", { text: "These automations and scripts use them and will stop working:" }),
           make("ul", {}, users.map((item) => make("li", {}, [this.link(item)])))]
         : [make("p", { text: "No Home Assistant automations or scripts use them." })]),
       d.node_red ? make("p", { text: "Node-RED flows can't be checked from here: check them in Node-RED." }) : null,
-      make("p", { text: `${d.entities.energy ? "Their history and energy total are" : "Their history is"} lost, even if you add the switch again.` }),
-      groups.length ? make("p", { text: `It's also taken out of ${groups.join(" and ")}.` }) : null,
+      make("p", { text: `${d.entities.energy ? "The history and energy total are" : "The history is"} lost, even if you create the virtual switch again.` }),
+      groups.length ? make("p", { text: say`${d.name} is also removed from ${named("virtual switch", groups)}.` }) : null,
       make("p", { text: d.virtual_switches.length ? "The assigned plugs and virtual switches stay as they are." : "The plugs stay as they are." }),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(`Delete ${d.name}`); } } }),
@@ -900,7 +931,11 @@ export class SwitchPage {
     ]);
   }
 
-  async deleteSwitch() {
+  deleteSwitch() {
+    return oneAtATime(this, () => this.deleteNow());
+  }
+
+  async deleteNow() {
     try {
       await this.hass.callWS({ type: DELETE_SWITCH, switch_id: this.switchId });
     } catch (error) {
@@ -913,6 +948,7 @@ export class SwitchPage {
 
   // One question from the guided Add, then back here.
   edit(step, extra = {}) {
+    this.removed = null;
     const focused = this.element.getRootNode().activeElement;
     this.opener = focused && nameOfControl(focused);
     if (step === "entityIds") return this.changeEntityIds(this.details.name);

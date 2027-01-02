@@ -6,11 +6,14 @@
  *         so a switch called "<b>Pump</b>" shows exactly that.
  *     iconOnly(), iconLink(), infoButton(): the round icon buttons.
  *     keepFocus(), focusHeading(): redraw without losing a keyboard user's place.
+ *     oneAtATime(): saves or deletes once, however often the button is pressed.
+ *     nothingHere(): what an empty list says.
+ *     loading(): says it's loading, if that takes a moment.
  *     problemBox(), couldntLoad(): what went wrong, with Try again where that can help.
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
  *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
  *     readingOf(): what a sensor says now, with its unit.
- *     listNames(): "Tree, Porch Lights and Garden".
+ *     listNames(): "Tree, Porch Lights, and Garden".
  *     goTo(): moves to another Home Assistant page without reloading.
  *     STYLE: the look, from Home Assistant's own sizes and theme colours. The rules are in DESIGN.md.
  * READS / WRITES
@@ -48,12 +51,13 @@ export function make(tag, { className, text, attributes, on } = {}, children = [
   return element;
 }
 
-// "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden". Names in bold stay bold.
+// "Tree", "Tree and Porch Lights", "Tree, Porch Lights, and Garden". Names in bold stay bold.
 export function listNames(names) {
+  const and = names.length > TWO_NAMES ? ", and " : " and ";
   if (names.some((name) => name instanceof Sentence)) {
-    return names.reduce((list, name, i) => (i === names.length - 1 ? say`${list} and ${name}` : say`${list}, ${name}`));
+    return names.reduce((list, name, i) => (i === names.length - 1 ? say`${list}${and}${name}` : say`${list}, ${name}`));
   }
-  return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
+  return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")}${and}${names[names.length - 1]}` : names.join("");
 }
 
 const PLURALS = { plug: "plugs", "virtual switch": "virtual switches" };
@@ -124,6 +128,7 @@ export function canDim(states, entityId) {
 }
 
 const ONE_NAME = 1;
+const TWO_NAMES = 2;
 const INFO_ICON = "mdi:information-outline";
 const PROBLEM_ICON = "mdi:alert-circle-outline";
 
@@ -134,11 +139,11 @@ export function makeIcon(name) {
   return icon;
 }
 
-// A round button showing only an icon. label: what screen readers say.
+// A round button showing only an icon. label: what screen readers say, and what shows when a mouse rests on the button.
 export function iconOnly(iconName, label, onClick, { className = "", attributes = {} } = {}) {
   return make("button", {
     className: `icon-only ${className}`,
-    attributes: { type: "button", "aria-label": label, ...attributes },
+    attributes: { type: "button", "aria-label": label, title: label, ...attributes },
     on: { click: onClick },
   }, [makeIcon(iconName)]);
 }
@@ -171,6 +176,31 @@ export function whatFailed(couldnt, error) {
   const reason = error.message || (error.error && error.error.message) || "Home Assistant didn't say why";
   const because = `: ${reason.replace(/\.$/, "")}.`;
   return couldnt instanceof Sentence ? say`${couldnt}${because}` : couldnt + because;
+}
+
+// For something that saves or deletes: a second press while the first is still busy does nothing, and the button looks
+// busy. view: what has the button in its element.
+export async function oneAtATime(view, action) {
+  if (view.busy) return;
+  view.busy = true;
+  const buttons = [...view.element.querySelectorAll("button.main")];
+  for (const button of buttons) button.setAttribute("aria-busy", "true");
+  try {
+    await action();
+  } finally {
+    view.busy = false;
+    for (const button of buttons) button.removeAttribute("aria-busy");
+  }
+}
+
+// What an empty list says instead. text: a sentence below the heading. button: what to do about it.
+export function nothingHere(heading, { text = null, button = null } = {}) {
+  return make("div", { className: "message" }, [make("h2", { text: heading }), text ? make("p", { text }) : null, button]);
+}
+
+// Says so only when it takes longer than half a second (STYLE), or it would flash.
+export function loading(className = "hint") {
+  return make("p", { className: `${className} loading`, text: "Loading…" });
 }
 
 // Says what went wrong. Screen readers say it right away, and again each time it's drawn.
@@ -371,9 +401,10 @@ export const STYLE = `
           --roleplug-item: var(--ha-space-12);           /* a plug, switch or automation in a card, one line: 48px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
           --roleplug-chip: 100px;                        /* narrowest status chip, so they line up */
+          --roleplug-plugs-width: 1040px;                /* the Plugs tab: as Home Assistant's automation editor */
           --roleplug-pill: var(--ha-space-8);            /* filters and warnings: 32px, pressable to 40px */
           --roleplug-pill-reach: calc((var(--roleplug-pill) - var(--roleplug-target)) / 2);
-          --roleplug-toggle-width: var(--ha-space-12); --roleplug-toggle-height: var(--ha-space-7);
+          --roleplug-toggle-width: var(--ha-space-12); --roleplug-toggle-height: var(--ha-space-6);
           --roleplug-toggle-edge: 3px;                   /* between the knob and the toggle's edge */
           --roleplug-toggle-knob: calc(var(--roleplug-toggle-height) - 2 * var(--roleplug-toggle-edge));
           --roleplug-toggle-reach: calc((var(--roleplug-toggle-height) - var(--roleplug-target)) / 2);
@@ -390,16 +421,16 @@ export const STYLE = `
           --roleplug-hover-circle: var(--ha-space-8);        /* an icon button's hover circle: 32px inside its 40px target */
           --roleplug-warning-tint: rgba(var(--rgb-warning-color), 0.2);
           --roleplug-error-tint: rgba(var(--rgb-error-color), 0.15);
-          /* Home Assistant's red is too faint for small text. These lean toward the theme's text color, and toward black behind white text. */
-          --roleplug-error-text: color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color));
-          --roleplug-error-filled: color-mix(in srgb, var(--error-color) 90%, black); }
+          /* --error-color is too faint for small text. These are the reds of Home Assistant's own buttons and messages. */
+          --roleplug-error-text: var(--ha-color-on-danger-normal);
+          --roleplug-error-filled: var(--ha-color-fill-danger-loud-resting); }
 
   /* What a phone's notch, home bar and rounded corners take. Home Assistant leaves this to the page (handle_safe_area in panel.py). */
   :host { --roleplug-inset-top: var(--safe-area-inset-top, 0px); --roleplug-inset-bottom: var(--safe-area-inset-bottom, 0px);
           --roleplug-inset-left: var(--safe-area-content-inset-left, var(--safe-area-inset-left, 0px));
           --roleplug-inset-right: var(--safe-area-content-inset-right, var(--safe-area-inset-right, 0px));
           --roleplug-bar: calc(var(--header-height, var(--ha-space-14)) + var(--roleplug-inset-top)); }
-  :host { display: block; min-height: 100vh; box-sizing: border-box; padding-bottom: var(--roleplug-inset-bottom); background: var(--primary-background-color); color: var(--primary-text-color);
+  :host { display: block; min-height: 100vh; box-sizing: border-box; padding-bottom: var(--roleplug-inset-bottom); color: var(--primary-text-color);
           font-family: var(--ha-font-family-body); font-size: var(--ha-font-size-m); line-height: var(--ha-line-height-normal); }
   .toolbar { display: flex; align-items: center; gap: var(--ha-space-2); height: var(--roleplug-bar);
              position: sticky; top: 0; z-index: 2; box-sizing: border-box;
@@ -431,6 +462,8 @@ export const STYLE = `
   button.main, button.plain { border: 0; border-radius: var(--ha-border-radius-pill); min-height: var(--roleplug-target);
                               padding: var(--ha-space-2) var(--ha-space-4); font-weight: var(--ha-font-weight-medium); }
   button.main { background: var(--primary-color); color: var(--text-primary-color); }
+  /* Only when it takes a moment, or the button would flash. */
+  button.main[aria-busy] { opacity: 0.6; cursor: progress; transition: opacity var(--ha-animation-duration-fast) 300ms; }
   button.plain { background: transparent; color: var(--roleplug-link); padding-inline: var(--ha-space-3); } /* Material's text button: 12px */
   button.plain:hover { background: var(--roleplug-hover-primary); }
   .icon-only { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0;
@@ -457,6 +490,9 @@ export const STYLE = `
 
   /* The list of switches */
   .about-tab { margin-bottom: var(--ha-space-4); position: relative; }
+  main.for-switches { max-width: var(--ha-content-width-narrow); }
+  main.for-plugs { max-width: var(--roleplug-plugs-width); }
+  .about-tab p { text-wrap: pretty; } /* no last line with a single word */
   .about-tab h2 { ${ONLY_FOR_SCREEN_READERS} }
   .about-tab p { margin: 0; }
   .list-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-4); margin-bottom: var(--ha-space-6); }
@@ -464,18 +500,19 @@ export const STYLE = `
   .switch-heading h2 { font-size: var(--ha-font-size-3xl); font-weight: var(--ha-font-weight-normal);
                                 line-height: var(--ha-line-height-condensed); margin: 0; overflow-wrap: anywhere; }
   .row-item + .row-item { border-top: var(--roleplug-line); }
-  button.row { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); text-align: left;
+  /* The status has a column of its own, also where there's none, so the details line up in both lists. */
+  button.row { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(var(--roleplug-chip), auto); align-items: center; gap: var(--ha-space-2) var(--ha-space-4); text-align: left;
                background: transparent; color: inherit; border: 0; padding: var(--ha-space-2) var(--ha-space-4); min-height: var(--roleplug-row); }
   button.row:hover, button.row:hover .chip.off { background: var(--roleplug-hover-plain); }
   button.row:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); }
   ha-icon { color: var(--state-icon-color); flex: 0 0 auto; }
   /* Room for the picture, which shows a moment later: without it, the page gets shorter for that moment. 24px is Home Assistant's own size. */
   ha-icon, ha-state-icon { min-width: var(--mdc-icon-size, 24px); min-height: var(--mdc-icon-size, 24px); }
-  .name { flex: 1 1 260px; min-width: 0; }
+  .name { min-width: 0; }
   .name b { display: block; font-weight: var(--ha-font-weight-medium); }
   .entity { display: block; font-family: var(--ha-font-family-code); font-size: var(--ha-font-size-s); color: var(--secondary-text-color);
             overflow-wrap: anywhere; }
-  .detail { flex: 0 1 280px; color: var(--secondary-text-color); }
+  .detail { color: var(--secondary-text-color); }
   .chip { padding: var(--ha-space-1) var(--ha-space-3); border-radius: var(--ha-border-radius-pill); font-size: var(--ha-font-size-s);
           font-weight: var(--ha-font-weight-medium); white-space: nowrap; min-width: var(--roleplug-chip); box-sizing: border-box; text-align: center;
           color: var(--primary-text-color); }
@@ -489,15 +526,16 @@ export const STYLE = `
   .list-heading:first-child { margin-top: 0; }
   .out-of-service > .row ha-icon, .out-of-service > .row .name b { color: var(--secondary-text-color); }
   .out-of-service > .row .name b { font-weight: var(--ha-font-weight-normal); }
-  .out-of-service > .row .detail { margin-right: calc(var(--roleplug-chip) + var(--ha-space-4)); } /* where the status would be */
   @container (max-width: 600px) {
-    .out-of-service > .row .detail { margin-right: 0; }
     /* Status stays at the end of the first line; the details go under the name. */
-    button.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+    button.row { grid-template-columns: auto minmax(0, 1fr) auto; }
     button.row .detail { grid-area: 2 / 2 / auto / -1; }
   }
   .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }
-  .message > p { margin: 0; }
+  .loading { animation: appear 0s 500ms both; }
+  @keyframes appear { from { visibility: hidden; } to { visibility: visible; } }
+  .message > h2 { margin: 0; font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); color: var(--primary-text-color); }
+  .message > p { margin: var(--ha-space-2) 0 0; }
   .message > button { margin-top: var(--ha-space-4); }
 
   /* The guided Add */
@@ -732,6 +770,7 @@ export const STYLE = `
   .scroll-list:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); mask-image: none; } /* the whole outline shows */
   .scroll-list > .line + .line { border-top: var(--roleplug-line); }
   .line.item.out-of-service b { color: var(--secondary-text-color); font-weight: var(--ha-font-weight-normal); }
+  .line.item.undo { color: var(--secondary-text-color); justify-content: space-between; }
   .line.item { min-height: var(--roleplug-item); padding: var(--ha-space-1) 0; }
   .line .what .rest { margin-left: calc(-1 * var(--ha-space-3)); }
   .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -754,7 +793,7 @@ export const STYLE = `
   button.info:hover, button.info[aria-expanded="true"] { color: var(--primary-color); }
   button.info:hover::before { background: var(--roleplug-hover-primary); }
   button.remove { margin-right: calc(-1 * var(--ha-space-2)); }
-  button.remove:hover { color: var(--error-color); }
+  button.remove:hover { color: var(--roleplug-error-text); }
   button.slider { position: relative; flex: 0 0 auto; width: var(--roleplug-toggle-width); height: var(--roleplug-toggle-height);
                   border-radius: var(--ha-border-radius-pill); border: 0; padding: var(--roleplug-toggle-edge);
                   background: var(--disabled-color); display: flex; transition: background var(--ha-animation-duration-fast); }
