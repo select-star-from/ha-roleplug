@@ -7,6 +7,7 @@ WHAT THIS DOES
     in strings.json, under the same names.
 """
 
+from collections.abc import Sequence
 from typing import Any
 
 import probatio as vol
@@ -33,7 +34,6 @@ from homeassistant.helpers.selector import (
 from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
 from .settings_keys import (
     AREA,
-    DEFAULT_STOPPED_FOR_SECONDS,
     HIGHEST_RUNNING_ABOVE_WATTS,
     HIGHEST_RUNNING_FOR_SECONDS,
     HIGHEST_STOPPED_FOR_SECONDS,
@@ -114,12 +114,15 @@ def plugs_section(hide_these_entities: list[str]) -> vol.Schema:
     )
 
 
-def power_section() -> vol.Schema:
-    """Running and energy use, both read from the plugs' power sensors added together."""
+def power_section(not_offered: Sequence[str] = ()) -> vol.Schema:
+    """Running and energy use, both read from the plugs' power sensors added together.
+    not_offered: the Power entities that count this switch itself (group_power.py)."""
     return vol.Schema(
         {
             vol.Optional(POWER_SENSORS): EntitySelector(
-                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER, multiple=True)
+                EntitySelectorConfig(
+                    domain="sensor", device_class=SensorDeviceClass.POWER, multiple=True, exclude_entities=list(not_offered)
+                )
             ),
             vol.Required(TRACK_RUNNING): BooleanSelector(),
             vol.Required(RUNNING_ABOVE_WATTS): NumberSelector(
@@ -140,7 +143,7 @@ def power_section() -> vol.Schema:
                     mode=NumberSelectorMode.BOX,
                 )
             ),
-            vol.Optional(STOPPED_FOR_SECONDS, default=DEFAULT_STOPPED_FOR_SECONDS): NumberSelector(
+            vol.Required(STOPPED_FOR_SECONDS): NumberSelector(
                 NumberSelectorConfig(
                     min=LOWEST_STOPPED_FOR_SECONDS,
                     max=HIGHEST_STOPPED_FOR_SECONDS,

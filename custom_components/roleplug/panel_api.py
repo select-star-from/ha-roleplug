@@ -194,7 +194,7 @@ NEW_SWITCH_SETTINGS = vol.Schema(
         vol.Required(NAME): cv.string,
         vol.Required(SHOW_AS): vol.In(SHOW_AS_CHOICES),
         vol.Optional(AREA): cv.string,
-        vol.Optional(ICON): cv.icon,
+        vol.Optional(ICON): cv.string,  # save_switch.py checks it, and says what to do
         vol.Optional(PLUGS, default=list): [cv.entity_id],
         vol.Optional(VIRTUAL_SWITCHES): [str],
         vol.Required(SHOWS_ON_WHEN): vol.In(SHOWS_ON_WHEN_CHOICES),
@@ -627,6 +627,9 @@ async def change_the_entity_ids(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
     await wait_until_restarted(hass)
+    if not endings_of(hass, message["switch_id"]):
+        connection.send_error(message["id"], websocket_api.ERR_NOT_FOUND, "That virtual switch no longer exists.")
+        return
     problem = change_entity_ids(hass, message["switch_id"], message["chosen"])
     connection.send_result(message["id"], problem or {"saved": True})
 

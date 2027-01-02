@@ -5,7 +5,7 @@
  *     Adding: asks what it controls, what to call it, which plugs power it (none
  *     yet is fine), and then only the questions that apply:
  *         other virtual switches exist  -> should it control any of them too?
- *         two or more plugs, or a group -> when should it count as on?
+ *         two or more plugs, or a group -> when should it show as on?
  *         a plug that reports power -> show when it's running? track energy use?
  *     Power readings come from every plug's own power sensor, added together;
  *     Change on the summary picks other sensors.
@@ -28,6 +28,7 @@
 
 import { NO_READING, aboutNames, byName, canDim, choosingList, focusHeading, inBold, infoButton, keepFocus, make, named, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
+import { moveByArrow, oneTabStop } from "./radio-buttons.js";
 import { makeRunningDemo } from "./running-demo.js";
 import { RunningHistory } from "./running-history.js";
 import {
@@ -49,6 +50,13 @@ const DEFAULT_RUNNING_ABOVE_WATTS = 20;
 const DEFAULT_RUNNING_FOR_SECONDS = 5;
 const DEFAULT_STOPPED_FOR_SECONDS = 0;
 const DEFAULT_WARN_OFFLINE_AFTER = "24";
+// The running question's boxes, with the same limits as settings_keys.py.
+const NUMBERS = {
+  aboveWatts: { id: "watts", highest: 5000, problem: "Type the watts: a number from 0 to 5000." },
+  forSeconds: { id: "seconds", highest: 3600, problem: "Type how many seconds: a number from 0 to 3600." },
+  stoppedForSeconds: { id: "stopped", highest: 3600, problem: "Type how many seconds: a number from 0 to 3600." },
+};
+const ICON_FORMAT = /^[^\s:]+:[^\s:]+$/; // as in setup_checks.py
 const ONE_SENSOR = 1;
 const APPLIANCE = "appliance";
 const OTHER = "other";
@@ -81,6 +89,7 @@ const KINDS = {
 const PROBLEMS = {
   name_is_empty: { message: "Give it a name.", step: "name" },
   name_is_taken: { message: "Another virtual switch already has this name. Try another.", step: "name" },
+  icon_not_valid: { text: "error.icon_not_valid", step: "name" },
   no_power_sensor_chosen: { message: "Choose at least one power sensor, or answer No to running and energy use.", step: "pickSensor" },
   season_needs_a_date: { text: "error.season_needs_a_date", step: "season" },
   season_date_not_a_day: { text: "error.season_date_not_a_day", step: "season" },
@@ -88,6 +97,9 @@ const PROBLEMS = {
   plug_already_in_group: { text: "error.plug_already_in_group", step: "plugs" },
   plug_is_in_service_elsewhere: { message: "{who_is} in service on one of these plugs, and only one virtual switch can be in service on a plug.", step: "plugs" },
 };
+
+// Two names that look the same are the same, as in setup_checks.py.
+const asCompared = (name) => name.trim().normalize("NFC").toLowerCase();
 
 // words fill in the problem's {placeholders}.
 export function problemInWords(texts, key, words = {}) {
@@ -121,15 +133,20 @@ const TEXT = {
   offline: "step.offline.description",
 };
 
+// A Power sensor with this switch in its total: RolePlug doesn't read it (group_power.py), so it's not an answer.
+// Missing if RolePlug was updated and Home Assistant hasn't restarted.
+const countsThisOne = (fromSwitches, sensor) => (fromSwitches.counts_this_one || []).includes(sensor);
+
 // A saved switch ("roleplug/switch", panel_api.py) as answers to the questions.
 export function answersFrom(details) {
   const s = details.settings;
+  const powerSensors = (s.power_sensors || []).filter((sensor) => !countsThisOne(details.power_from_switches, sensor));
   return {
     kind: details.show_as === SHOW_AS_LIGHT ? LIGHTS : details.track_running ? APPLIANCE : OTHER,
     name: details.name, area: s.area || "", icon: details.icon || "", plugs: details.plugs.map((plug) => plug.entity_id),
     virtualSwitches: details.virtual_switches.map((inside) => inside.id),
     showsOnWhen: s.shows_on_when || SHOWS_ON_WHEN_ANY,
-    powerSensors: s.power_sensors || [], sensorChosenByHand: Boolean(s.power_sensors && s.power_sensors.length), wantsAnotherSensor: false,
+    powerSensors, sensorChosenByHand: powerSensors.length > 0, wantsAnotherSensor: false,
     trackRunning: details.track_running, trackEnergy: details.track_energy,
     wasRunning: details.track_running, fromSwitches: details.power_from_switches,
     // It has no sensors of its own but tracks power: its total stays, even while it has no switches in it.
@@ -178,6 +195,8 @@ export class GuidedAdd {
     this.helpOpen = null; // the question whose explanation is open
     this.backToSummary = false;
     this.problem = "";
+    this.mistyped = {}; // what's in a number box that can't be used. The answers keep the last number that could
+    this.askNumbersAgain = false; // Next was pressed with one of those
     this.inTheWay = [];
     this.created = null;
     if (editing) {
@@ -207,8 +226,8 @@ export class GuidedAdd {
     this.choices.plugs.sort((first, second) => byName(first.name, second.name));
     if (this.editing) {
       // Its own name isn't taken.
-      const own = this.editing.details.name.trim().toLowerCase();
-      this.choices.names_taken = this.choices.names_taken.filter((taken) => taken.trim().toLowerCase() !== own);
+      const own = asCompared(this.editing.details.name);
+      this.choices.names_taken = this.choices.names_taken.filter((taken) => asCompared(taken) !== own);
       await this.lookUpPowerSensors().catch(() => {}); // so the sensor question lists the plugs' own first
     }
     await this.lookUpWhatFits();
@@ -229,6 +248,7 @@ export class GuidedAdd {
 
   async open(step) {
     this.at = step;
+    this.askNumbersAgain = false;
     if (ASSIGN_QUESTIONS.includes(step)) await this.lookUpWhatFits();
     this.draw();
   }
@@ -265,7 +285,8 @@ export class GuidedAdd {
     if (step === "name") {
       const name = a.name.trim();
       if (!name) return PROBLEMS.name_is_empty.message;
-      if (this.choices.names_taken.some((taken) => taken.trim().toLowerCase() === name.toLowerCase())) return PROBLEMS.name_is_taken.message;
+      if (this.choices.names_taken.some((taken) => asCompared(taken) === asCompared(name))) return PROBLEMS.name_is_taken.message;
+      if (a.icon && !ICON_FORMAT.test(a.icon)) return this.problemText("icon_not_valid");
     }
     if (step === "pickSensor" && !hasPower(a)) return "Choose at least one sensor, or go back.";
     if (step === "running" && a.trackRunning === null) return "Pick Yes or No.";
@@ -278,6 +299,11 @@ export class GuidedAdd {
   async next() {
     this.problem = this.problemWith(this.at);
     if (this.problem) return this.draw();
+    this.askNumbersAgain = this.at === "running" && this.answers.trackRunning && Object.keys(this.mistyped).length > 0;
+    if (this.askNumbersAgain) {
+      this.draw();
+      return this.element.querySelector('input[aria-invalid="true"]').focus();
+    }
     if (ASSIGN_QUESTIONS.includes(this.at)) await this.findPowerSensors();
     if (this.problem) return this.draw();
     this.seen.add(this.at);
@@ -394,7 +420,7 @@ export class GuidedAdd {
 
   // A list of big answer buttons. Picking one marks it; Next moves on.
   choiceButtons(options, chosen, pick) {
-    return make("div", { className: "choices", attributes: { role: "radiogroup" } },
+    return oneTabStop(make("div", { className: "choices", attributes: { role: "radiogroup" }, on: { keydown: moveByArrow } },
       options.map((option) => make("button", {
         className: `choice ${option.value === chosen ? "chosen" : ""}`,
         attributes: { type: "button", role: "radio", "aria-checked": String(option.value === chosen) },
@@ -405,7 +431,7 @@ export class GuidedAdd {
           option.tag ? make("span", { className: "tag", text: ` · ${option.tag}` }) : null,
           option.detail ? make("small", { text: option.detail }) : null,
         ]),
-      ])));
+      ]))));
   }
 
   yesOrNo(chosen, pick, yes, no) {
@@ -485,7 +511,7 @@ export class GuidedAdd {
         ]),
         featuresOf(plug, this.hass.states, { onlyIcons: true }),
         whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
-      ])) : [make("p", { className: "message", text: "Nothing matches." })]);
+      ])) : [make("p", { className: "message", text: this.choices.plugs.length ? "Nothing matches." : "There are no plugs to choose from yet." })]);
     };
     drawPlugs("");
     const find = make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand or protocol", autocomplete: "off" },
@@ -565,8 +591,8 @@ export class GuidedAdd {
     const { plugs, virtualSwitches } = this.answers;
     const has = virtualSwitches.length ? "other virtual switches assigned" : plugs.some((id) => this.isGroup(id)) ? "a group of plugs" : `${plugs.length} plugs`;
     return {
-      title: `When should ${this.name} count as on?`,
-      hint: `${this.name} has ${has}. If just one ${virtualSwitches.length ? "plug behind them" : "of them"} is on, should ${this.name} show as on?`,
+      title: `When should ${this.name} show as on?`,
+      hint: `${this.name} has ${has}. Sometimes only some of ${virtualSwitches.length ? "their plugs" : "them"} are on.`,
       parts: [this.choiceButtons([
         { value: SHOWS_ON_WHEN_ANY, title: "When any plug is on", detail: "Best for decorations: one lit string means the lights are on" },
         { value: SHOWS_ON_WHEN_ALL, title: "Only when every plug is on", detail: "Best when the job only works with all of them" },
@@ -582,7 +608,7 @@ export class GuidedAdd {
     const plugsOwn = [...this.foundSensors].sort(byFriendlyName);
     const elsewhere = Object.keys(this.hass.states)
       .filter((entityId) => (this.hass.states[entityId].attributes.device_class === POWER_DEVICE_CLASS || a.powerSensors.includes(entityId))
-        && !this.foundSensors.includes(entityId))
+        && !this.foundSensors.includes(entityId) && !countsThisOne(a.fromSwitches, entityId))
       .sort(byFriendlyName);
     const list = choosingList("Power sensors");
     const drawSensors = (filter) => {
@@ -633,22 +659,25 @@ export class GuidedAdd {
     ];
     if (a.trackRunning) {
       const history = this.powerSoFar();
-      const typed = (key) => (value) => { a[key] = value; history.numbersChanged(); };
+      const typed = () => history.numbersChanged();
       parts.push(
         history.element,
         make("div", { className: "threshold" }, [
           make("label", { text: "Counts as running above", attributes: { for: "watts" } }),
-          this.numberField("watts", a.aboveWatts, typed("aboveWatts")),
+          this.numberField("aboveWatts", typed),
           make("span", { text: "W for at least" }),
-          this.numberField("seconds", a.forSeconds, typed("forSeconds")),
+          this.numberField("forSeconds", typed),
           make("label", { text: "seconds", attributes: { for: "seconds" } }),
         ]),
+        this.numberProblem("aboveWatts"),
+        this.numberProblem("forSeconds"),
         make("div", { className: "hint" }, [...this.explain("runningAbove"), ...this.explain("runningFor")]),
         make("div", { className: "threshold" }, [
           make("label", { text: "Counts as stopped after", attributes: { for: "stopped" } }),
-          this.numberField("stopped", a.stoppedForSeconds, typed("stoppedForSeconds")),
+          this.numberField("stoppedForSeconds", typed),
           make("span", { text: "seconds below that" }),
         ]),
+        this.numberProblem("stoppedForSeconds"),
         make("div", { className: "hint" }, this.explain("stoppedFor"))
       );
     }
@@ -664,7 +693,10 @@ export class GuidedAdd {
     const a = this.answers;
     const sensors = everySensor(a);
     if (this.history?.sensors.join() !== sensors.join()) {
-      this.history = new RunningHistory(this.hass, sensors, { numbers: () => a, use: (numbers) => { Object.assign(a, numbers); this.draw(); } });
+      this.history = new RunningHistory(this.hass, sensors, {
+        numbers: () => ({ ...a, ...this.mistyped }),
+        use: (numbers) => { Object.assign(a, numbers); this.mistyped = {}; this.draw(); },
+      });
     }
     this.history.numbersChanged();
     return this.history;
@@ -1021,11 +1053,36 @@ export class GuidedAdd {
       on: { input: (event) => { a.icon = event.target.value.trim(); } } });
   }
 
-  numberField(id, value, save) {
+  // An empty box, or a number that's too low or too high, is never an answer: Next says so, below the box.
+  numberField(key, changed) {
+    const { id, highest } = NUMBERS[key];
+    const wrong = this.askNumbersAgain && key in this.mistyped;
     return make("input", {
       className: "number",
-      attributes: { id, type: "number", min: "0", step: "1", value: String(value), inputmode: "numeric" },
-      on: { input: (event) => { const number = Number(event.target.value); if (Number.isFinite(number)) save(number); } },
+      attributes: {
+        id, type: "number", min: "0", max: String(highest), step: "1", value: String(this.mistyped[key] ?? this.answers[key]), inputmode: "numeric",
+        "aria-invalid": wrong ? "true" : null, "aria-describedby": wrong ? `${id}-problem` : null,
+      },
+      on: { input: ({ target }) => {
+        const number = Number(target.value);
+        if (target.value === "" || number < 0 || number > highest) this.mistyped[key] = target.value; // "" also for letters
+        else {
+          delete this.mistyped[key];
+          this.answers[key] = number;
+          target.removeAttribute("aria-invalid");
+          target.removeAttribute("aria-describedby");
+          this.element.querySelector(`#${id}-problem`)?.remove();
+        }
+        changed();
+      } },
     });
+  }
+
+  numberProblem(key) {
+    if (!this.askNumbersAgain || !(key in this.mistyped)) return null;
+    const { id, problem } = NUMBERS[key];
+    const box = problemBox(problem);
+    box.id = `${id}-problem`;
+    return box;
   }
 }

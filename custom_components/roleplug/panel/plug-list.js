@@ -32,6 +32,7 @@
 import { NODE_RED_NOTE, alreadySaid, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
+import { moveByArrow, oneTabStop } from "./radio-buttons.js";
 import { iconOf } from "./setup-summary.js";
 import { entityIdOf, entityIdsSwitch } from "./show-entity-ids.js";
 
@@ -71,16 +72,17 @@ export class PlugList {
     this.open = new Set();
     this.moving = null; // { key, preview } of the one open
     this.explaining = false;
-    this.filters = make("div", { className: "filters", attributes: { role: "radiogroup", "aria-label": "Show" } });
+    this.filters = make("div", { className: "filters", attributes: { role: "radiogroup", "aria-label": "Show" }, on: { keydown: moveByArrow } });
     this.list = make("div", { className: "card plug-table" });
     this.moved = new MovedAutomations(hass, { onChange: (each) => this.loadUntil(() => this.plugs.some((plug) => plug.used_by.some((item) => item.name === each.name))) });
+    this.tools = make("div", { className: "plug-tools" }, [
+      make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand or protocol", "aria-label": "Search plugs", autocomplete: "off" },
+        on: { input: (event) => { this.words = event.target.value.trim().toLowerCase(); this.draw(); } } }),
+      this.filters,
+      entityIdsSwitch(hass, () => this.draw()),
+    ]);
     this.element = make("div", {}, [
-      make("div", { className: "plug-tools" }, [
-        make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand or protocol", "aria-label": "Search plugs", autocomplete: "off" },
-          on: { input: (event) => { this.words = event.target.value.trim().toLowerCase(); this.draw(); } } }),
-        this.filters,
-        entityIdsSwitch(hass, () => this.draw()),
-      ]),
+      this.tools,
       this.moved.element,
       this.list,
     ]);
@@ -131,6 +133,9 @@ export class PlugList {
   drawAll() {
     this.drawFilters();
     this.list.replaceChildren();
+    const foundNone = !this.problem && this.plugs?.length === 0;
+    this.tools.hidden = foundNone; // nothing to search or filter
+    if (foundNone) return this.list.append(make("p", { className: "message", text: "No smart plugs found in Home Assistant. New plugs show up here." }));
     if (this.problem) return this.list.append(problemBox(this.problem));
     if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
     const anyDirect = this.plugs.some((plug) => plug.used_by.length + plug.watched_by.length > 0);
@@ -156,6 +161,7 @@ export class PlugList {
       attributes: { type: "button", role: "radio", "aria-checked": String(key === this.filter) },
       on: { click: () => { this.filter = key; this.justChanged.clear(); this.draw(); } },
     })));
+    oneTabStop(this.filters);
   }
 
   headings(anyDirect) {

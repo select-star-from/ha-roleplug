@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Install RolePlug",
-        "description": "Installs RolePlug. You add virtual switches afterwards, from RolePlug in Devices & services."
+        "description": "Installs RolePlug. You add virtual switches afterwards, on RolePlug's page in the sidebar."
       }
     },
     "create_entry": {
-      "default": "RolePlug is ready. To add your first virtual switch, open RolePlug in Devices & services and choose **Add virtual switch**."
+      "default": "RolePlug is ready. To add your first virtual switch, open **RolePlug** in the sidebar and choose **Add virtual switch**."
     },
     "abort": {
-      "single_instance_allowed": "RolePlug is already installed. Open it in Devices & services to add or change virtual switches."
+      "single_instance_allowed": "RolePlug is already installed. Open RolePlug in the sidebar to add or change virtual switches."
     }
   },
   "config_subentries": {
@@ -22,7 +22,7 @@
       "step": {
         "user": {
           "title": "Add a virtual switch · step 1 of 3",
-          "description": "Name it.",
+          "description": "For guided steps, open **RolePlug** in the sidebar and choose **Add virtual switch**. This form works too.",
           "data": {
             "name": "Name",
             "show_as": "Show in Home Assistant as",
@@ -31,7 +31,7 @@
           },
           "data_description": {
             "name": "What you'll see in dashboards and say to voice assistants. Renaming keeps the entity ID.",
-            "show_as": "Light suits lamps and decorations. Together with the name, this sets the entity ID (switch.… or light.…), which is fixed once the virtual switch is created.",
+            "show_as": "Light suits lamps and decorations. A switch can't become a light later, or a light a switch.",
             "area": "Where this virtual switch appears in Home Assistant.",
             "icon": "Optional. Leave empty for Home Assistant's standard switch or light icon."
           }
@@ -41,11 +41,11 @@
           "description": "Choose the plugs.",
           "data": {
             "plugs": "Plugs",
-            "shows_on_when": "Show as on when"
+            "shows_on_when": "Shows as on"
           },
           "data_description": {
             "plugs": "All the plugs you choose turn on and off together. Without any, this virtual switch shows as Unavailable.\n\nA plug can be in several virtual switches, but only one of them can be in service at a time.",
-            "shows_on_when": "Any: on when at least one plug is on. All: on only when every plug is on. Offline plugs are left out either way."
+            "shows_on_when": "Offline plugs are left out either way."
           }
         },
         "add_extras": {
@@ -72,9 +72,9 @@
         },
         "reconfigure": {
           "title": "Edit setup: {name}",
-          "description": "Pick one area to change. The others stay as they are.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Automatic schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service dates:** {season}\n**Offline plugs:** {offline}",
+          "description": "Pick what to change. The rest stays the same.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Automatic schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service dates:** {season}\n**Offline plugs:** {offline}",
           "menu_options": {
-            "basics": "Basics: name and area",
+            "basics": "Basics: name, area and icon",
             "plugs": "Plugs",
             "virtual_switches": "Virtual switches: others it controls",
             "power": "Running and energy use",
@@ -94,7 +94,7 @@
           },
           "data_description": {
             "name": "What you'll see in dashboards and say to voice assistants. Renaming keeps the entity ID.",
-            "show_as": "Light suits lamps and decorations. Together with the name, this sets the entity ID (switch.… or light.…), which is fixed once the virtual switch is created.",
+            "show_as": "Light suits lamps and decorations. A switch can't become a light later, or a light a switch.",
             "area": "Where this virtual switch appears in Home Assistant.",
             "icon": "Optional. Leave empty for Home Assistant's standard switch or light icon."
           }
@@ -103,12 +103,12 @@
           "title": "Plugs",
           "data": {
             "plugs": "Plugs",
-            "shows_on_when": "Show as on when",
+            "shows_on_when": "Shows as on",
             "how_to_fix_it": "How to fix it"
           },
           "data_description": {
             "plugs": "All the plugs you choose turn on and off together. Without any, this virtual switch shows as Unavailable.\n\nA plug can be in several virtual switches, but only one of them can be in service at a time.",
-            "shows_on_when": "Any: on when at least one plug is on. All: on only when every plug is on. Offline plugs are left out either way.",
+            "shows_on_when": "Offline plugs are left out either way.",
             "how_to_fix_it": "Pick one and save. Your plug choices are kept."
           }
         },
@@ -186,6 +186,7 @@
       "error": {
         "name_is_empty": "Give it a name.",
         "name_is_taken": "Another virtual switch already has this name.",
+        "icon_not_valid": "Choose an icon from the list, or type one like mdi:pump.",
         "no_power_sensor_chosen": "Choose at least one power sensor, or turn off both Show when it's running and Track energy use.",
         "plug_is_in_service_elsewhere": "{plug} is also used by {other_switch}, which is in service. Take {other_switch} out of service, or remove {plug} from {other_switch} or {this_switch}. Or pick a fix under \"How to fix it\" and save: your plug choices are kept.",
         "switch_would_loop": "{other} already contains {name}, so {name} can't contain {other}.",
@@ -212,8 +213,8 @@
     },
     "shows_on_when": {
       "options": {
-        "any": "Any plug is on",
-        "all": "All plugs are on"
+        "any": "When any plug is on",
+        "all": "Only when every plug is on"
       }
     }
   },

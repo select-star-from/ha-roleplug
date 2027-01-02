@@ -1,9 +1,11 @@
 """Tests for the Edit setup form (Reconfigure on a virtual switch): the section menu, and saving one section."""
 
+import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import entity_registry
 
+from custom_components.roleplug.plug_choices import name_of_plug
 from custom_components.roleplug.settings_keys import (
     ICON,
     IN_SERVICE_BY_DATE,
@@ -42,10 +44,11 @@ TREE = "Tree"
 async def test_edit_opens_on_a_menu_of_sections_with_summaries(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A, PLUG_B)
     porch = await create_switch(hass, PORCH, [PLUG_A, PLUG_B])
+    hass.states.async_set(PLUG_A, "on", {"friendly_name": "Porch plug"})
     result = await open_edit_setup(hass, porch)
     assert result["type"] is FlowResultType.MENU
     assert result["menu_options"] == ["basics", "plugs", "virtual_switches", "power", "schedule_switch", "season", "offline"]
-    assert PLUG_A in result["description_placeholders"]["plugs"]
+    assert result["description_placeholders"]["plugs"].startswith(f"Porch plug, {name_of_plug(hass, PLUG_B)}")
 
 
 async def test_swapping_a_plug_keeps_every_other_setting(hass: HomeAssistant):
@@ -196,7 +199,7 @@ async def test_running_needs_a_power_sensor(hass: HomeAssistant):
     await add_fake_plugs(hass, PLUG_A)
     dehumidifier = await create_switch(hass, DEHUMIDIFIER, [PLUG_A])
     result = await open_section(hass, dehumidifier, "power")
-    running = {TRACK_RUNNING: True, TRACK_ENERGY: False, RUNNING_ABOVE_WATTS: 20, RUNNING_FOR_SECONDS: 5}
+    running = {TRACK_RUNNING: True, TRACK_ENERGY: False, RUNNING_ABOVE_WATTS: 20, RUNNING_FOR_SECONDS: 5, STOPPED_FOR_SECONDS: 0}
     result = await answer(hass, result, running)
     assert result["errors"] == {POWER_SENSORS: "no_power_sensor_chosen"}
     result = await answer(hass, result, {**running, POWER_SENSORS: [FAKE_POWER_SENSOR]})
@@ -293,3 +296,15 @@ def test_season_summary_puts_the_month_first() -> None:
     assert EditSetupSteps.season_summary({IN_SERVICE_FROM: "11-25"}) == "from Nov 25"
     assert EditSetupSteps.season_summary({IN_SERVICE_UNTIL: "02-29"}) == "until Feb 29"
     assert EditSetupSteps.season_summary({IN_SERVICE_FROM: "13-45"}) == "off"  # can't be read
+
+
+async def test_emptying_a_number_is_refused_not_saved_as_zero(hass: HomeAssistant):
+    await add_fake_plugs(hass, PLUG_A)
+    numbers = {RUNNING_ABOVE_WATTS: 20, RUNNING_FOR_SECONDS: 5, STOPPED_FOR_SECONDS: 180}
+    dehumidifier = await create_switch(hass, DEHUMIDIFIER, [PLUG_A], **numbers)
+    for emptied in numbers:
+        others = {key: number for key, number in numbers.items() if key != emptied}  # an empty field isn't sent
+        result = await open_section(hass, dehumidifier, "power")
+        with pytest.raises(InvalidData):
+            await answer(hass, result, {TRACK_RUNNING: False, TRACK_ENERGY: False, **others})
+        assert settings_of(hass, dehumidifier)[emptied] == numbers[emptied]

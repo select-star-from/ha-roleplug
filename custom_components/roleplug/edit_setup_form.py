@@ -39,14 +39,14 @@ from .form_sections import (
     virtual_switches_section,
 )
 from .group_members import is_group, plugs_for_sharing
-from .group_power import power_from_switches
+from .group_power import power_from_switches, power_that_counts
 from .other_virtual_switches import (
     name_of,
     running_switch_of,
     saved_switches,
     summaries_of_other_switches,
 )
-from .plug_choices import hidden_from_plug_picker
+from .plug_choices import hidden_from_plug_picker, name_of_plug
 from .plug_power_sensors import suggested_power_sensors
 from .plug_sharing import (
     OtherSwitch,
@@ -216,7 +216,7 @@ class EditSetupSteps(ConfigSubentryFlow):
         power = self.power_summary(settings)
         return {
             "name": settings.get(NAME, self.subentry.title),
-            "plugs": (SUMMARY_SEPARATOR.join(plugs) or NOTHING) + (shows_on if len(plugs) > ONE_PLUG or any(is_group(self.hass, plug) for plug in plugs) else ""),
+            "plugs": (SUMMARY_SEPARATOR.join(name_of_plug(self.hass, plug) for plug in plugs) or NOTHING) + (shows_on if len(plugs) > ONE_PLUG or any(is_group(self.hass, plug) for plug in plugs) else ""),
             "virtual_switches": self.assigned_switches_summary(),
             "power": power,
             "schedule_switch": SCHEDULE_SWITCH_ADDED if settings[SCHEDULE_SWITCH] else NOTHING,
@@ -240,9 +240,8 @@ class EditSetupSteps(ConfigSubentryFlow):
             return SEASON_FROM_ONLY.format(starts=starts)
         return SEASON_UNTIL_ONLY.format(ends=ends) if ends else SEASON_OFF
 
-    @staticmethod
-    def power_summary(settings: dict[str, Any]) -> str:
-        """"running above 20 W for 5 s and energy use, from sensor.plug_04_power, sensor.plug_05_power",
+    def power_summary(self, settings: dict[str, Any]) -> str:
+        """"running above 20 W for 5 s and energy use, from Plug 04 Power, Plug 05 Power",
         or "off"."""
         tracked = []
         if settings[TRACK_RUNNING]:
@@ -256,7 +255,7 @@ class EditSetupSteps(ConfigSubentryFlow):
             tracked.append(ENERGY_SUMMARY)
         if not tracked:
             return POWER_OFF
-        sources = [*(settings.get(POWER_SENSORS) or []), *([SENSORS_OF_THE_SWITCHES] if settings.get(VIRTUAL_SWITCHES) else [])]
+        sources = [*(name_of_plug(self.hass, sensor) for sensor in settings.get(POWER_SENSORS) or []), *([SENSORS_OF_THE_SWITCHES] if settings.get(VIRTUAL_SWITCHES) else [])]
         sensors = SENSOR_SEPARATOR.join(sources) or NO_SENSOR_YET
         return AND.join(tracked) + FROM_SENSORS.format(sensors=sensors)
 
@@ -360,10 +359,15 @@ class EditSetupSteps(ConfigSubentryFlow):
             problems = self.save({POWER_SENSORS: None, **user_input})
             if not problems:
                 return self.close()
-        shown_values = {**suggested_power_sensors(self.hass, self.current[PLUGS]), **self.current, **(user_input or {})}
+        not_offered = power_that_counts(self.hass, self.switch_id)
+        shown_values = {**self.current, **(user_input or {})}
+        chosen = [sensor for sensor in shown_values.pop(POWER_SENSORS, None) or [] if sensor not in not_offered]
+        if chosen:
+            shown_values[POWER_SENSORS] = chosen
+        shown_values = {**suggested_power_sensors(self.hass, self.current[PLUGS]), **shown_values}
         return self.async_show_form(
             step_id="power",
-            data_schema=self.add_suggested_values_to_schema(power_section(), shown_values),
+            data_schema=self.add_suggested_values_to_schema(power_section(not_offered), shown_values),
             errors=problems.by_field,
             description_placeholders={"already_counted": self.energy_counted_elsewhere()},
         )

@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
+from custom_components.roleplug.season_watch import load_changes_made
 from custom_components.roleplug.settings_keys import IN_SERVICE_FROM, IN_SERVICE_UNTIL
 
 from .fake_plugs import PLUG_A, add_fake_plugs
@@ -37,7 +38,8 @@ def in_service(hass: HomeAssistant, entity_id: str) -> str:
 
 
 async def reload_roleplug(hass: HomeAssistant) -> None:
-    """As after a restart: every switch starts again."""
+    """As after a restart: every switch starts again, and the changes made are only known from the saved file."""
+    await load_changes_made(hass)
     await hass.config_entries.async_reload(roleplug_entry(hass).entry_id)
     await hass.async_block_till_done()
 

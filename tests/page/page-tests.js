@@ -79,6 +79,7 @@ test("the Plugs tab shows what changes if an automation uses the virtual switch"
   await useItInstead(page);
   const preview = page.getByRole("region", { name: "Use Pump in Pump off at night" });
   await expect(preview.getByText("Turn off Plug A becomes Turn off Pump")).toBeVisible();
+  await expect(preview.getByRole("heading")).toHaveCSS("font-size", "14px"); // smaller than a card's title
   await expect(preview.getByText("Plug A is also used in a trigger.")).toBeVisible();
   expect((await messagesSent(page)).at(-1)).toEqual(MESSAGES[NIGHT]);
   await changeState(page, "switch.plug_b", "off"); // redrawn, and still open
@@ -230,6 +231,46 @@ test("how long a plug may be offline can be changed", async ({ page }) => {
   expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Pump warns after an hour"]);
 });
 
+test("the arrow keys choose an answer, and Tab goes on to the buttons", async ({ page }) => {
+  await openPage(page, "/add");
+  const answers = page.getByRole("radio");
+  const last = await answers.count() - 1;
+  await expect(question(page)).toBeFocused();
+  await page.keyboard.press("Tab"); // nothing chosen yet: the first
+  await expect(answers.first()).toBeFocused();
+  await expect(answers.first()).not.toBeChecked();
+  await page.keyboard.press("ArrowDown");
+  await expect(answers.nth(1)).toBeFocused();
+  await expect(answers.nth(1)).toBeChecked();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowUp"); // from the first to the last
+  await expect(answers.nth(last)).toBeFocused();
+  await expect(answers.nth(last)).toBeChecked();
+  await page.keyboard.press("ArrowRight");
+  await expect(answers.first()).toBeChecked();
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: /^(Cancel|Next)$/ }).and(page.locator(":focus"))).toHaveCount(1);
+  await page.keyboard.press("Shift+Tab"); // back to the chosen one
+  await expect(answers.first()).toBeFocused();
+  await expect(question(page)).toBeVisible(); // still the same question
+});
+
+test("the arrow keys choose a filter on the Plugs tab", async ({ page }) => {
+  await openPage(page, "/plugs");
+  const filters = page.getByRole("radiogroup", { name: "Show" }).getByRole("radio");
+  await filters.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(filters.nth(1)).toBeFocused();
+  await expect(filters.nth(1)).toBeChecked();
+  await changeState(page, "switch.plug_b", "off"); // redrawn
+  await expect(filters.nth(1)).toBeFocused();
+  await page.keyboard.press("Alt+ArrowRight"); // the browser's own
+  await expect(filters.nth(1)).toBeChecked();
+  await page.keyboard.press("ArrowLeft");
+  await expect(filters.first()).toBeChecked();
+});
+
 test("only a switch with plugs of its own has a warning to set", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
   await expect(page.getByRole("button", { name: "Change In service dates" })).toBeVisible();
@@ -369,11 +410,41 @@ test("power sensors that count the same power are named, and can be reviewed", a
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(chosen.length);
 });
 
+test("a power sensor that counts the switch itself can't be chosen", async ({ page }) => {
+  const pump = REPLIES["Pump's page"];
+  const chosen = { ...pump, settings: { ...pump.settings, power_sensors: ["sensor.plug_a_power", "sensor.pump_power"] } };
+  const sensor = { state: "40", attributes: { device_class: "power", unit_of_measurement: "W" } };
+  const changed = { "sensor.pump_power": sensor, "sensor.garden_power": sensor, "sensor.pond_power": sensor };
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": chosen }, changed });
+  await press(page, "Change Power readings");
+  await expect(page.getByRole("checkbox", { name: /^sensor.pond_power/ })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /^sensor.(pump|garden)_power/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+});
+
+test("power sensors can be chosen if RolePlug was updated and Home Assistant hasn't restarted", async ({ page }) => {
+  const before = structuredClone(REPLIES["Pump's page"]);
+  delete before.power_from_switches.counts_this_one;
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": before } });
+  await press(page, "Change Power readings");
+  await expect(question(page)).toHaveText("Which sensors measure the power for Pump?");
+});
+
 test("a switch's page still opens if RolePlug was updated and Home Assistant hasn't restarted", async ({ page }) => {
   const before = { ...REPLIES["Pump's page"] };
   delete before.power_added_up_twice;
   await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": before } });
   await expect(page.getByRole("heading", { name: "Power", exact: true })).toBeVisible();
+});
+
+test("without any plugs, the Plugs tab and the question about plugs say so", async ({ page }) => {
+  const none = { "roleplug/plugs": { ...REPLIES["plugs tab"], plugs: [] }, "roleplug/add_choices": { ...REPLIES["adding: choices"], plugs: [] } };
+  await openPage(page, "/plugs", { answering: none });
+  await expect(page.getByText("No smart plugs found in Home Assistant. New plugs show up here.")).toBeVisible();
+  await expect(page.getByRole("searchbox")).toBeHidden();
+  await openPage(page, PUMP_PAGE, { answering: none });
+  await press(page, "Add plug");
+  await expect(page.getByText("There are no plugs to choose from yet.")).toBeVisible();
 });
 
 const COUNTED_TWICE = { "roleplug/energy_counted_twice": { counted_twice: [
@@ -401,11 +472,11 @@ test("the pages work without an answer about the Energy dashboard", async ({ pag
 
 test("changing a group's setup saves at once and keeps its energy total", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
-  await press(page, "Change Counts as on");
+  await press(page, "Change Shows as on");
   await page.getByRole("radio", { name: /^Only when every plug is on/ }).click();
   await press(page, "Save");
   await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
-  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Garden counts as on when all are"]);
+  expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Garden shows as on when all are"]);
 });
 
 test("taking every switch out of a group keeps its energy total", async ({ page }) => {
@@ -520,7 +591,8 @@ test("a refused save goes back to the question it's about, and says why", async 
   await press(page, "Add plug");
   await page.getByRole("checkbox", { name: /^Plug B/ }).check();
   await press(page, "Next");
-  await expect(question(page)).toHaveText("When should Pump count as on?"); // new, now that there are two plugs
+  await expect(question(page)).toHaveText("When should Pump show as on?"); // new, now that there are two plugs
+  await expect(page.getByText("Pump has 2 plugs. Sometimes only some of them are on.")).toBeVisible();
   await page.getByRole("radio", { name: /^Only when every plug is on/ }).click();
   await press(page, "Save");
 
@@ -716,6 +788,7 @@ const { before: WATERING_BEFORE, after: WATERING_AFTER } = MESSAGES["check added
 const openCheck = async (page, answering = {}) => {
   await openPage(page, "/switch/id_of_Pump", { answering });
   await press(page, "Add schedule check to Water the garden");
+  await expect(page.locator(".move-preview h3")).toHaveCSS("font-size", "14px"); // the same as on the Plugs tab
 };
 const addCheck = async (page) => {
   await openCheck(page);
@@ -810,6 +883,63 @@ const withPlugs = (count) => {
 };
 const openWithPlugs = (page, count) => openPage(page, PUMP_PAGE, {
   answering: { "roleplug/switch": withPlugs(count) }, changed: Object.fromEntries(withPlugs(count).plugs.map((plug) => [plug.entity_id, { state: "on", attributes: {} }])),
+});
+
+const assignedNames = (page) => page.locator(".card", { has: heading(page, "Assigned plugs") }).locator(".line.item .what > b");
+const PLUG_NAMES = { "switch.porch": "Porch", "switch.attic": "Attic", "switch.plug_10": "Plug 10", "switch.plug_9": "Plug 9" };
+const pumpWith = (...ids) => ({ ...REPLIES["Pump's page"], plugs: ids.map((id) => ({ ...REPLIES["Pump's page"].plugs[0], entity_id: id })) });
+const openPumpWith = (page, ...ids) => openPage(page, PUMP_PAGE, {
+  answering: { "roleplug/switch": pumpWith(...ids) },
+  changed: Object.fromEntries(Object.entries(PLUG_NAMES).map(([id, name]) => [id, { state: "on", attributes: { friendly_name: name } }])),
+});
+// Back to the list, and to Pump's page again.
+const leaveAndComeBack = async (page) => {
+  await press(page, "All virtual switches");
+  await page.getByText("Pump", { exact: true }).first().click();
+};
+
+test("assigned plugs are in name order", async ({ page }) => {
+  await openPumpWith(page, "switch.porch", "switch.plug_10", "switch.attic", "switch.plug_9");
+  await expect(assignedNames(page)).toHaveText(["Attic", "Plug 9", "Plug 10", "Porch"]);
+  await expect(page.getByText(/^(Just added|Renamed)$/)).toHaveCount(0);
+});
+
+test("a plug that was just added is first and in view, and in its place the next time", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openPumpWith(page, "switch.porch", "switch.attic");
+  const comeBackWithPlug9 = async () => {
+    await page.evaluate((reply) => { window.answering["roleplug/switch"] = reply; }, pumpWith("switch.porch", "switch.attic", "switch.plug_9"));
+    await leaveAndComeBack(page);
+  };
+  await comeBackWithPlug9();
+  await expect(assignedNames(page)).toHaveText(["Plug 9", "Attic", "Porch"]);
+  await expect(page.getByText("Just added", { exact: true })).toBeInViewport();
+  await changeState(page, "switch.porch", "off"); // a redraw keeps it there
+  await expect(assignedNames(page)).toHaveText(["Plug 9", "Attic", "Porch"]);
+
+  await comeBackWithPlug9();
+  await expect(assignedNames(page)).toHaveText(["Attic", "Plug 9", "Porch"]);
+  await expect(page.getByText("Just added", { exact: true })).toHaveCount(0);
+});
+
+test("in a list that scrolls, a plug that was just added shows at the top", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const before = withPlugs(20);
+  const ids = [...before.plugs.map((plug) => plug.entity_id), "switch.plug_9"];
+  await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": before }, changed: Object.fromEntries(ids.map((id) => [id, { state: "on", attributes: {} }])) });
+  await page.evaluate((reply) => { window.answering["roleplug/switch"] = reply; }, pumpWith(...ids));
+  await leaveAndComeBack(page);
+  await expect(page.getByText("Just added", { exact: true })).toBeInViewport();
+  expect(await page.getByRole("group", { name: "Assigned plugs" }).evaluate((list) => list.scrollTop)).toBe(0);
+});
+
+test("a plug that was renamed meanwhile is first, but not one that's only gone for a moment", async ({ page }) => {
+  await openPumpWith(page, "switch.porch", "switch.attic", "switch.plug_9");
+  await changeState(page, "switch.porch", { state: "on", attributes: { friendly_name: "Terrace" } });
+  await changeState(page, "switch.attic", { state: "unavailable", attributes: {} });
+  await leaveAndComeBack(page);
+  await expect(assignedNames(page).first()).toHaveText("Terrace");
+  await expect(page.getByText("Renamed", { exact: true })).toHaveCount(1);
 });
 
 test("ten plugs all show, and more than that scroll inside the card", async ({ page }) => {
@@ -1130,6 +1260,22 @@ test("the links under Part of are easy to press", async ({ page }) => {
     expect(new URL(page.url()).pathname).toContain(id);
   }
 });
+
+for (const [length, name] of [["short", "Fan"], ["long", LONG_NAME]]) {
+  test(`on a phone, the top of a switch's page has the same two rows with a ${length} name`, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openPage(page, PUMP_PAGE, { answering: { "roleplug/switch": { ...REPLIES["Pump's page"], name } } });
+    const top = page.locator(".switch-heading");
+    const [icon, title, status, device, card] = await Promise.all([top.locator("ha-icon"), top.locator(".title"), top.locator(".chip"),
+      button(page, "Open device page"), page.locator(".card").first()].map((each) => each.boundingBox()));
+    expect(title.x).toBeGreaterThan(icon.x);
+    expect(title.y).toBeLessThanOrEqual(icon.y + icon.height); // beside it
+    expect(status.y).toBeGreaterThanOrEqual(title.y + title.height);
+    expect(status.x).toBe(card.x);
+    expect(device.y + device.height / 2).toBeCloseTo(status.y + status.height / 2, 0);
+    expect(device.x + device.width - 12).toBeCloseTo(card.x + card.width, 0); // 12px: beside the button's text
+  });
+}
 
 // Where each line of text starts, per link.
 const linesOf = (links) => links.evaluateAll((all) => all.map((link) => {
@@ -1484,4 +1630,16 @@ test("nothing is cut off on a phone with dimmers", async ({ page }) => {
   await openPumpAsALight(page);
   await expect(page.getByRole("slider", { name: SLIDER })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("the buttons below a card's text start where the text does", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  const textStart = (locator) => locator.evaluate((element) => {
+    const text = document.createRange();
+    text.selectNodeContents(element);
+    return text.getBoundingClientRect().x;
+  });
+  for (const [title, name] of [["Assigned plugs", "Add plug"], ["Assigned virtual switches", "Choose virtual switches"]]) {
+    expect.soft(await textStart(button(page, name)), name).toBeCloseTo(await textStart(heading(page, title)), 0);
+  }
 });

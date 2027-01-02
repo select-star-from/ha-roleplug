@@ -12,7 +12,7 @@ Use Home Assistant's variables. If a value repeats and none fits, name it at the
 | Page title | `--ha-font-size-3xl` 28px, normal weight |
 | Question or toolbar title | `--ha-font-size-xl` 20px, normal weight |
 | Card title | `--ha-font-size-l` 16px, medium weight |
-| Everything else | `--ha-font-size-m` 14px; `-s` 12px for entity IDs and secondary lines |
+| Everything else, also the title of a box inside a card | `--ha-font-size-m` 14px; `-s` 12px for entity IDs and secondary lines |
 | Corners | Cards `--ha-border-radius-lg` 12px; fields and inner boxes `-md` 8px; buttons and status chips `-pill` |
 | Page width | `--ha-content-width-wide` 1280px for lists and switch pages; `-narrow` 720px for a question |
 
@@ -22,7 +22,7 @@ Inside a group use 8px, inside a card 16px, between cards 16px, and between page
 
 Use theme variables only, so light, dark and custom themes all work.
 
-- **Primary:** the main action, links, the current tab, and On.
+- **Primary:** the main action, links, the current tab, and On. Also the label on something just added or renamed, as Home Assistant's own "Discovered" label, but with normal text.
 - **Warning:** needs attention.
 - **Error:** unavailable, offline, failed, or Delete.
 - **Gray:** Off, out of service (put away on purpose, so not a warning), and secondary text.
@@ -36,6 +36,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Home Assistant elements:** use only `ha-icon`, `ha-state-icon` and `ha-menu-button` freely. Others may not be loaded on a custom page, so check first and provide a fallback, as the icon picker does.
 - **Buttons:** one filled button per view or open question. All others are plain text buttons.
 - **Out of service:** in any list that shows which virtual switches are out of service, they go last. Each part is in name order.
+- **Assigned plugs:** in name order. One that was just added or renamed comes first, with a label that says so, until the page is opened again.
 - **Long lists in a card:** ten rows show (fewer if they would fill a phone); with more, the list scrolls inside the card and fades at the edges with more past them. Below it, "Show all 15" opens the whole list and "Show fewer" goes back. Use `scrollingList()`, and redraw through `keepScroll()`.
 - **Lists to choose from,** with checkboxes: the same, but at most 340px high, so the buttons below stay near, and without "Show all". Use `choosingList()`.
 - **Rows:** 56px minimum; 48px for the plugs and switches listed in a card. If a row opens something, the whole row is the target.
@@ -57,6 +58,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - A plug that can't be reached is **Offline**. **Unavailable** is for virtual switches, where it can also mean out of service or without plugs.
 - In a sentence it's **the Automatic schedule switch**, or it reads as a schedule. Only its own label is *Automatic schedule*.
 - **Remove** takes a plug off a switch and can be redone. **Delete** is permanent.
+- **Name the thing.** Use "it" only where it's clear what that is and a name would read worse: "The warning goes away", not "It goes away". Avoid "it" that stands for nothing: "For guided steps, open RolePlug", not "It's easier in RolePlug".
 - Buttons name the action and the thing: "Delete Porch Lights".
 - Errors say what failed and, where possible, what to do next. Use `whatFailed()`: "Couldn't turn off Pump: Connection lost."
 - **Names of automations, scripts and scenes** are often whole phrases. In a sentence or heading, set them in bold, error messages too: ``say`Couldn't read ${inBold(name)}` ``. Not in a list or a link, where the name stands alone.
@@ -71,7 +73,8 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - Long names and ten or more plugs
 - Keyboard use, with visible focus and targets of at least 40px (see Targets), except links inside a sentence. Redraw through `keepFocus()`.
   Focus goes back to the control that opened something once that closes. If the control is gone, it goes to the card's
-  heading, never to another control: pressing Enter twice must not switch or delete anything. Delete starts on Cancel
+  heading, never to another control: pressing Enter twice must not switch or delete anything. Delete starts on Cancel.
+  Where one of a few buttons is chosen, Tab stops once and the arrow keys choose: `oneTabStop()` and `moveByArrow()`
 - Reduced motion
 
 ## Before showing a design

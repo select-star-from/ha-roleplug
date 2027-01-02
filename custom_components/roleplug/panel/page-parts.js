@@ -431,6 +431,9 @@ export const STYLE = `
           font-weight: var(--ha-font-weight-medium); white-space: nowrap; min-width: var(--roleplug-chip); box-sizing: border-box; text-align: center;
           color: var(--primary-text-color); }
   .chip.on { background: var(--roleplug-primary-tint); }
+  /* As Home Assistant's "Discovered" label, but with normal text: its blue is too faint to read here. */
+  .line .what small.news-label { width: fit-content; margin: var(--ha-space-1) 0; padding: 0 var(--ha-space-2); border-radius: var(--ha-border-radius-md);
+      background: var(--ha-color-fill-primary-normal-resting, var(--roleplug-primary-tint)); color: var(--primary-text-color); font-weight: var(--ha-font-weight-medium); }
   .chip.off { background: var(--secondary-background-color); color: var(--secondary-text-color); }
   .chip.trouble { background: var(--roleplug-error-tint); }
   .list-heading { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: var(--ha-space-6) 0 var(--ha-space-2); }
@@ -487,6 +490,7 @@ export const STYLE = `
                        font: inherit; color: var(--primary-text-color); background: var(--card-background-color);
                        border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); }
   input.number { width: 90px; }
+  input[aria-invalid="true"] { border-color: var(--error-color); }
   .preview { color: var(--secondary-text-color); margin: var(--ha-space-2) 0 0; overflow-wrap: anywhere; }
   .preview code { color: var(--primary-text-color); font-family: var(--ha-font-family-code); }
   .plug-list { border: var(--roleplug-line); border-radius: var(--ha-border-radius-md); overflow: hidden; margin-top: var(--ha-space-2); }
@@ -552,6 +556,7 @@ export const STYLE = `
 
   /* The Plugs tab */
   .plug-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-3); margin: 0 0 var(--ha-space-4); }
+  .plug-tools[hidden] { display: none; }
   .plug-tools .search { flex: 1 1 240px; max-width: 360px; }
   .filters { display: flex; flex-wrap: wrap; gap: var(--ha-space-2); }
   .ids-switch { display: flex; align-items: center; justify-content: flex-end; gap: var(--ha-space-2); min-height: var(--roleplug-target); margin-left: auto; color: var(--secondary-text-color); }
@@ -635,9 +640,18 @@ export const STYLE = `
   /* One switch's page */
   button.back { display: inline-flex; align-items: center; gap: var(--ha-space-2); margin: 0 0 var(--ha-space-2) calc(-1 * var(--ha-space-4)); }
   button.back ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
-  .switch-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); margin: 0 0 var(--ha-space-6); }
-  .switch-heading .title { min-width: 0; }
+  .switch-heading { display: flex; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); margin: 0 0 var(--ha-space-6); }
+  .switch-heading > * { flex: none; }
+  .switch-heading .title { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
   .switch-heading .space { flex: 1; }
+  /* Two rows, however long the name is: the icon and name, then the status and the button, its text ending where the cards do. */
+  @container (max-width: 600px) {
+    .switch-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: var(--ha-space-3); }
+    .switch-heading .title { grid-column: 2 / -1; }
+    .switch-heading .chip { grid-column: 1 / 3; justify-self: start; }
+    .switch-heading .space { display: none; }
+    .switch-heading button { margin-right: calc(-1 * var(--ha-space-3)); }
+  }
   .note { display: flex; align-items: center; gap: var(--ha-space-3); background: var(--roleplug-warning-tint);
           border-radius: var(--ha-border-radius-md); padding: var(--ha-space-2) var(--ha-space-2) var(--ha-space-2) var(--ha-space-4); margin: 0 0 var(--ha-space-4); }
   .note span { flex: 1; }
@@ -648,7 +662,7 @@ export const STYLE = `
   .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; margin-bottom: var(--ha-space-4); }
   .page-columns .column { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: var(--ha-space-4); }
   .section { padding: var(--ha-space-4); }
-  .section h3 { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: 0 0 var(--ha-space-1); }
+  .section > h3 { font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); margin: 0 0 var(--ha-space-1); }
   .section .small { margin: var(--ha-space-2) 0 0; }
   .line-block { border-top: var(--roleplug-line); }
   .line-block:first-of-type { border-top: 0; }
@@ -729,7 +743,7 @@ export const STYLE = `
                       clip-path: inset(var(--ha-border-width-md) calc(-1 * var(--ha-space-4)) calc(-1 * var(--ha-space-4))); }
   .section .summary div { break-inside: avoid; border-top: var(--roleplug-line); }
   button.plain.danger { color: var(--roleplug-error-text); }
-  .section > .buttons > button.plain:first-child { margin-left: calc(-1 * var(--ha-space-4)); }
+  .section > .buttons > button.plain:first-child { margin-left: calc(-1 * var(--ha-space-3)); } /* its text lines up with the text above it */
   button.main.danger { background: var(--roleplug-error-filled); }
   .explain.danger { background: var(--roleplug-error-tint); }
   .buttons.tight { margin-top: var(--ha-space-2); }

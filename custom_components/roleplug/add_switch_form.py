@@ -16,7 +16,12 @@ from .device_contents import AUTOMATIC_SCHEDULE, ENTITY_PLATFORM_OF
 from .form_sections import basics_section, extras_section, plugs_section
 from .plug_choices import hidden_from_plug_picker
 from .plug_power_sensors import suggested_power_sensors
-from .save_switch import ADDING_A_NEW_SWITCH, NO_PROBLEMS, problems_with
+from .save_switch import (
+    ADDING_A_NEW_SWITCH,
+    NO_PROBLEMS,
+    problems_with,
+    settings_with,
+)
 from .settings_keys import (
     AREA,
     DEFAULT_SETTINGS,
@@ -104,4 +109,5 @@ class AddSwitchSteps(ConfigSubentryFlow):
         )
 
     def create_the_switch(self) -> SubentryFlowResult:
-        return self.async_create_entry(title=self.answers[NAME], data=self.answers)
+        settings = settings_with(self.hass, self.answers, ADDING_A_NEW_SWITCH)
+        return self.async_create_entry(title=settings[NAME], data=settings)
