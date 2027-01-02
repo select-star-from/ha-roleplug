@@ -284,7 +284,7 @@ export class GuidedAdd {
 
   problemWith(step) {
     const a = this.answers;
-    if (step === "kind" && !a.kind) return "Pick one to carry on.";
+    if (step === "kind" && !a.kind) return "Choose an answer to continue.";
     if (step === "name") {
       const name = a.name.trim();
       if (!name) return PROBLEMS.name_is_empty.message;
@@ -292,9 +292,9 @@ export class GuidedAdd {
       if (a.icon && !ICON_FORMAT.test(a.icon)) return this.problemText("icon_not_valid");
     }
     if (step === "pickSensor" && !hasPower(a)) return "Choose at least one sensor, or go back.";
-    if (step === "running" && a.trackRunning === null) return "Pick Yes or No.";
-    if (step === "energy" && a.trackEnergy === null) return "Pick Yes or No.";
-    if (step === "schedule" && a.schedule === null) return "Pick Yes or No.";
+    if (step === "running" && a.trackRunning === null) return "Choose Yes or No.";
+    if (step === "energy" && a.trackEnergy === null) return "Choose Yes or No.";
+    if (step === "schedule" && a.schedule === null) return "Choose Yes or No.";
     if (step === "season" && a.seasonOn && !a.seasonUsesFrom && !a.seasonUsesUntil) return this.problemText("season_needs_a_date");
     return "";
   }
