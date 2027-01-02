@@ -13,7 +13,7 @@
  *     Nothing.
  */
 
-import { aboutTab, anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, loading, make, problemBox, whatFailed } from "./page-parts.js";
+import { aboutTab, anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, loading, make, nothingHere, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -89,7 +89,7 @@ export class SwitchList {
       this.list.append(make("div", { className: "card" }, [loading("message")]));
     } else if (this.switches.length === 0) {
       this.list.append(make("div", { className: "card" }, [
-        make("div", { className: "message" }, [make("p", { text: "You don't have any virtual switches yet." }), this.addButton()]),
+        nothingHere("You don't have any virtual switches yet", { button: this.addButton() }),
       ]));
     } else {
       const sorted = inServiceFirst(this.switches, this.hass.states);

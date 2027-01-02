@@ -7,6 +7,7 @@
  *     iconOnly(), iconLink(), infoButton(): the round icon buttons.
  *     keepFocus(), focusHeading(): redraw without losing a keyboard user's place.
  *     oneAtATime(): saves or deletes once, however often the button is pressed.
+ *     nothingHere(): what an empty list says.
  *     loading(): says it's loading, if that takes a moment.
  *     problemBox(), couldntLoad(): what went wrong, with Try again where that can help.
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
@@ -190,6 +191,11 @@ export async function oneAtATime(view, action) {
     view.busy = false;
     for (const button of buttons) button.removeAttribute("aria-busy");
   }
+}
+
+// What an empty list says instead. text: a sentence below the heading. button: what to do about it.
+export function nothingHere(heading, { text = null, button = null } = {}) {
+  return make("div", { className: "message" }, [make("h2", { text: heading }), text ? make("p", { text }) : null, button]);
 }
 
 // Says so only when it takes longer than half a second (STYLE), or it would flash.
@@ -525,7 +531,8 @@ export const STYLE = `
   .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }
   .loading { animation: appear 0s 500ms both; }
   @keyframes appear { from { visibility: hidden; } to { visibility: visible; } }
-  .message > p { margin: 0; }
+  .message > h2 { margin: 0; font-size: var(--ha-font-size-l); font-weight: var(--ha-font-weight-medium); color: var(--primary-text-color); }
+  .message > p { margin: var(--ha-space-2) 0 0; }
   .message > button { margin-top: var(--ha-space-4); }
 
   /* The guided Add */

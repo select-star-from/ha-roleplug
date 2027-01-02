@@ -514,7 +514,7 @@ export class GuidedAdd {
         ]),
         featuresOf(plug, this.hass.states, { onlyIcons: true }),
         whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
-      ])) : [make("p", { className: "message", text: this.choices.plugs.length ? "Nothing matches." : "There are no plugs to choose from yet." })]);
+      ])) : [make("p", { className: "message", text: this.choices.plugs.length ? "No plugs match. Try a different search." : "There are no plugs to choose from yet." })]);
     };
     drawPlugs("");
     const find = make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand, or protocol", autocomplete: "off" },
@@ -625,7 +625,7 @@ export class GuidedAdd {
         ...group(`From ${this.name}'s plugs`, plugsOwn),
         ...group("Other power sensors", elsewhere),
       ];
-      list.fill(rows.length ? rows : [make("p", { className: "message", text: "Nothing matches." })]);
+      list.fill(rows.length ? rows : [make("p", { className: "message", text: "No power sensors match. Try a different search." })]);
     };
     const sensorRow = (entityId) => make("label", {}, [
         make("input", {

@@ -440,7 +440,7 @@ test("a switch's page still opens if RolePlug was updated and Home Assistant has
 test("without any plugs, the Plugs tab and the question about plugs say so", async ({ page }) => {
   const none = { "roleplug/plugs": { ...REPLIES["plugs tab"], plugs: [] }, "roleplug/add_choices": { ...REPLIES["adding: choices"], plugs: [] } };
   await openPage(page, "/plugs", { answering: none });
-  await expect(page.getByText("No smart plugs found in Home Assistant.", { exact: true })).toBeVisible();
+  await expect(page.getByText("No smart plugs found in Home Assistant", { exact: true })).toBeVisible();
   await expect(page.getByText("Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab.", { exact: true })).toBeVisible(); // on a line of its own
   await expect(page.getByRole("searchbox")).toBeHidden();
   await openPage(page, PUMP_PAGE, { answering: none });
@@ -1712,16 +1712,16 @@ test("Create virtual switch is at the top, or in the middle while there are none
 
   await answerNextWith(page, "roleplug/switches", "list", () => ({ switches: [] }));
   await page.getByRole("link", { name: "Virtual switches", exact: true }).click();
-  await expect(page.getByText("You don't have any virtual switches yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You don't have any virtual switches yet" })).toBeVisible();
   await expect(add).toHaveCount(1); // only the one in the middle
   const look = () => page.locator(".message").evaluate((box) => {
-    const { color, padding, textAlign } = getComputedStyle(box.querySelector("p").parentElement);
-    return [color, padding, textAlign, getComputedStyle(box.querySelector("p")).color];
+    const { color, padding, textAlign } = getComputedStyle(box.querySelector("h2").parentElement);
+    return [color, padding, textAlign, getComputedStyle(box.querySelector("h2")).color];
   });
   const withoutSwitches = await look();
   await answerNextWith(page, "roleplug/plugs", "plugs tab", () => ({ plugs: [] }));
   await page.getByRole("link", { name: "Plugs", exact: true }).click();
-  await expect(page.getByText("No smart plugs found in Home Assistant.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No smart plugs found in Home Assistant" })).toBeVisible();
   expect(await look()).toEqual(withoutSwitches); // both empty tabs look the same
   await page.getByRole("link", { name: "Virtual switches", exact: true }).click();
   await add.click();
@@ -1757,7 +1757,7 @@ test("the title bar stays, and never covers what Tab reaches", async ({ page }) 
 test("a phone's notch and home bar cover nothing, and a short page doesn't scroll", async ({ page }) => {
   await page.setViewportSize({ width: PHONE.width, height: 740 });
   await openPage(page, "", { answering: { "roleplug/switches": { switches: [] } } });
-  await expect(page.getByText("You don't have any virtual switches yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You don't have any virtual switches yet" })).toBeVisible();
   await page.evaluate(() => {
     for (const [side, size] of [["top", 47], ["bottom", 34], ["left", 20], ["right", 10]]) document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${size}px`);
   });
