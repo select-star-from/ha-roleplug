@@ -461,7 +461,7 @@ export class GuidedAdd {
     const preview = make("code", { text: this.entityId() });
     const nameField = make("input", {
       className: "text",
-      attributes: { id: "name", value: a.name, placeholder: KINDS[a.kind].example, autocomplete: "off" },
+      attributes: { id: "name", value: a.name, placeholder: KINDS[a.kind].example, autocomplete: "off", "aria-required": "true" },
       on: { input: (event) => { a.name = event.target.value; preview.textContent = this.entityId(); this.clearProblem(); },
             keydown: (event) => { if (event.key === "Enter") this.next(); } },
     });
@@ -473,13 +473,13 @@ export class GuidedAdd {
       title: "What should we call it?",
       hint: "Name the job, not the plug: what you'd say to a voice assistant.",
       parts: [
-        make("label", { className: "field", text: "Name", attributes: { for: "name" } }),
+        make("label", { className: "field", text: "Name", attributes: { for: "name" } }, [make("span", { text: " *", attributes: { "aria-hidden": "true" } })]),
         nameField,
         make("p", { className: "preview" }, [document.createTextNode("Entity ID: "), preview]),
         make("div", { className: "hint" }, this.explain("name")),
-        make("label", { className: "field", text: "Area (optional)", attributes: { for: "area" } }),
+        make("label", { className: "field", text: "Area", attributes: { for: "area" } }),
         areaField,
-        make("label", { className: "field", text: "Icon (optional)", attributes: { for: "icon" } }),
+        make("label", { className: "field", text: "Icon", attributes: { for: "icon" } }),
         this.iconField(),
         make("div", { className: "hint" }, this.explain("icon")),
       ],

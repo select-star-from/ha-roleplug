@@ -1795,3 +1795,11 @@ test("pressing twice saves, creates or deletes once", async ({ page }) => {
   await expect(question(page)).toHaveText("Fountain is ready");
   expect(await count("roleplug/add_switch")).toBe(1);
 });
+
+test("only the field that must be filled in is marked", async ({ page }) => {
+  await openPage(page, "/add");
+  await page.getByRole("radio", { name: /^An appliance/ }).click();
+  await press(page, "Next");
+  await expect(page.locator("label.field")).toHaveText(["Name *", "Area", "Icon"]);
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveAttribute("aria-required", "true");
+});
