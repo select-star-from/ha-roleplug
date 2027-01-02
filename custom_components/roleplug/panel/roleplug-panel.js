@@ -92,6 +92,7 @@ class RolePlugPanel extends HTMLElement {
         ]),
       ]),
       make("nav", { className: "tabs", attributes: { "aria-label": "RolePlug" } }),
+      make("div", { className: "toolbar-line" }),
       make("main")
     );
     this.tabs = this.shadowRoot.querySelector("nav");

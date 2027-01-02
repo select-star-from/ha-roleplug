@@ -394,12 +394,19 @@ export const STYLE = `
           --roleplug-error-text: color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color));
           --roleplug-error-filled: color-mix(in srgb, var(--error-color) 90%, black); }
 
-  :host { display: block; min-height: 100vh; background: var(--primary-background-color); color: var(--primary-text-color);
+  /* What a phone's notch, home bar and rounded corners take. Home Assistant leaves this to the page (handle_safe_area in panel.py). */
+  :host { --roleplug-inset-top: var(--safe-area-inset-top, 0px); --roleplug-inset-bottom: var(--safe-area-inset-bottom, 0px);
+          --roleplug-inset-left: var(--safe-area-content-inset-left, var(--safe-area-inset-left, 0px));
+          --roleplug-inset-right: var(--safe-area-content-inset-right, var(--safe-area-inset-right, 0px));
+          --roleplug-bar: calc(var(--header-height, var(--ha-space-14)) + var(--roleplug-inset-top)); }
+  :host { display: block; min-height: 100vh; box-sizing: border-box; padding-bottom: var(--roleplug-inset-bottom); background: var(--primary-background-color); color: var(--primary-text-color);
           font-family: var(--ha-font-family-body); font-size: var(--ha-font-size-m); line-height: var(--ha-line-height-normal); }
-  .toolbar { display: flex; align-items: center; gap: var(--ha-space-2); height: var(--header-height, var(--ha-space-14));
-             box-sizing: border-box; padding: 0 var(--ha-space-3); background: var(--app-header-background-color);
+  .toolbar { display: flex; align-items: center; gap: var(--ha-space-2); height: var(--roleplug-bar);
+             position: sticky; top: 0; z-index: 2; box-sizing: border-box;
+             padding: var(--roleplug-inset-top) calc(var(--ha-space-3) + var(--roleplug-inset-right)) 0 calc(var(--ha-space-3) + var(--roleplug-inset-left)); background: var(--app-header-background-color);
              color: var(--app-header-text-color); }
-  .toolbar:has(+ nav[hidden]) { border-bottom: var(--app-header-border-bottom); }
+  /* Below the tabs, and below the title bar once the tabs have scrolled away. */
+  .toolbar-line { position: sticky; top: var(--roleplug-bar); z-index: 2; border-bottom: var(--app-header-border-bottom); }
   .toolbar h1 { font-size: var(--ha-font-size-xl); font-weight: var(--ha-font-weight-normal); margin: 0 0 0 var(--ha-space-2); }
   .toolbar { container-type: inline-size; }
   .toolbar-links { display: flex; gap: var(--ha-space-1); margin-left: auto; }
@@ -414,7 +421,10 @@ export const STYLE = `
     .toolbar-links span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
   /* Narrow layouts go by the page's own width (@container), because Home Assistant's sidebar takes some of the window. */
-  main { container-type: inline-size; max-width: var(--ha-content-width-wide); margin: 0 auto; padding: var(--ha-space-6) var(--ha-space-4); box-sizing: border-box; }
+  main { container-type: inline-size; max-width: var(--ha-content-width-wide); margin: 0 auto; box-sizing: border-box;
+         padding: var(--ha-space-6) calc(var(--ha-space-4) + var(--roleplug-inset-right)) var(--ha-space-6) calc(var(--ha-space-4) + var(--roleplug-inset-left)); }
+  /* What the page scrolls to stays clear of the title bar, also when Tab gets there. */
+  main :is(button, a, input, select, h2, h3, .card) { scroll-margin-top: calc(var(--roleplug-bar) + var(--ha-space-4)); }
   :focus-visible { outline: var(--ha-border-width-md) solid var(--primary-color); outline-offset: var(--ha-border-width-md); }
   main:focus-visible { outline: none; } /* only a place to carry on from (focusHeading) */
   button { font: inherit; cursor: pointer; }
@@ -587,7 +597,7 @@ export const STYLE = `
   .explain b { font-weight: var(--ha-font-weight-medium); }
 
   /* Tabs: Virtual switches | Plugs */
-  nav.tabs { display: flex; gap: var(--ha-space-1); padding: 0 var(--ha-space-4); border-bottom: var(--roleplug-line);
+  nav.tabs { display: flex; gap: var(--ha-space-1); padding: 0 calc(var(--ha-space-4) + var(--roleplug-inset-right)) 0 calc(var(--ha-space-4) + var(--roleplug-inset-left));
              background: var(--app-header-background-color); }
   nav.tabs[hidden] { display: none; }
   nav.tabs a { padding: var(--ha-space-3) var(--ha-space-4); color: var(--secondary-text-color); text-decoration: none;

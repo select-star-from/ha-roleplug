@@ -82,6 +82,7 @@ async def add_panel(hass: HomeAssistant) -> None:
         module_url=served_address(hass, PANEL_FILE),
         require_admin=True,
         config_panel_domain=DOMAIN,
+        handle_safe_area=True,  # the title bar fills the strip beside a phone's notch
     )
 
 

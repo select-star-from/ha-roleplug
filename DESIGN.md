@@ -44,6 +44,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Entity IDs in a list of plugs, or of virtual switches to choose from:** one press away, with `entityIdsSwitch()` above the list. Where two names are the same, they always show.
 - **Icon buttons:** use `iconOnly()`, which gives the size and the screen reader label.
 - **Targets:** things to press have a target of at least 40px. What's drawn, including the hover background, fits the content: a small icon or pill can look smaller, with its target extended past its edge. Links listed under each other in a card have 30px (`--roleplug-listed-link`), so the list doesn't fall apart. If a name wraps, its lines are closer together than the names are.
+- **Title bar:** stays at the top while the page scrolls, as on Home Assistant's own pages. The tabs scroll away. The page itself keeps clear of a phone's notch and home bar, on all four sides: use the `--roleplug-inset-` sizes.
 - **Add button:** at the top of the list, and scrolls away with the page. When the list is empty, in the middle of the card instead, below a sentence that says so.
 - **Hover:** a faint tint of the button's own color (Material's state layer), not the gray surface color.
 - **Icons:** Material Design Icons through `ha-icon`, never text symbols such as ⓘ, ⚠ or ×.

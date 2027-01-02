@@ -185,6 +185,7 @@ async def test_the_page_loads_from_an_address_that_changes_with_its_files(hass: 
     await install_roleplug(hass)
     panel = hass.data[frontend.DATA_PANELS][PANEL_URL_PATH]
     assert panel.config["_panel_custom"]["module_url"] == served_address(hass, PANEL_FILE)
+    assert panel.config["_panel_custom"]["handle_safe_area"] is True  # the page's own styles keep clear of a notch
 
 
 PAGE_FILES = [("roleplug-panel.js", b"one"), ("switch-list.js", b"two")]
