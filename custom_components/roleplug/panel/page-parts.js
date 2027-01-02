@@ -408,9 +408,9 @@ export const STYLE = `
           --roleplug-hover-circle: var(--ha-space-8);        /* an icon button's hover circle: 32px inside its 40px target */
           --roleplug-warning-tint: rgba(var(--rgb-warning-color), 0.2);
           --roleplug-error-tint: rgba(var(--rgb-error-color), 0.15);
-          /* Home Assistant's red is too faint for small text. These lean toward the theme's text color, and toward black behind white text. */
-          --roleplug-error-text: color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color));
-          --roleplug-error-filled: color-mix(in srgb, var(--error-color) 90%, black); }
+          /* --error-color is too faint for small text. These are the reds of Home Assistant's own buttons and messages. */
+          --roleplug-error-text: var(--ha-color-on-danger-normal);
+          --roleplug-error-filled: var(--ha-color-fill-danger-loud-resting); }
 
   /* What a phone's notch, home bar and rounded corners take. Home Assistant leaves this to the page (handle_safe_area in panel.py). */
   :host { --roleplug-inset-top: var(--safe-area-inset-top, 0px); --roleplug-inset-bottom: var(--safe-area-inset-bottom, 0px);
@@ -774,7 +774,7 @@ export const STYLE = `
   button.info:hover, button.info[aria-expanded="true"] { color: var(--primary-color); }
   button.info:hover::before { background: var(--roleplug-hover-primary); }
   button.remove { margin-right: calc(-1 * var(--ha-space-2)); }
-  button.remove:hover { color: var(--error-color); }
+  button.remove:hover { color: var(--roleplug-error-text); }
   button.slider { position: relative; flex: 0 0 auto; width: var(--roleplug-toggle-width); height: var(--roleplug-toggle-height);
                   border-radius: var(--ha-border-radius-pill); border: 0; padding: var(--roleplug-toggle-edge);
                   background: var(--disabled-color); display: flex; transition: background var(--ha-animation-duration-fast); }

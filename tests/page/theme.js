@@ -35,6 +35,7 @@ export const THEMES = {
     "--primary-background-color": "#fafafa", "--card-background-color": "#fff", "--secondary-background-color": "#e5e5e5",
     "--primary-text-color": "#141414", "--rgb-primary-text-color": "33, 33, 33", "--secondary-text-color": "#5e5e5e",
     "--divider-color": "rgba(0, 0, 0, 0.12)", "--outline-color": "rgba(0, 0, 0, 0.12)", "--disabled-color": "#bdbdbd",
+    "--ha-color-on-danger-normal": "#b30532", "--ha-color-fill-danger-loud-resting": "#dc3146",
     "--app-header-background-color": "#fff", "--app-header-text-color": "#141414",
   },
   dark: {
@@ -42,6 +43,7 @@ export const THEMES = {
     "--primary-background-color": "#111", "--card-background-color": "#1c1c1c", "--secondary-background-color": "#282828",
     "--primary-text-color": "#e1e1e1", "--rgb-primary-text-color": "225, 225, 225", "--secondary-text-color": "#9b9b9b",
     "--divider-color": "rgba(225, 225, 225, 0.12)", "--outline-color": "rgba(225, 225, 225, 0.12)", "--disabled-color": "#464646",
+    "--ha-color-on-danger-normal": "#f3676c", "--ha-color-fill-danger-loud-resting": "#b30532",
     "--app-header-background-color": "#1c1c1c", "--app-header-text-color": "#e1e1e1",
   },
 };

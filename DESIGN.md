@@ -27,7 +27,7 @@ Use theme variables only, so light, dark and custom themes all work. Don't give 
 - **Error:** unavailable, offline, failed, or Delete.
 - **Gray:** Off, out of service (put away on purpose, so not a warning), and secondary text.
 
-Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1). Home Assistant's red is too faint for text: use `--roleplug-error-text` instead, and `--roleplug-error-filled` behind white text.
+Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1). `--error-color` is too faint for text: use `--roleplug-error-text` instead, and `--roleplug-error-filled` behind white text. Those are the reds of Home Assistant's own Delete buttons.
 
 One deliberate exception: links and buttons keep Home Assistant's own blue, so they match the rest of Home Assistant. In its light theme that's about 3:1 on white, and less on a gray, red, or orange box. Links and text buttons use `--roleplug-link`, which is slightly darker on those boxes, so it's as easy to read there. Don't use blue for anything that must be read, such as a message.
 
