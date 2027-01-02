@@ -88,7 +88,9 @@ export class SwitchList {
     } else if (this.switches === null) {
       this.list.append(message("Loading…"));
     } else if (this.switches.length === 0) {
-      this.list.append(make("div", { className: "card nothing-yet" }, [make("p", { text: "You don't have any virtual switches yet." }), this.addButton()]));
+      this.list.append(make("div", { className: "card" }, [
+        make("div", { className: "message" }, [make("p", { text: "You don't have any virtual switches yet." }), this.addButton()]),
+      ]));
     } else {
       const sorted = inServiceFirst(this.switches, this.hass.states);
       const inService = sorted.filter((virtualSwitch) => !isOutOfService(virtualSwitch, this.hass.states));

@@ -451,8 +451,6 @@ export const STYLE = `
   .about-tab p { margin: 0; }
   .list-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-4); margin-bottom: var(--ha-space-6); }
   .list-top .about-tab { flex: 1 1 380px; margin: 0; }
-  .nothing-yet { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; }
-  .nothing-yet p { margin: 0 0 var(--ha-space-4); }
   .switch-heading h2 { font-size: var(--ha-font-size-3xl); font-weight: var(--ha-font-weight-normal);
                                 line-height: var(--ha-line-height-condensed); margin: 0; overflow-wrap: anywhere; }
   .row-item + .row-item { border-top: var(--roleplug-line); }
@@ -490,6 +488,7 @@ export const STYLE = `
   }
   .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }
   .message > p { margin: 0; }
+  .message > button { margin-top: var(--ha-space-4); }
 
   /* The guided Add */
   .question { max-width: var(--ha-content-width-narrow); margin: 0 auto; padding: var(--ha-space-6); box-sizing: border-box; }

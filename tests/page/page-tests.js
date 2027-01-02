@@ -1714,6 +1714,16 @@ test("Add virtual switch is at the top, or in the middle while there are none", 
   await page.getByRole("link", { name: "Virtual switches", exact: true }).click();
   await expect(page.getByText("You don't have any virtual switches yet.")).toBeVisible();
   await expect(add).toHaveCount(1); // only the one in the middle
+  const look = () => page.locator(".message").evaluate((box) => {
+    const { color, padding, textAlign } = getComputedStyle(box.querySelector("p").parentElement);
+    return [color, padding, textAlign, getComputedStyle(box.querySelector("p")).color];
+  });
+  const withoutSwitches = await look();
+  await answerNextWith(page, "roleplug/plugs", "plugs tab", () => ({ plugs: [] }));
+  await page.getByRole("link", { name: "Plugs", exact: true }).click();
+  await expect(page.getByText("No smart plugs found in Home Assistant.")).toBeVisible();
+  expect(await look()).toEqual(withoutSwitches); // both empty tabs look the same
+  await page.getByRole("link", { name: "Virtual switches", exact: true }).click();
   await add.click();
   await expect(question(page)).toBeVisible();
 });
