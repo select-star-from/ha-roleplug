@@ -285,7 +285,7 @@ Only the name and what the switch controls are needed to create it. The rest can
 | Icon | Leave it empty for Home Assistant's standard switch or light icon. |
 | Plugs | The switches, lights, fans, toggles or groups of them that turn on and off together. With none, the virtual switch is unavailable. |
 | Virtual switches | Other virtual switches this one turns on and off too. |
-| Counts as on | With several plugs: when any plug is on (the default), or only when every plug is on. Offline plugs are left out. |
+| Shows as on | With several plugs: when any plug is on (the default), or only when every plug is on. Offline plugs are left out. |
 | Running | Shows when an appliance is really working: when it draws more than a number of watts for a number of seconds. It starts at 20 W for 5 seconds. Pick a number of watts between what it draws idle and working: the RolePlug page shows its past power as a graph and suggests one, if Home Assistant has enough of it. For an appliance that pauses partway, such as a washing machine, also set how long the power has to stay low before it counts as stopped. |
 | Energy use | Adds a running total in kWh, for the Energy dashboard, and the power now in watts. With a first day set under In service dates, also *Energy this season*. |
 | Power readings | The power sensors behind Running and Energy use, added together. RolePlug suggests the plugs' own. On a power strip, check that it chose the right outlet's. |

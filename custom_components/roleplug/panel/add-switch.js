@@ -5,7 +5,7 @@
  *     Adding: asks what it controls, what to call it, which plugs power it (none
  *     yet is fine), and then only the questions that apply:
  *         other virtual switches exist  -> should it control any of them too?
- *         two or more plugs, or a group -> when should it count as on?
+ *         two or more plugs, or a group -> when should it show as on?
  *         a plug that reports power -> show when it's running? track energy use?
  *     Power readings come from every plug's own power sensor, added together;
  *     Change on the summary picks other sensors.
@@ -584,8 +584,8 @@ export class GuidedAdd {
     const { plugs, virtualSwitches } = this.answers;
     const has = virtualSwitches.length ? "other virtual switches assigned" : plugs.some((id) => this.isGroup(id)) ? "a group of plugs" : `${plugs.length} plugs`;
     return {
-      title: `When should ${this.name} count as on?`,
-      hint: `${this.name} has ${has}. If just one ${virtualSwitches.length ? "plug behind them" : "of them"} is on, should ${this.name} show as on?`,
+      title: `When should ${this.name} show as on?`,
+      hint: `${this.name} has ${has}. Sometimes only some of ${virtualSwitches.length ? "their plugs" : "them"} are on.`,
       parts: [this.choiceButtons([
         { value: SHOWS_ON_WHEN_ANY, title: "When any plug is on", detail: "Best for decorations: one lit string means the lights are on" },
         { value: SHOWS_ON_WHEN_ALL, title: "Only when every plug is on", detail: "Best when the job only works with all of them" },

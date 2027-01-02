@@ -114,7 +114,7 @@
       "running_above_watts": 20, "running_for_seconds": 5, "stopped_for_seconds": 180, "schedule_switch": false, "warn_offline_after": "24"
     }
   },
-  "saved: Garden counts as on when all are": {
+  "saved: Garden shows as on when all are": {
     "type": "roleplug/update_switch", "switch_id": "id_of_Garden",
     "settings": {
       "name": "Garden", "area": null, "icon": null, "plugs": [],
