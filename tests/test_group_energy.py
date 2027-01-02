@@ -6,6 +6,7 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 
+from custom_components.roleplug.group_power import power_that_counts
 from custom_components.roleplug.panel_api import (
     PLUG_POWER_SENSORS,
     SWITCH_DETAILS,
@@ -28,6 +29,7 @@ from .roleplug_setup import (
     open_edit_setup,
     open_section,
     remove_switch,
+    running_switch,
     settings_of,
 )
 from .test_groups_as_plugs import GROUP, add_group, press, state_of
@@ -333,3 +335,10 @@ async def test_the_page_learns_what_the_switches_measure_and_what_is_counted_twi
     assert details["power_from_switches"]["energy_above"] == [CHRISTMAS]
     assert details["power_from_switches"]["counts_this_one"] == [CHRISTMAS_POWER, TREE_POWER]
     assert details["power_from_switches"]["sensors"] == []
+
+
+async def test_power_that_counts_the_switch_itself_is_known_while_it_is_put_away(hass: HomeAssistant):
+    house = await christmas_house(hass, tree={TRACK_ENERGY: True})
+    running_switch(hass, house.tree).set_in_service(False)
+    await hass.async_block_till_done()
+    assert power_that_counts(hass, house.tree) == [CHRISTMAS_POWER, TREE_POWER]

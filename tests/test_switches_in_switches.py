@@ -13,6 +13,7 @@ from custom_components.roleplug.panel_api import (
     SWITCH_DETAILS,
     UPDATE_SWITCH,
 )
+from custom_components.roleplug.real_plugs import leads_back_to
 from custom_components.roleplug.settings_keys import (
     DOMAIN,
     PLUGS,
@@ -302,3 +303,11 @@ async def test_a_switch_saved_before_this_existed_still_works(hass: HomeAssistan
     await create_switch(hass, TREE, [PLUG_A], **settings)
     await press(hass, TURN_ON, TREE_SWITCH)
     assert switched == [(TURN_ON, PLUG_A)]
+
+
+async def test_a_loop_is_noticed_even_through_a_switch_that_is_put_away(hass: HomeAssistant):
+    """It would start going round once that one is back in service."""
+    _, ids = await christmas_with_tree_and_porch(hass)
+    await add_group(hass, GROUP, [CHRISTMAS_SWITCH])
+    await press(hass, TURN_OFF, CHRISTMAS_IN_SERVICE)
+    assert leads_back_to(hass, ids[TREE], GROUP)

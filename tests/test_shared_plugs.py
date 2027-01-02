@@ -410,3 +410,10 @@ async def test_put_in_service_action_refuses_an_entity_that_does_not_exist(hass:
     await christmas_and_valentines(hass)
     with pytest.raises(ServiceValidationError):
         await put_in_service(hass, "switch.mistyped")
+
+
+async def test_edit_setup_marks_only_the_switch_that_is_in_service(hass: HomeAssistant):
+    christmas, _ = await christmas_and_valentines(hass)
+    await put_in_service(hass, VALENTINES_SWITCH)
+    shown = (await open_edit_setup(hass, christmas))["description_placeholders"]
+    assert shown["shared_plugs"] == f"{CHRISTMAS}, {VALENTINES} (in service)"

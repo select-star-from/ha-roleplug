@@ -1,6 +1,8 @@
 """End-to-end tests for a virtual switch whose entity ids change while it's running, by hand or
 from RolePlug's page. Nothing about the switch itself may change."""
 
+import asyncio
+
 import pytest
 from homeassistant.const import MAX_LENGTH_STATE_ENTITY_ID, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
@@ -41,6 +43,7 @@ EVERY_CHANGE = {
     "sensor.pump_energy": "sensor.fountain_energy",
 }
 SAVED_KILOWATT_HOURS = 12.5
+LONG_ENOUGH_TO_ANSWER = 0.3
 
 
 async def changes_offered(hass: HomeAssistant, hass_ws_client, switch_id: str) -> dict[str, str]:
@@ -154,3 +157,16 @@ async def test_when_one_of_them_is_taken_none_are_changed(hass: HomeAssistant, h
     reply = await change_to(hass, hass_ws_client, switch_id, "back_pump")
     assert reply == {"problem": "taken", "entity_id": "sensor.back_pump_energy"}
     assert all(hass.states.get(entity_id) for entity_id in EVERY_CHANGE)
+
+
+@pytest.mark.parametrize("command", [{"command": ENTITY_ID_CHANGES}, {"command": CHANGE_ENTITY_IDS, "chosen": "fountain"}])
+async def test_entity_ids_wait_until_roleplug_has_restarted(hass: HomeAssistant, hass_ws_client, command):
+    """The page asks right after saving, while the switches are still starting again."""
+    await start_web_server(hass)
+    await add_fake_plugs(hass, PLUG_A)
+    switch_id = await create_switch(hass, PUMP, [PLUG_A])
+    async with roleplug_entry(hass).setup_lock:  # what Home Assistant holds during a restart
+        reply = asyncio.create_task(ask(hass, hass_ws_client, switch_id=switch_id, **command))
+        _, still_waiting = await asyncio.wait({reply}, timeout=LONG_ENOUGH_TO_ANSWER)
+        assert still_waiting
+    assert (await reply)["success"]

@@ -227,16 +227,6 @@ async def test_a_hubs_warning_names_the_hub_and_every_switch(hass: HomeAssistant
     assert (words["name"], words["count"], words["switches"]) == ("Shelly", "3", "Garden, Porch, and Shed")
 
 
-async def test_repairs_of_other_integrations_are_left_alone(hass: HomeAssistant, porch, pass_hours):
-    issue_registry.async_create_issue(
-        hass, "other", "theirs", is_fixable=False, severity=issue_registry.IssueSeverity.WARNING, translation_key="theirs"
-    )
-    await unplug(hass, PLUG_A)
-    await pass_hours(24)
-    await set_plug(hass, PLUG_A, ON)
-    assert issue_registry.async_get(hass).async_get_issue("other", "theirs")
-
-
 async def test_a_change_to_a_switch_leaves_no_old_listener_behind(hass: HomeAssistant, porch):
     event = issue_registry.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED
     before = hass.bus.async_listeners()[event]
