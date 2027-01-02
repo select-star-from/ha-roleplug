@@ -59,7 +59,8 @@ Nothing planned right now.
   schedule.
 - **"Tell me when it's finished":** a blueprint built on the Running sensor, for washing
   machines and the like.
-- **More languages:** every text is already in `strings.json`, ready for translations.
+- **More languages:** the texts of Home Assistant's own forms are in `strings.json`, ready for translations. Most of the
+  page's texts are still in the files in `panel/`, and have to move there first.
 - **Try RolePlug and WashData together** on a real washing machine (see Running, under Decided).
 
 ## Ideas
