@@ -1674,3 +1674,29 @@ test("the buttons below a card's text start where the text does", async ({ page 
     expect.soft(await textStart(button(page, name)), name).toBeCloseTo(await textStart(heading(page, title)), 0);
   }
 });
+
+for (const [address, mark, unrelated, shown] of [
+  ["", "#switch-id_of_Pump", "switch.plug_a", "switch.pump"],
+  ["/plugs", ".plug-row:nth-child(1)", "switch.pump", "switch.plug_b"],
+]) {
+  test(`a change elsewhere doesn't redraw the page, and one that shows keeps its place: ${address || "the list"}`, async ({ page }) => {
+    await page.setViewportSize({ width: PHONE.width, height: 300 });
+    await openPage(page, address);
+    const first = await page.locator(mark).first().elementHandle();
+    const isStillThere = () => first.evaluate((element) => element.isConnected);
+    await changeState(page, unrelated, "off");
+    expect(await isStillThere()).toBe(true);
+
+    // Chromium keeps its place by itself. Safari doesn't, so here the page goes to the top as the new rows come in.
+    const before = await page.evaluate(() => {
+      scrollTo(0, 120);
+      const replace = Element.prototype.replaceChildren;
+      Element.prototype.replaceChildren = function replaceAndJump(...children) { replace.apply(this, children); scrollTo(0, 0); };
+      return scrollY;
+    });
+    expect(before).toBeGreaterThan(0);
+    await changeState(page, shown, "unavailable");
+    expect(await isStillThere()).toBe(false);
+    expect(await page.evaluate(() => scrollY)).toBe(before);
+  });
+}

@@ -29,7 +29,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { NODE_RED_NOTE, alreadySaid, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { NODE_RED_NOTE, alreadySaid, anyChanged, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
@@ -91,8 +91,11 @@ export class PlugList {
 
   // Home Assistant's state changed: refresh which plugs are unavailable.
   update(hass) {
+    const before = this.hass;
     this.hass = hass;
-    if (!this.problem) this.draw(); // again and again, screen readers would repeat the problem each time
+    if (this.problem || !this.plugs) return; // again and again, screen readers would repeat the problem each time
+    const shown = this.plugs.flatMap((plug) => [plug.entity_id, ...plug.switches.map((owner) => owner.in_service_entity_id)]);
+    if (anyChanged(shown, before.states, hass.states) || before.userData !== hass.userData) this.draw();
   }
 
   async load() {

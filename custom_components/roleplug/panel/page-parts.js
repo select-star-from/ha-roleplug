@@ -89,6 +89,12 @@ export function isOutOfService(virtualSwitch, states) {
   return states[virtualSwitch.in_service_entity_id]?.state === "off";
 }
 
+// Home Assistant gives the page every state again whenever anything in the home changes, in a busy one several times a
+// second. Only redraw when one of these did: redrawing can undo a tap or stop a scroll.
+export function anyChanged(entityIds, before, now) {
+  return entityIds.some((entityId) => before[entityId] !== now[entityId]);
+}
+
 // Each part by name.
 export function inServiceFirst(switches, states) {
   return [...switches].sort((first, second) =>
@@ -200,7 +206,8 @@ const HEADINGS = "h2, h3";
 // data-control: for a control whose words change, or that shares them with another.
 export const nameOfControl = (control) => control.dataset.control || control.getAttribute("aria-label") || control.id || control.textContent;
 
-export function keepFocus(area, redraw, { to = null } = {}) {
+export function keepFocus(area, change, { to = null } = {}) {
+  const redraw = () => keepPlace(change);
   const root = area.getRootNode();
   const focused = root.activeElement;
   if (!area.contains(focused)) return redraw();
@@ -213,6 +220,15 @@ export function keepFocus(area, redraw, { to = null } = {}) {
   const again = to === null && focused.isConnected ? focused : allNamed()[which];
   if (again) again.focus({ preventScroll: true });
   else focusHeading(area, heading);
+}
+
+// Safari, so every browser on an iPhone and the Home Assistant app there, goes back to the top of the page after a
+// redraw, unless it's asked right away how far the page is scrolled.
+function keepPlace(redraw) {
+  const page = document.scrollingElement;
+  const top = page.scrollTop;
+  redraw();
+  if (page.scrollTop !== top) page.scrollTop = top;
 }
 
 function headingAbove(element) {
@@ -436,6 +452,8 @@ export const STYLE = `
   button.row:hover, button.row:hover .chip.off { background: var(--roleplug-hover-plain); }
   button.row:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); }
   ha-icon { color: var(--state-icon-color); flex: 0 0 auto; }
+  /* Room for the picture, which shows a moment later: without it, the page gets shorter for that moment. 24px is Home Assistant's own size. */
+  ha-icon, ha-state-icon { min-width: var(--mdc-icon-size, 24px); min-height: var(--mdc-icon-size, 24px); }
   .name { flex: 1 1 260px; min-width: 0; }
   .name b { display: block; font-weight: var(--ha-font-weight-medium); }
   .entity { display: block; font-family: var(--ha-font-family-code); font-size: var(--ha-font-size-s); color: var(--secondary-text-color);
