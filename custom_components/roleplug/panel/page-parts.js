@@ -357,7 +357,6 @@ export const STYLE = `
           --roleplug-listed-link: 30px;                  /* links listed under each other, which 40px would spread too far */
           --roleplug-row: var(--ha-space-14);            /* shortest row: 56px */
           --roleplug-item: var(--ha-space-12);           /* a plug or switch in a card, one line: 48px */
-          --roleplug-floating: var(--ha-space-12);       /* the floating Add button: 48px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
           --roleplug-chip: 100px;                        /* narrowest status chip, so they line up */
           --roleplug-pill: var(--ha-space-8);            /* filters and warnings: 32px, pressable to 40px */
@@ -410,14 +409,6 @@ export const STYLE = `
   button.main, button.plain { border: 0; border-radius: var(--ha-border-radius-pill); min-height: var(--roleplug-target);
                               padding: var(--ha-space-2) var(--ha-space-4); font-weight: var(--ha-font-weight-medium); }
   button.main { background: var(--primary-color); color: var(--text-primary-color); }
-  /* The Add button, in the same corner as on Home Assistant's own lists, clear of an iPhone's home bar. */
-  .floating { position: fixed; z-index: 1; bottom: calc(var(--ha-space-4) + var(--safe-area-inset-bottom, 0px));
-              inset-inline-end: calc(var(--ha-space-4) + var(--safe-area-inset-right, 0px)); }
-  .floating button { display: inline-flex; align-items: center; gap: var(--ha-space-2); min-height: var(--roleplug-floating);
-                     padding-inline: var(--ha-space-5); box-shadow: var(--ha-box-shadow-l); }
-  .floating ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
-  .floating:not(:empty) + main { padding-bottom: calc(var(--roleplug-floating) + var(--ha-space-10)); } /* the last row scrolls clear of the button */
-  .floating:not(:empty) + main button { scroll-margin-bottom: calc(var(--roleplug-floating) + var(--ha-space-10)); } /* and so does one reached with Tab */
   button.plain { background: transparent; color: var(--roleplug-link); padding-inline: var(--ha-space-3); } /* Material's text button: 12px */
   button.plain:hover { background: var(--roleplug-hover-primary); }
   .icon-only { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0;
@@ -444,6 +435,10 @@ export const STYLE = `
   .about-tab { margin-bottom: var(--ha-space-4); position: relative; }
   .about-tab h2 { ${ONLY_FOR_SCREEN_READERS} }
   .about-tab p { margin: 0; }
+  .list-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-4); margin-bottom: var(--ha-space-6); }
+  .list-top .about-tab { flex: 1 1 380px; margin: 0; }
+  .nothing-yet { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; }
+  .nothing-yet p { margin: 0 0 var(--ha-space-4); }
   .switch-heading h2 { font-size: var(--ha-font-size-3xl); font-weight: var(--ha-font-weight-normal);
                                 line-height: var(--ha-line-height-condensed); margin: 0; overflow-wrap: anywhere; }
   .row-item + .row-item { border-top: var(--roleplug-line); }

@@ -92,14 +92,11 @@ class RolePlugPanel extends HTMLElement {
         ]),
       ]),
       make("nav", { className: "tabs", attributes: { "aria-label": "RolePlug" } }),
-      // Outside main: in older browsers, main (a size container) would hold the button in place instead of the window.
-      make("div", { className: "floating" }),
       make("main")
     );
     this.tabs = this.shadowRoot.querySelector("nav");
     this.menuButton = this.shadowRoot.querySelector("ha-menu-button");
     this.menuButton.narrow = this._narrow;
-    this.floating = this.shadowRoot.querySelector(".floating");
     this.main = this.shadowRoot.querySelector("main");
     this.marketplaceLink = this.shadowRoot.querySelector(".toolbar-links a");
   }
@@ -117,7 +114,6 @@ class RolePlugPanel extends HTMLElement {
     else if (wanted === LIST) this.view = new SwitchList(this._hass, { onAdd: () => goTo(PAGE_ADDRESS + ADD_ADDRESS) });
     else this.view = new SwitchPage(this._hass, decodeURIComponent(path.slice(SWITCH_ADDRESS.length)));
     this.main.replaceChildren(this.view.element);
-    this.floating.replaceChildren(...(this.view.floating ? [this.view.floating] : []));
   }
 
   // The tabs show on the two lists only; the Add and a switch's page have their own way back.

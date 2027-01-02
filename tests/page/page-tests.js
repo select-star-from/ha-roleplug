@@ -440,7 +440,7 @@ test("a switch's page still opens if RolePlug was updated and Home Assistant has
 test("without any plugs, the Plugs tab and the question about plugs say so", async ({ page }) => {
   const none = { "roleplug/plugs": { ...REPLIES["plugs tab"], plugs: [] }, "roleplug/add_choices": { ...REPLIES["adding: choices"], plugs: [] } };
   await openPage(page, "/plugs", { answering: none });
-  await expect(page.getByText("No smart plugs found in Home Assistant. New plugs show up here.")).toBeVisible();
+  await expect(page.getByText("No smart plugs found in Home Assistant. Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab.")).toBeVisible();
   await expect(page.getByRole("searchbox")).toBeHidden();
   await openPage(page, PUMP_PAGE, { answering: none });
   await press(page, "Add plug");
@@ -1670,23 +1670,21 @@ for (const [address, mark, unrelated, shown] of [
   });
 }
 
-for (const [screen, size] of [["a phone", { ...PHONE, height: 400 }], ["a computer", { width: 1400, height: 400 }]]) {
-  test(`Add virtual switch stays in the corner on ${screen}, and never hides the last switch`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await openPage(page);
-    const add = button(page, "Add virtual switch");
-    const before = await add.boundingBox();
-    expect(before.height).toBeGreaterThanOrEqual(48);
-    expect(size.height - before.y - before.height).toBe(16);
-    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    expect(await add.boundingBox()).toEqual(before);
-    const last = await page.locator(".row").last().boundingBox();
-    expect(last.y + last.height).toBeLessThanOrEqual(before.y);
+test("Add virtual switch is at the top, or in the middle while there are none", async ({ page }) => {
+  await openPage(page);
+  const add = button(page, "Add virtual switch");
+  await expect(add).toHaveCount(1);
+  await expect(page.locator(".list-top").getByRole("button")).toBeVisible();
+  await page.getByRole("link", { name: "Plugs", exact: true }).click();
+  await expect(add).toHaveCount(0);
 
-    await page.getByRole("link", { name: "Plugs", exact: true }).click();
-    await expect(add).toHaveCount(0);
-  });
-}
+  await answerNextWith(page, "roleplug/switches", "list", () => ({ switches: [] }));
+  await page.getByRole("link", { name: "Virtual switches", exact: true }).click();
+  await expect(page.getByText("You don't have any virtual switches yet.")).toBeVisible();
+  await expect(add).toHaveCount(1); // only the one in the middle
+  await add.click();
+  await expect(question(page)).toBeVisible();
+});
 
 test("each tab says what it's for, without showing its name twice", async ({ page }) => {
   await openPage(page);
