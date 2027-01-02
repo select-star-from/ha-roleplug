@@ -307,8 +307,7 @@
           "protocol": null,
           "measures_power": true
         }
-      ],
-      "node_red": false
+      ]
     },
     "moving: Pump off at night uses plug A": {
       "config": {

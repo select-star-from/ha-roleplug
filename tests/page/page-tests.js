@@ -440,7 +440,8 @@ test("a switch's page still opens if RolePlug was updated and Home Assistant has
 test("without any plugs, the Plugs tab and the question about plugs say so", async ({ page }) => {
   const none = { "roleplug/plugs": { ...REPLIES["plugs tab"], plugs: [] }, "roleplug/add_choices": { ...REPLIES["adding: choices"], plugs: [] } };
   await openPage(page, "/plugs", { answering: none });
-  await expect(page.getByText("No smart plugs found in Home Assistant. New plugs show up here.")).toBeVisible();
+  await expect(page.getByText("No smart plugs found in Home Assistant.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Once you add a smart plug to Home Assistant, RolePlug lists the plug on this tab.", { exact: true })).toBeVisible(); // on a line of its own
   await expect(page.getByRole("searchbox")).toBeHidden();
   await openPage(page, PUMP_PAGE, { answering: none });
   await press(page, "Add plug");
@@ -1700,3 +1701,39 @@ for (const [address, mark, unrelated, shown] of [
     expect(await page.evaluate(() => scrollY)).toBe(before);
   });
 }
+
+test("Add virtual switch is at the top, or in the middle while there are none", async ({ page }) => {
+  await openPage(page);
+  const add = button(page, "Add virtual switch");
+  await expect(add).toHaveCount(1);
+  await expect(page.locator(".list-top").getByRole("button")).toBeVisible();
+  await page.getByRole("link", { name: "Plugs", exact: true }).click();
+  await expect(add).toHaveCount(0);
+
+  await answerNextWith(page, "roleplug/switches", "list", () => ({ switches: [] }));
+  await page.getByRole("link", { name: "Virtual switches", exact: true }).click();
+  await expect(page.getByText("You don't have any virtual switches yet.")).toBeVisible();
+  await expect(add).toHaveCount(1); // only the one in the middle
+  const look = () => page.locator(".message").evaluate((box) => {
+    const { color, padding, textAlign } = getComputedStyle(box.querySelector("p").parentElement);
+    return [color, padding, textAlign, getComputedStyle(box.querySelector("p")).color];
+  });
+  const withoutSwitches = await look();
+  await answerNextWith(page, "roleplug/plugs", "plugs tab", () => ({ plugs: [] }));
+  await page.getByRole("link", { name: "Plugs", exact: true }).click();
+  await expect(page.getByText("No smart plugs found in Home Assistant.")).toBeVisible();
+  expect(await look()).toEqual(withoutSwitches); // both empty tabs look the same
+  await page.getByRole("link", { name: "Virtual switches", exact: true }).click();
+  await add.click();
+  await expect(question(page)).toBeVisible();
+});
+
+test("each tab says what it's for, without showing its name twice", async ({ page }) => {
+  await openPage(page);
+  await expect(page.getByText("You can create virtual switches to represent roles in your home.")).toBeVisible();
+  await expect(page.getByText("RolePlug lets you change which plugs play each role without changing your automations.")).toBeVisible();
+  expect((await page.getByRole("heading", { name: "Virtual switches", exact: true }).boundingBox()).width).toBe(1); // for screen readers
+  await page.getByRole("link", { name: "Plugs", exact: true }).click();
+  await expect(page.getByText("You can see which role each plug is assigned to.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plugs", exact: true })).toHaveCount(1);
+});

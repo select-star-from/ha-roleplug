@@ -13,7 +13,7 @@
  *     Nothing.
  */
 
-import { anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, problemBox, whatFailed } from "./page-parts.js";
+import { aboutTab, anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -39,18 +39,15 @@ export class SwitchList {
     this.countedTwice = [];
     this.problem = null;
     this.list = make("div");
+    this.addButton = () => make("button", { className: "main", text: "Add virtual switch", attributes: { type: "button" }, on: { click: onAdd } });
+    this.addAtTop = this.addButton();
     this.element = make("div", {}, [
-      make("div", { className: "top" }, [
-        make("div", {}, [
-          make("h2", { text: "Virtual switches" }),
-          make("p", {
-            className: "hint",
-            text:
-              "Named switches your automations, dashboards and voice assistants use. " +
-              "The plugs behind them can change without breaking anything.",
-          }),
+      make("div", { className: "list-top" }, [
+        aboutTab("Virtual switches", [
+          "You can create virtual switches to represent roles in your home.",
+          "RolePlug lets you change which plugs play each role without changing your automations.",
         ]),
-        make("button", { className: "main", text: "Add virtual switch", attributes: { type: "button" }, on: { click: onAdd } }),
+        this.addAtTop,
       ]),
       this.list,
     ]);
@@ -85,12 +82,15 @@ export class SwitchList {
 
   drawList() {
     this.list.replaceChildren();
+    this.addAtTop.hidden = !this.problem && this.switches?.length === 0; // then the button is in the middle
     if (this.problem) {
       this.list.append(problemBox(this.problem, { tryAgain: () => { this.problem = null; this.load(); } }));
     } else if (this.switches === null) {
       this.list.append(message("Loading…"));
     } else if (this.switches.length === 0) {
-      this.list.append(message("No virtual switches yet. Add one for each job, such as Porch Lights or Dehumidifier."));
+      this.list.append(make("div", { className: "card" }, [
+        make("div", { className: "message" }, [make("p", { text: "You don't have any virtual switches yet." }), this.addButton()]),
+      ]));
     } else {
       const sorted = inServiceFirst(this.switches, this.hass.states);
       const inService = sorted.filter((virtualSwitch) => !isOutOfService(virtualSwitch, this.hass.states));

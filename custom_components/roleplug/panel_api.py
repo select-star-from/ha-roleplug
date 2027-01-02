@@ -27,8 +27,7 @@ WHAT THIS DOES
     "roleplug/entity_id_changes": a switch's entity ids, the one that matches its name, and
         the automations and scripts that use them (matching_entity_ids.py).
     "roleplug/change_entity_ids": change them all to the chosen one and its endings.
-    "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py), and
-        whether Node-RED is set up.
+    "roleplug/plugs": the Plugs tab: every plug from its own side (plug_overview.py).
     "roleplug/energy_counted_twice": what the Energy dashboard counts twice, and what to do
         about it (energy_dashboard.py). On its own, so that the pages still work without it.
     "roleplug/set_assignable": whether a plug is offered when choosing plugs (plug_choices.py).
@@ -652,7 +651,7 @@ async def texts(
 def list_plugs(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, message: dict[str, Any]
 ) -> None:
-    connection.send_result(message["id"], {"plugs": describe_every_plug(hass), "node_red": node_red_is_set_up(hass)})
+    connection.send_result(message["id"], {"plugs": describe_every_plug(hass)})
 
 
 @websocket_api.websocket_command(
