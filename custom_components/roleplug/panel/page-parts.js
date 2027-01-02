@@ -399,7 +399,7 @@ export const STYLE = `
           --roleplug-inset-left: var(--safe-area-content-inset-left, var(--safe-area-inset-left, 0px));
           --roleplug-inset-right: var(--safe-area-content-inset-right, var(--safe-area-inset-right, 0px));
           --roleplug-bar: calc(var(--header-height, var(--ha-space-14)) + var(--roleplug-inset-top)); }
-  :host { display: block; min-height: 100vh; box-sizing: border-box; padding-bottom: var(--roleplug-inset-bottom); background: var(--primary-background-color); color: var(--primary-text-color);
+  :host { display: block; min-height: 100vh; box-sizing: border-box; padding-bottom: var(--roleplug-inset-bottom); color: var(--primary-text-color);
           font-family: var(--ha-font-family-body); font-size: var(--ha-font-size-m); line-height: var(--ha-line-height-normal); }
   .toolbar { display: flex; align-items: center; gap: var(--ha-space-2); height: var(--roleplug-bar);
              position: sticky; top: 0; z-index: 2; box-sizing: border-box;

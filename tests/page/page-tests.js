@@ -1769,3 +1769,8 @@ test("a phone's notch and home bar cover nothing, and a short page doesn't scrol
   const card = await page.locator("main .card").boundingBox();
   expect([card.x, PHONE.width - card.x - card.width]).toEqual([16 + 20, 16 + 10]);
 });
+
+test("the page doesn't paint over a theme's own background", async ({ page }) => {
+  await openPage(page, "");
+  await expect(page.locator("roleplug-panel")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});

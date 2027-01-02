@@ -20,7 +20,7 @@ Inside a group use 8px, inside a card 16px, between cards 16px, and between page
 
 ## Color
 
-Use theme variables only, so light, dark and custom themes all work.
+Use theme variables only, so light, dark and custom themes all work. Don't give the whole page a background: a theme can have its own, such as a picture.
 
 - **Primary:** the main action, links, the current tab, and On. Also the label on something just added or renamed, as Home Assistant's own "Discovered" label, but with normal text.
 - **Warning:** needs attention.
