@@ -13,7 +13,7 @@
  *     Nothing.
  */
 
-import { goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, problemBox, whatFailed } from "./page-parts.js";
+import { anyChanged, goTo, inServiceFirst, isOutOfService, keepFocus, loadCountedTwice, make, problemBox, whatFailed } from "./page-parts.js";
 import { iconOf } from "./setup-summary.js";
 
 const LIST_SWITCHES = "roleplug/switches";
@@ -59,13 +59,16 @@ export class SwitchList {
 
   // Home Assistant's state changed: refresh the status chips.
   update(hass) {
+    const before = this.hass;
     this.hass = hass;
-    if (!this.problem) this.draw(); // again and again, screen readers would repeat the problem each time
+    if (this.problem || !this.switches) return; // again and again, screen readers would repeat the problem each time
+    const shown = this.switches.flatMap((each) => [each.entity_id, each.in_service_entity_id, ...each.in_service_entity_ids_inside]);
+    if (anyChanged(shown, before.states, hass.states)) this.draw();
   }
 
   async load() {
     this.draw();
-    loadCountedTwice(this.hass).then((found) => { this.countedTwice = found.flatMap((each) => each.switch_ids); this.update(this.hass); });
+    loadCountedTwice(this.hass).then((found) => { this.countedTwice = found.flatMap((each) => each.switch_ids); if (!this.problem) this.draw(); });
     try {
       const reply = await this.hass.callWS({ type: LIST_SWITCHES });
       this.switches = reply.switches;
