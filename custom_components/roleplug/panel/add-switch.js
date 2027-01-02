@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { NO_READING, byName, canDim, choosingList, focusHeading, infoButton, keepFocus, listNames, make, problemBox, readingOf, whatFailed } from "./page-parts.js";
+import { NO_READING, byName, canDim, choosingList, couldntLoad, focusHeading, infoButton, keepFocus, listNames, make, problemBox, readingOf, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
 import { makeRunningDemo } from "./running-demo.js";
@@ -214,7 +214,10 @@ export class GuidedAdd {
         loadTexts(this.hass).catch(() => ({})), // without the explanations, the questions still work
       ]);
     } catch (error) {
-      this.element.replaceChildren(problemBox(whatFailed("Couldn't load your plugs", error)));
+      this.element.replaceChildren(couldntLoad("your plugs", error, () => {
+        keepFocus(this.element, () => this.element.replaceChildren(make("p", { className: "hint", text: "Loading…" })));
+        this.load();
+      }));
       return;
     }
     this.choices.plugs.sort((first, second) => byName(first.name, second.name));

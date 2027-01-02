@@ -36,7 +36,7 @@ import { AddScheduleCheck } from "./add-schedule-check.js";
 import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
 import {
-  NODE_RED_NOTE, byName, canDim, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon, nameOfControl,
+  NODE_RED_NOTE, byName, canDim, couldntLoad, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon, nameOfControl,
   NO_READING, problemBox, readingOf, scrollingList, whatFailed,
 } from "./page-parts.js";
 import { IN_A_CARD, MovedAutomations } from "./move-automation.js";
@@ -141,7 +141,10 @@ export class SwitchPage {
         loadTexts(this.hass).catch(() => ({})),
       ]);
     } catch (error) {
-      this.element.replaceChildren(this.backLink(), problemBox(whatFailed("Couldn't load this page", error)));
+      this.element.replaceChildren(this.backLink(), couldntLoad("this page", error, () => {
+        keepFocus(this.element, () => this.element.replaceChildren(this.backLink(), make("p", { className: "hint", text: "Loading…" })));
+        this.load();
+      }));
       return;
     }
     this.rememberInServiceInside();
