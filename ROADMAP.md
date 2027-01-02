@@ -70,11 +70,10 @@ Nothing planned right now.
   - **Firefox,** on a computer and on Android.
   - **A screen reader:** the software that reads the page aloud for people who can't see it, such as VoiceOver on an
     iPhone or TalkBack on Android. Create a virtual switch, remove a plug and undo that, and delete the virtual switch.
-- **Try the page with custom themes.** A theme sets Home Assistant's colors, fonts, and background. Home Assistant comes
-  with its own light and dark look, and RolePlug's page was only checked with those two. People also make their own
-  themes and share them for others to install, for example through HACS. RolePlug's page takes its colors from
-  whichever theme is on, so a theme with unusual colors could make text hard to read, or a button hard to see. Install
-  a few popular ones, look at every RolePlug screen, and fix what can't be read.
+- **Try the page with a few custom themes, once.** A theme gives its own values to Home Assistant's colors, and
+  RolePlug's page already uses those, so most themes should simply work. Check that RolePlug's own mixes, such as a
+  faint tint behind text, can still be read. Only fix what looks fine on Home Assistant's own pages but not on
+  RolePlug's: the rest is up to the theme.
 
 ## Ideas
 
