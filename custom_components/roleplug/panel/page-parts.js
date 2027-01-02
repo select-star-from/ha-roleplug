@@ -11,7 +11,7 @@
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
  *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
  *     readingOf(): what a sensor says now, with its unit.
- *     listNames(): "Tree, Porch Lights and Garden".
+ *     listNames(): "Tree, Porch Lights, and Garden".
  *     goTo(): moves to another Home Assistant page without reloading.
  *     STYLE: the look, from Home Assistant's own sizes and theme colours. The rules are in DESIGN.md.
  * READS / WRITES
@@ -49,12 +49,13 @@ export function make(tag, { className, text, attributes, on } = {}, children = [
   return element;
 }
 
-// "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden". Names in bold stay bold.
+// "Tree", "Tree and Porch Lights", "Tree, Porch Lights, and Garden". Names in bold stay bold.
 export function listNames(names) {
+  const and = names.length > TWO_NAMES ? ", and " : " and ";
   if (names.some((name) => name instanceof Sentence)) {
-    return names.reduce((list, name, i) => (i === names.length - 1 ? say`${list} and ${name}` : say`${list}, ${name}`));
+    return names.reduce((list, name, i) => (i === names.length - 1 ? say`${list}${and}${name}` : say`${list}, ${name}`));
   }
-  return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
+  return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")}${and}${names[names.length - 1]}` : names.join("");
 }
 
 const PLURALS = { plug: "plugs", "virtual switch": "virtual switches" };
@@ -125,6 +126,7 @@ export function canDim(states, entityId) {
 }
 
 const ONE_NAME = 1;
+const TWO_NAMES = 2;
 const INFO_ICON = "mdi:information-outline";
 const PROBLEM_ICON = "mdi:alert-circle-outline";
 

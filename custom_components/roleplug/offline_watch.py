@@ -48,6 +48,7 @@ IGNORED_OR_NOT = "update"
 
 SECONDS_PER_HOUR = 3600
 ONE_HOUR = 1
+TWO_NAMES = 2
 
 
 @dataclass
@@ -64,8 +65,10 @@ def in_hours(wait: timedelta) -> str:
 
 
 def names_in_words(names: list[str]) -> str:
-    """ "Tree", "Tree and Porch Lights", "Tree, Porch Lights and Garden" """
-    return " and ".join([part for part in (", ".join(names[:-1]), names[-1]) if part])
+    """ "Tree", "Tree and Porch Lights", "Tree, Porch Lights, and Garden" """
+    if len(names) <= TWO_NAMES:
+        return " and ".join(names)
+    return f"{', '.join(names[:-1])}, and {names[-1]}"
 
 
 class OfflineWatch:

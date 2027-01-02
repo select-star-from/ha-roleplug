@@ -894,7 +894,7 @@ export class SwitchPage {
         : [make("p", { text: "No Home Assistant automations or scripts use them." })]),
       d.node_red ? make("p", { text: "Node-RED flows can't be checked from here: check them in Node-RED." }) : null,
       make("p", { text: `${d.entities.energy ? "Their history and energy total are" : "Their history is"} lost, even if you add the switch again.` }),
-      groups.length ? make("p", { text: `It's also taken out of ${groups.join(" and ")}.` }) : null,
+      groups.length ? make("p", { text: `It's also taken out of ${listNames(groups)}.` }) : null,
       make("p", { text: d.virtual_switches.length ? "The assigned plugs and virtual switches stay as they are." : "The plugs stay as they are." }),
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: () => { this.confirmingDelete = false; this.draw(`Delete ${d.name}`); } } }),

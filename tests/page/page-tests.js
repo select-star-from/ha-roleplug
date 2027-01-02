@@ -1580,7 +1580,7 @@ test("up to three names are in the sentence itself, and more are listed below it
     });
   };
   await openWithDimmers(3);
-  await expect(page.getByText("The plugs Lamp 1, Lamp 2 and Lamp 3 can dim, but Pump shows as a switch and only turns on and off.")).toBeVisible();
+  await expect(page.getByText("The plugs Lamp 1, Lamp 2, and Lamp 3 can dim, but Pump shows as a switch and only turns on and off.")).toBeVisible();
   await expect(page.locator("small b").first()).toHaveCSS("display", "inline"); // not each name on a line of its own
   await openWithDimmers(4);
   await expect(page.getByText("These 4 plugs can dim, but Pump shows as a switch and only turns on and off.")).toBeVisible();

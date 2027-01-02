@@ -29,7 +29,7 @@ Use theme variables only, so light, dark and custom themes all work. Don't give 
 
 Always pair a color with words. On a tinted background, use the normal text color, so it stays readable (at least 4.5:1). Home Assistant's red is too faint for text: use `--roleplug-error-text` instead, and `--roleplug-error-filled` behind white text.
 
-One deliberate exception: links and buttons keep Home Assistant's own blue, so they match the rest of Home Assistant. In its light theme that's about 3:1 on white, and less on a gray, red or orange box. Links and text buttons use `--roleplug-link`, which is slightly darker on those boxes, so it's as easy to read there. Don't use blue for anything that must be read, such as a message.
+One deliberate exception: links and buttons keep Home Assistant's own blue, so they match the rest of Home Assistant. In its light theme that's about 3:1 on white, and less on a gray, red, or orange box. Links and text buttons use `--roleplug-link`, which is slightly darker on those boxes, so it's as easy to read there. Don't use blue for anything that must be read, such as a message.
 
 ## Components
 
@@ -68,6 +68,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - Something that couldn't be loaded gets a "Try again" button (`couldntLoad()`), unless it's gone.
 - **Names of automations, scripts and scenes** are often whole phrases. In a sentence or heading, set them in bold, error messages too: ``say`Couldn't read ${inBold(name)}` ``. Not in a list or a link, where the name stands alone.
 - **Names of virtual switches and plugs** in a sentence: say what they are and set them in bold, as in "the virtual switch **Porch Lights**". Put several in a list, under a label that says what they are. Not needed for the switch whose page or questions it is: that name is in the title.
+- In a list of three or more, put a comma before "and" or "or": "name, area, and icon". `listNames()` does it for names.
 - Use sentence case and American spelling, as Home Assistant does.
 
 ## Every screen must handle

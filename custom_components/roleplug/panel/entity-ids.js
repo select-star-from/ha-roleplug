@@ -17,7 +17,7 @@ import { focusHeading, make, oneAtATime, problemBox, whatFailed } from "./page-p
 const ENTITY_ID_CHANGES = "roleplug/entity_id_changes";
 const CHANGE_ENTITY_IDS = "roleplug/change_entity_ids";
 const PROBLEMS = {
-  not_valid: "can't be used. Use lowercase letters, numbers and single underscores between them.",
+  not_valid: "can't be used. Use lowercase letters, numbers, and single underscores between them.",
   too_long: "is too long. Use fewer letters.",
   taken: "is already used by something else. Try another.",
 };
@@ -84,7 +84,7 @@ export class ChangeEntityIds {
           ? [make("p", { text: "Changing the entity IDs breaks the automations and scripts below until each has the new IDs:" }),
             make("ul", {}, usedBy.map((item) => make("li", { text: item.name })))]
           : [make("p", { text: "No Home Assistant automations or scripts use the current entity IDs." })]),
-        make("p", { text: `RolePlug can't check ${nodeRed ? "dashboards, groups, voice assistants or Node-RED flows" : "dashboards, groups or voice assistants"}, so look for the current entity IDs there too.` }),
+        make("p", { text: `RolePlug can't check ${nodeRed ? "dashboards, groups, voice assistants, or Node-RED flows" : "dashboards, groups, or voice assistants"}, so look for the current entity IDs there too.` }),
       ]),
       this.problemPlace,
       make("div", { className: "buttons" }, [

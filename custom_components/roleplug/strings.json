@@ -74,7 +74,7 @@
           "title": "Edit setup: {name}",
           "description": "Pick what to change. The rest stays the same.\n\n**Plugs:** {plugs}\n**Virtual switches:** {virtual_switches}\n**Running and energy use:** {power}\n**Automatic schedule switch:** {schedule_switch}\n**Shared plugs:** {shared_plugs}\n**In service dates:** {season}\n**Offline plugs:** {offline}",
           "menu_options": {
-            "basics": "Basics: name, area and icon",
+            "basics": "Basics: name, area, and icon",
             "plugs": "Plugs",
             "virtual_switches": "Virtual switches: others it controls",
             "power": "Running and energy use",

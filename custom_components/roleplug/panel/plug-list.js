@@ -28,7 +28,7 @@
  *     "roleplug/set_assignable": whether one plug is assignable.
  */
 
-import { aboutTab, alreadySaid, anyChanged, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
+import { aboutTab, alreadySaid, anyChanged, byName, goTo, inServiceFirst, infoButton, isOutOfService, keepFocus, listNames, lookUntil, make, makeIcon, problemBox, whatFailed } from "./page-parts.js";
 import { MoveAutomation, MovedAutomations } from "./move-automation.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
@@ -74,7 +74,7 @@ export class PlugList {
     this.list = make("div", { className: "card plug-table" });
     this.moved = new MovedAutomations(hass, { onChange: (each) => this.loadUntil(() => this.plugs.some((plug) => plug.used_by.some((item) => item.name === each.name))) });
     this.tools = make("div", { className: "plug-tools" }, [
-      make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand or protocol", "aria-label": "Search plugs", autocomplete: "off" },
+      make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand, or protocol", "aria-label": "Search plugs", autocomplete: "off" },
         on: { input: (event) => { this.words = event.target.value.trim().toLowerCase(); this.draw(); } } }),
       this.filters,
       entityIdsSwitch(hass, () => this.draw()),
@@ -254,7 +254,7 @@ export class PlugList {
 
   directUses(plug) {
     const goesAround = plug.switches.length
-      ? `They go around ${plug.switches.map((owner) => owner.name).join(" and ")}, so In service doesn't stop them.`
+      ? `They go around ${listNames(plug.switches.map((owner) => owner.name))}, so In service doesn't stop them.`
       : null;
     return make("div", { className: "direct-uses" }, [
       ...(plug.used_by.length ? [useHeading("Switched directly by", goesAround), ...plug.used_by.flatMap((item) => this.directUse(plug, item))] : []),

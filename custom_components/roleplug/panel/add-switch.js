@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { NO_READING, aboutNames, byName, canDim, choosingList, couldntLoad, focusHeading, inBold, infoButton, keepFocus, make, named, oneAtATime, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
+import { NO_READING, aboutNames, byName, canDim, choosingList, couldntLoad, focusHeading, inBold, infoButton, keepFocus, listNames, make, named, oneAtATime, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
 import { makeRunningDemo } from "./running-demo.js";
@@ -81,7 +81,7 @@ const NOTHING_FROM_SWITCHES = { sensors: [], in_service_sensors: [], energy_insi
 
 const KINDS = {
   [LIGHTS]: { title: "Lights or decorations", detail: "Shows as a light: lamps, string lights, a Christmas tree", showAs: "light", example: "Christmas Tree Lights" },
-  [APPLIANCE]: { title: "An appliance", detail: "A dehumidifier, pump, heater, fan or washing machine", showAs: "switch", example: "Dehumidifier" },
+  [APPLIANCE]: { title: "An appliance", detail: "A dehumidifier, pump, heater, fan, or washing machine", showAs: "switch", example: "Dehumidifier" },
   [OTHER]: { title: "Something else", detail: "Shows as a plain on/off switch", showAs: "switch", example: "Garden Fountain" },
 };
 
@@ -517,7 +517,7 @@ export class GuidedAdd {
       ])) : [make("p", { className: "message", text: this.choices.plugs.length ? "Nothing matches." : "There are no plugs to choose from yet." })]);
     };
     drawPlugs("");
-    const find = make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand or protocol", autocomplete: "off" },
+    const find = make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand, or protocol", autocomplete: "off" },
       on: { input: () => drawPlugs(find.value) } });
     return {
       title: `Which plugs power ${this.name}?`,
@@ -943,7 +943,7 @@ export class GuidedAdd {
   }
 
   inTheWayNames() {
-    return this.inTheWay.map((other) => other.name).join(" and ");
+    return listNames(this.inTheWay.map((other) => other.name));
   }
 
   takeOutOfServiceAndSave() {

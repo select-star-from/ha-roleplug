@@ -40,6 +40,7 @@ from .form_sections import (
 )
 from .group_members import is_group, plugs_for_sharing
 from .group_power import power_from_switches, power_that_counts
+from .offline_watch import names_in_words
 from .other_virtual_switches import (
     name_of,
     running_switch_of,
@@ -105,7 +106,6 @@ HOW_TO_FIX_IT = "how_to_fix_it"
 TAKE_THIS_SWITCH_OUT = "take_this_switch_out_of_service"
 TAKE_THE_OTHER_SWITCHES_OUT = "take_the_other_switches_out_of_service"
 TAKE_OUT_OF_SERVICE_LABEL = "Take {names} out of service"
-NAMES_SEPARATOR = " and "
 
 # Words used in the menu's one-line summaries.
 NOTHING = "none"
@@ -303,7 +303,7 @@ class EditSetupSteps(ConfigSubentryFlow):
                 fix_choices = {
                     TAKE_THIS_SWITCH_OUT: TAKE_OUT_OF_SERVICE_LABEL.format(names=my_name),
                     TAKE_THE_OTHER_SWITCHES_OUT: TAKE_OUT_OF_SERVICE_LABEL.format(
-                        names=NAMES_SEPARATOR.join(other.name for other in standing_in_the_way)
+                        names=names_in_words([other.name for other in standing_in_the_way])
                     ),
                 }
         shown_values = {**self.current, **(user_input or {})}
@@ -378,7 +378,7 @@ class EditSetupSteps(ConfigSubentryFlow):
         counted = power_from_switches(self.hass, self.switch_id, plugs, virtual_switches)
         name = self.current.get(NAME, self.subentry.title)
         return "".join(
-            (one if len(names) == ONE_NAME else several).format(others=NAMES_SEPARATOR.join(f"**{each}**" for each in names), name=name)
+            (one if len(names) == ONE_NAME else several).format(others=names_in_words([f"**{each}**" for each in names]), name=name)
             for one, several, names in (
                 (ALREADY_COUNTED, SEVERAL_ALREADY_COUNTED, counted["energy_inside"]),
                 (ALSO_COUNTED, SEVERAL_ALSO_COUNT, counted["energy_above"]),
