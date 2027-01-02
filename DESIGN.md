@@ -70,7 +70,8 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - Long names and ten or more plugs
 - Keyboard use, with visible focus and targets of at least 40px (see Targets), except links inside a sentence. Redraw through `keepFocus()`.
   Focus goes back to the control that opened something once that closes. If the control is gone, it goes to the card's
-  heading, never to another control: pressing Enter twice must not switch or delete anything. Delete starts on Cancel
+  heading, never to another control: pressing Enter twice must not switch or delete anything. Delete starts on Cancel.
+  Where one of a few buttons is chosen, Tab stops once and the arrow keys choose: `oneTabStop()` and `moveByArrow()`
 - Reduced motion
 
 ## Before showing a design

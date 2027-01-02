@@ -107,6 +107,7 @@ custom_components/roleplug/
     switch-list.js             the list of switches with live status
     plug-list.js               the Plugs tab: every plug, its switches, direct uses, Assignable
     plug-features.js           a plug's maker, protocol, power and dimming, on the Plugs tab and when choosing plugs
+    radio-buttons.js           the Tab and arrow keys where one of a few buttons is chosen
     show-entity-ids.js         the switch that shows entity IDs in both lists of plugs
     add-switch.js              the guided questions: adding a switch, or changing one setting
     setup-summary.js           the setup summary, shared by the Add and a switch's page

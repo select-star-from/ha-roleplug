@@ -229,6 +229,46 @@ test("how long a plug may be offline can be changed", async ({ page }) => {
   expect(await messagesSent(page)).toContainEqual(MESSAGES["saved: Pump warns after an hour"]);
 });
 
+test("the arrow keys choose an answer, and Tab goes on to the buttons", async ({ page }) => {
+  await openPage(page, "/add");
+  const answers = page.getByRole("radio");
+  const last = await answers.count() - 1;
+  await expect(question(page)).toBeFocused();
+  await page.keyboard.press("Tab"); // nothing chosen yet: the first
+  await expect(answers.first()).toBeFocused();
+  await expect(answers.first()).not.toBeChecked();
+  await page.keyboard.press("ArrowDown");
+  await expect(answers.nth(1)).toBeFocused();
+  await expect(answers.nth(1)).toBeChecked();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowUp"); // from the first to the last
+  await expect(answers.nth(last)).toBeFocused();
+  await expect(answers.nth(last)).toBeChecked();
+  await page.keyboard.press("ArrowRight");
+  await expect(answers.first()).toBeChecked();
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: /^(Cancel|Next)$/ }).and(page.locator(":focus"))).toHaveCount(1);
+  await page.keyboard.press("Shift+Tab"); // back to the chosen one
+  await expect(answers.first()).toBeFocused();
+  await expect(question(page)).toBeVisible(); // still the same question
+});
+
+test("the arrow keys choose a filter on the Plugs tab", async ({ page }) => {
+  await openPage(page, "/plugs");
+  const filters = page.getByRole("radiogroup", { name: "Show" }).getByRole("radio");
+  await filters.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(filters.nth(1)).toBeFocused();
+  await expect(filters.nth(1)).toBeChecked();
+  await changeState(page, "switch.plug_b", "off"); // redrawn
+  await expect(filters.nth(1)).toBeFocused();
+  await page.keyboard.press("Alt+ArrowRight"); // the browser's own
+  await expect(filters.nth(1)).toBeChecked();
+  await page.keyboard.press("ArrowLeft");
+  await expect(filters.first()).toBeChecked();
+});
+
 test("only a switch with plugs of its own has a warning to set", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
   await expect(page.getByRole("button", { name: "Change In service dates" })).toBeVisible();
