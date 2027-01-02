@@ -74,13 +74,14 @@ export class PlugList {
     this.filters = make("div", { className: "filters", attributes: { role: "radiogroup", "aria-label": "Show" } });
     this.list = make("div", { className: "card plug-table" });
     this.moved = new MovedAutomations(hass, { onChange: (each) => this.loadUntil(() => this.plugs.some((plug) => plug.used_by.some((item) => item.name === each.name))) });
+    this.tools = make("div", { className: "plug-tools" }, [
+      make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand or protocol", "aria-label": "Search plugs", autocomplete: "off" },
+        on: { input: (event) => { this.words = event.target.value.trim().toLowerCase(); this.draw(); } } }),
+      this.filters,
+      entityIdsSwitch(hass, () => this.draw()),
+    ]);
     this.element = make("div", {}, [
-      make("div", { className: "plug-tools" }, [
-        make("input", { className: "text search", attributes: { type: "search", placeholder: "Search name, brand or protocol", "aria-label": "Search plugs", autocomplete: "off" },
-          on: { input: (event) => { this.words = event.target.value.trim().toLowerCase(); this.draw(); } } }),
-        this.filters,
-        entityIdsSwitch(hass, () => this.draw()),
-      ]),
+      this.tools,
       this.moved.element,
       this.list,
     ]);
@@ -131,6 +132,9 @@ export class PlugList {
   drawAll() {
     this.drawFilters();
     this.list.replaceChildren();
+    const foundNone = !this.problem && this.plugs?.length === 0;
+    this.tools.hidden = foundNone; // nothing to search or filter
+    if (foundNone) return this.list.append(make("p", { className: "message", text: "No smart plugs found in Home Assistant. New plugs show up here." }));
     if (this.problem) return this.list.append(problemBox(this.problem));
     if (this.plugs === null) return this.list.append(make("p", { className: "message", text: "Loading…" }));
     const anyDirect = this.plugs.some((plug) => plug.used_by.length + plug.watched_by.length > 0);

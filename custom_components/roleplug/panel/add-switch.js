@@ -504,7 +504,7 @@ export class GuidedAdd {
         ]),
         featuresOf(plug, this.hass.states, { onlyIcons: true }),
         whyNot(plug.entity_id) ? make("small", { className: "why", text: whyNot(plug.entity_id) }) : null,
-      ])) : [make("p", { className: "message", text: "Nothing matches." })]);
+      ])) : [make("p", { className: "message", text: this.choices.plugs.length ? "Nothing matches." : "There are no plugs to choose from yet." })]);
     };
     drawPlugs("");
     const find = make("input", { className: "text", attributes: { id: "find", type: "search", placeholder: "Search name, brand or protocol", autocomplete: "off" },

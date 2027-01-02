@@ -535,6 +535,7 @@ export const STYLE = `
 
   /* The Plugs tab */
   .plug-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-3); margin: 0 0 var(--ha-space-4); }
+  .plug-tools[hidden] { display: none; }
   .plug-tools .search { flex: 1 1 240px; max-width: 360px; }
   .filters { display: flex; flex-wrap: wrap; gap: var(--ha-space-2); }
   .ids-switch { display: flex; align-items: center; justify-content: flex-end; gap: var(--ha-space-2); min-height: var(--roleplug-target); margin-left: auto; color: var(--secondary-text-color); }
