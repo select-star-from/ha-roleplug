@@ -650,24 +650,49 @@ const OUT = "off";
 const theSwitch = (page, name) => page.getByRole("switch", { name, exact: true });
 const lastAction = async (page) => (await messagesSent(page)).at(-1);
 
-test("taking a group out of service says who goes along, and waits for a yes", async ({ page }) => {
+test("the In service toggle of a group works right away, and says that the switches in it go along", async ({ page }) => {
   await openPage(page, GARDEN_PAGE);
+  await expect(page.getByText("Also applies to the assigned virtual switches.")).toBeVisible();
   await theSwitch(page, "In service").click();
-  await expect(page.getByText("This also takes Pump and Pond out of service.")).toBeVisible();
-  await press(page, "Cancel");
-  await expect(page.getByText(/^This also takes/)).toHaveCount(0);
-  await theSwitch(page, "In service").click();
-  await press(page, "Take Garden out of service");
   expect(await lastAction(page)).toEqual({ domain: "switch", service: "turn_off", data: { entity_id: "switch.garden_in_service" } });
-});
 
-test("putting a group in service says who comes along", async ({ page }) => {
   await openPage(page, GARDEN_PAGE, { changed: { "switch.garden_in_service": OUT, "switch.pond_in_service": OUT, "switch.pump_in_service": OUT } });
   await expect(page.getByText(/^Partly in service/)).toHaveCount(0);
   await theSwitch(page, "In service").click();
-  await expect(page.getByText("This also puts Pump and Pond in service.")).toBeVisible();
-  await press(page, "Put Garden in service");
   expect(await lastAction(page)).toEqual({ domain: "roleplug", service: "put_in_service", data: { entity_id: "switch.garden_in_service" } });
+});
+
+// Pump, out of service, with a plug that Garden has in service.
+const openPumpSharing = (page) => {
+  const pump = REPLIES["Pump's page"];
+  const pond = { id: "id_of_Pond", name: "Pond", in_service_entity_id: "switch.pond_in_service" };
+  const garden = { id: "id_of_Garden", name: "Garden", in_service_entity_id: "switch.garden_in_service", inside: [pond, { id: "id_of_Pump", name: "Pump", in_service_entity_id: "switch.pump_in_service" }] };
+  return openPage(page, PUMP_PAGE, { changed: { "switch.pump_in_service": OUT }, answering: { "roleplug/switch": { ...pump, plugs: [{ ...pump.plugs[0], shared_with: [garden] }] } } });
+};
+
+test("putting a switch in service asks first when a shared plug takes others out", async ({ page }) => {
+  await openPumpSharing(page);
+  await expect(page.getByText(/^Also applies to/)).toHaveCount(0);
+  await theSwitch(page, "In service").click();
+  const box = page.locator(".explain").filter({ has: button(page, "Put Pump in service") });
+  await expect(box.getByText("This virtual switch shares a plug with Pump and goes out of service:")).toBeVisible();
+  await expect(box.getByText("This virtual switch goes out of service too:")).toBeVisible();
+  await expect(box.getByRole("link")).toHaveText(["Garden", "Pond"]);
+  await press(page, "Cancel");
+  await expect(box).toHaveCount(0);
+  expect((await messagesSent(page)).filter(({ service }) => service === "put_in_service")).toEqual([]);
+
+  await theSwitch(page, "In service").click();
+  await press(page, "Put Pump in service");
+  expect(await lastAction(page)).toEqual({ domain: "roleplug", service: "put_in_service", data: { entity_id: "switch.pump_in_service" } });
+});
+
+test("the question goes away once the other switch is out of service", async ({ page }) => {
+  await openPumpSharing(page);
+  await theSwitch(page, "In service").click();
+  await expect(button(page, "Put Pump in service")).toBeVisible();
+  await changeState(page, "switch.garden_in_service", OUT);
+  await expect(button(page, "Put Pump in service")).toHaveCount(0);
 });
 
 test("a switch with none in it goes out of service without a question", async ({ page }) => {
@@ -1272,9 +1297,9 @@ test("Delete starts on Cancel, so pressing Enter twice deletes nothing", async (
   expect((await messagesSent(page)).filter(({ type }) => type === "roleplug/delete_switch")).toEqual([]);
 });
 
-for (const answer of ["Cancel", "Take Garden out of service"]) {
+for (const answer of ["Cancel", "Put Pump in service"]) {
   test(`a question about others goes back to its toggle: ${answer}`, async ({ page }) => {
-    await openPage(page, GARDEN_PAGE);
+    await openPumpSharing(page);
     const toggle = page.getByRole("switch", { name: "In service", exact: true });
     await byKeyboard(page, toggle);
     await byKeyboard(page, button(page, answer));

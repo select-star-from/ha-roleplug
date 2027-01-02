@@ -21,8 +21,8 @@
  *     itself, so it goes below them at full width, or one side would be far longer than the other.
  *     Putting it in service while another switch has a shared plug in service asks
  *     first, then swaps them in one step (the roleplug.put_in_service action).
- *     In service and Automatic schedule take the virtual switches in this one along: it says who
- *     first, and shows when only some of them are.
+ *     In service and Automatic schedule take the virtual switches in this one along: it says so
+ *     below the toggle, and shows when only some of them are.
  *     More than ten plugs or switches in a card scroll inside it.
  * READS
  *     "roleplug/switch" (panel_api.py) when the page opens; live states from Home Assistant.
@@ -109,7 +109,7 @@ export class SwitchPage {
     this.texts = {};
     this.problem = "";
     this.said = false; // whether the problem has been on screen
-    this.asking = null; // { on }: the open question about In service, when others go along
+    this.asking = null; // { on }: the open question about In service, when a shared plug takes others out
     this.opener = null; // the name of the control that opened what's open now: focus goes back there
     this.confirmingDelete = false;
     this.helpOpen = null;
@@ -383,7 +383,7 @@ export class SwitchPage {
       this.brightness(Boolean(why)),
       this.line("In service", this.serviceDates(),
         this.slider(inService, IN_SERVICE, () => this.askAboutService(!inService)),
-        { help: IN_SERVICE_HELP, extra: this.partlyInService() }),
+        { help: IN_SERVICE_HELP, extra: this.partlyInService(), below: this.serviceAppliesTo() }),
       this.isAsking(inService) ? this.serviceQuestion() : null,
     ].filter(Boolean);
     const schedule = d.entities.automatic_schedule;
@@ -399,17 +399,17 @@ export class SwitchPage {
   // ── Switches that go along ─────────────────────────────────────────────
   // A question is open until it's answered, or what it asks has happened some other way.
   isAsking(isOnNow) {
-    return Boolean(this.asking) && this.asking.on !== isOnNow;
+    return Boolean(this.asking) && this.asking.on !== isOnNow && this.switchesInTheWay().length > 0;
   }
 
   // One question, in place: Cancel, or do what the button says. Either way, back to the toggle that asked it.
-  question(sentences, action, onYes) {
+  question(what, action, onYes) {
     const close = () => {
       this.asking = null;
       this.draw(IN_SERVICE);
     };
     return make("div", { className: "explain" }, [
-      ...sentences.filter(Boolean).map((text) => make("p", { text })),
+      ...what,
       make("div", { className: "buttons tight" }, [
         make("button", { className: "plain", text: "Cancel", attributes: { type: "button" }, on: { click: close } }),
         make("span", { className: "space" }),
@@ -429,11 +429,10 @@ export class SwitchPage {
   }
 
   // The switches in it that go along when it goes in service, and those that can't: another switch
-  // has one of their plugs in service. Those stepping aside for this one aren't in the way any more.
+  // has one of their plugs in service.
   whoGoesIn() {
-    const steppingAside = new Set(this.switchesInTheWay().flatMap((other) => [other, ...other.inside]).map((each) => each.id));
     const out = this.details.switches_inside.filter((inside) => isOutOfService(inside, this.hass.states));
-    const inTheWayOf = (inside) => inside.shared_with.filter((other) => !steppingAside.has(other.id) && this.state(other.in_service_entity_id) === STATE_ON);
+    const inTheWayOf = (inside) => inside.shared_with.filter((other) => this.state(other.in_service_entity_id) === STATE_ON);
     return {
       going: out.filter((inside) => !inTheWayOf(inside).length),
       staying: out.filter((inside) => inTheWayOf(inside).length).map((inside) => ({ name: inside.name, because: namesOf(inTheWayOf(inside)) })),
@@ -458,32 +457,36 @@ export class SwitchPage {
     ]);
   }
 
+  serviceAppliesTo() {
+    const { length } = this.details.switches_inside;
+    return length ? make("small", { className: "applies-to", text: `Also applies to the assigned virtual ${length === ONE_NAME ? "switch" : "switches"}.` }) : null;
+  }
+
+  // Only when it takes others out of service: the ones in it go along without asking.
   askAboutService(on) {
-    const others = on ? [...this.switchesInTheWay(), ...this.whoGoesIn().going]
-      : this.details.switches_inside.filter((inside) => !isOutOfService(inside, this.hass.states));
-    if (!others.length) return on ? this.putInService() : this.takeOutOfService();
+    if (!on) return this.takeOutOfService();
+    if (!this.switchesInTheWay().length) return this.putInService();
     this.asking = { on };
     this.draw();
   }
 
   serviceQuestion() {
-    const { name, switches_inside: inside } = this.details;
-    const inServiceNow = (switches) => namesOf(switches.filter((each) => !isOutOfService(each, this.hass.states)));
-    if (!this.asking.on) {
-      const going = inServiceNow(inside);
-      return this.question([going.length ? `This also takes ${listNames(going)} out of service.` : null],
-        `Take ${name} out of service`, () => this.takeOutOfService());
-    }
-    const inTheWay = this.switchesInTheWay();
-    const steppingAside = namesOf(inTheWay);
-    const withThem = inServiceNow(inTheWay.flatMap((other) => other.inside)).filter((each) => each !== name && !steppingAside.includes(each));
-    const { going, staying } = this.whoGoesIn();
+    const { id, name } = this.details;
+    const sharing = this.switchesInTheWay();
+    const known = new Set([id, ...sharing.map((other) => other.id)]);
+    const withThem = new Map(sharing.flatMap((other) => other.inside)
+      .filter((each) => !known.has(each.id) && !isOutOfService(each, this.hass.states)).map((each) => [each.id, each]));
     return this.question([
-      steppingAside.length ? `${listNames(steppingAside)} ${areOrIs(steppingAside)} in service on a plug ${name} shares. Only one can be in service at a time.` : null,
-      withThem.length ? `This also takes ${listNames(withThem)} out of service.` : null,
-      going.length ? `This also puts ${listNames(namesOf(going))} in service.` : null,
-      ...staying.map((each) => this.staysOut(each)),
-    ], steppingAside.length ? `Take ${listNames(steppingAside)} out and put ${name} in service` : `Put ${name} in service`, () => this.putInService());
+      ...this.goingOut(sharing, `This virtual switch shares a plug with ${name} and goes out of service:`,
+        `These virtual switches share a plug with ${name} and go out of service:`),
+      ...this.goingOut([...withThem.values()], "This virtual switch goes out of service too:", "These virtual switches go out of service too:"),
+    ], `Put ${name} in service`, () => this.putInService());
+  }
+
+  goingOut(switches, headingForOne, heading) {
+    if (!switches.length) return [];
+    const label = switches.length === ONE_NAME ? headingForOne : heading;
+    return [make("p", { text: label }), this.linksTo(switches, label)];
   }
 
   // The switches in it with an Automatic schedule that isn't what's asked for yet.
@@ -515,8 +518,12 @@ export class SwitchPage {
   virtualSwitchesUnder(switches, headingForOne, heading) {
     if (!switches.length) return null;
     const label = switches.length === ONE_NAME ? headingForOne : heading;
+    return make("small", {}, [document.createTextNode(label), this.linksTo(switches, label)]);
+  }
+
+  linksTo(switches, label) {
     const rows = switches.map(({ id, name }) => make("div", {}, [this.link({ name, edit_path: SWITCH_PAGE + id })]));
-    return make("small", {}, [document.createTextNode(label), make("div", { className: "checked-by" }, scrollingList(label, rows))]);
+    return make("div", { className: "checked-by" }, scrollingList(label, rows));
   }
 
   turnSchedule(on) {
