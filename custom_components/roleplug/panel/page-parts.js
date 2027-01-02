@@ -622,9 +622,18 @@ export const STYLE = `
   /* One switch's page */
   button.back { display: inline-flex; align-items: center; gap: var(--ha-space-2); margin: 0 0 var(--ha-space-2) calc(-1 * var(--ha-space-4)); }
   button.back ha-icon { --mdc-icon-size: var(--roleplug-small-icon); color: inherit; }
-  .switch-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); margin: 0 0 var(--ha-space-6); }
-  .switch-heading .title { min-width: 0; }
+  .switch-heading { display: flex; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); margin: 0 0 var(--ha-space-6); }
+  .switch-heading > * { flex: none; }
+  .switch-heading .title { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
   .switch-heading .space { flex: 1; }
+  /* Two rows, however long the name is: the icon and name, then the status and the button, its text ending where the cards do. */
+  @container (max-width: 600px) {
+    .switch-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: var(--ha-space-3); }
+    .switch-heading .title { grid-column: 2 / -1; }
+    .switch-heading .chip { grid-column: 1 / 3; justify-self: start; }
+    .switch-heading .space { display: none; }
+    .switch-heading button { margin-right: calc(-1 * var(--ha-space-3)); }
+  }
   .note { display: flex; align-items: center; gap: var(--ha-space-3); background: var(--roleplug-warning-tint);
           border-radius: var(--ha-border-radius-md); padding: var(--ha-space-2) var(--ha-space-2) var(--ha-space-2) var(--ha-space-4); margin: 0 0 var(--ha-space-4); }
   .note span { flex: 1; }
