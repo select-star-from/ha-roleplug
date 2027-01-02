@@ -401,6 +401,7 @@ export const STYLE = `
           --roleplug-item: var(--ha-space-12);           /* a plug, switch or automation in a card, one line: 48px */
           --roleplug-small-icon: var(--ha-space-5);      /* icon beside text: 20px */
           --roleplug-chip: 100px;                        /* narrowest status chip, so they line up */
+          --roleplug-plugs-width: 1040px;                /* the Plugs tab: as Home Assistant's automation editor */
           --roleplug-pill: var(--ha-space-8);            /* filters and warnings: 32px, pressable to 40px */
           --roleplug-pill-reach: calc((var(--roleplug-pill) - var(--roleplug-target)) / 2);
           --roleplug-toggle-width: var(--ha-space-12); --roleplug-toggle-height: var(--ha-space-6);
@@ -489,6 +490,9 @@ export const STYLE = `
 
   /* The list of switches */
   .about-tab { margin-bottom: var(--ha-space-4); position: relative; }
+  main.for-switches { max-width: var(--ha-content-width-narrow); }
+  main.for-plugs { max-width: var(--roleplug-plugs-width); }
+  .about-tab p { text-wrap: pretty; } /* no last line with a single word */
   .about-tab h2 { ${ONLY_FOR_SCREEN_READERS} }
   .about-tab p { margin: 0; }
   .list-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-4); margin-bottom: var(--ha-space-6); }
@@ -496,18 +500,19 @@ export const STYLE = `
   .switch-heading h2 { font-size: var(--ha-font-size-3xl); font-weight: var(--ha-font-weight-normal);
                                 line-height: var(--ha-line-height-condensed); margin: 0; overflow-wrap: anywhere; }
   .row-item + .row-item { border-top: var(--roleplug-line); }
-  button.row { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ha-space-2) var(--ha-space-4); text-align: left;
+  /* The status has a column of its own, also where there's none, so the details line up in both lists. */
+  button.row { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(var(--roleplug-chip), auto); align-items: center; gap: var(--ha-space-2) var(--ha-space-4); text-align: left;
                background: transparent; color: inherit; border: 0; padding: var(--ha-space-2) var(--ha-space-4); min-height: var(--roleplug-row); }
   button.row:hover, button.row:hover .chip.off { background: var(--roleplug-hover-plain); }
   button.row:focus-visible { outline-offset: calc(-1 * var(--ha-border-width-md)); }
   ha-icon { color: var(--state-icon-color); flex: 0 0 auto; }
   /* Room for the picture, which shows a moment later: without it, the page gets shorter for that moment. 24px is Home Assistant's own size. */
   ha-icon, ha-state-icon { min-width: var(--mdc-icon-size, 24px); min-height: var(--mdc-icon-size, 24px); }
-  .name { flex: 1 1 260px; min-width: 0; }
+  .name { min-width: 0; }
   .name b { display: block; font-weight: var(--ha-font-weight-medium); }
   .entity { display: block; font-family: var(--ha-font-family-code); font-size: var(--ha-font-size-s); color: var(--secondary-text-color);
             overflow-wrap: anywhere; }
-  .detail { flex: 0 1 280px; color: var(--secondary-text-color); }
+  .detail { color: var(--secondary-text-color); }
   .chip { padding: var(--ha-space-1) var(--ha-space-3); border-radius: var(--ha-border-radius-pill); font-size: var(--ha-font-size-s);
           font-weight: var(--ha-font-weight-medium); white-space: nowrap; min-width: var(--roleplug-chip); box-sizing: border-box; text-align: center;
           color: var(--primary-text-color); }
@@ -521,11 +526,9 @@ export const STYLE = `
   .list-heading:first-child { margin-top: 0; }
   .out-of-service > .row ha-icon, .out-of-service > .row .name b { color: var(--secondary-text-color); }
   .out-of-service > .row .name b { font-weight: var(--ha-font-weight-normal); }
-  .out-of-service > .row .detail { margin-right: calc(var(--roleplug-chip) + var(--ha-space-4)); } /* where the status would be */
   @container (max-width: 600px) {
-    .out-of-service > .row .detail { margin-right: 0; }
     /* Status stays at the end of the first line; the details go under the name. */
-    button.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+    button.row { grid-template-columns: auto minmax(0, 1fr) auto; }
     button.row .detail { grid-area: 2 / 2 / auto / -1; }
   }
   .message { padding: var(--ha-space-8) var(--ha-space-4); text-align: center; color: var(--secondary-text-color); }

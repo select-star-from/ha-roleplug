@@ -114,6 +114,7 @@ class RolePlugPanel extends HTMLElement {
     else if (wanted === ADD) this.view = new GuidedAdd(this._hass, { onDone: () => goTo(PAGE_ADDRESS) });
     else if (wanted === LIST) this.view = new SwitchList(this._hass, { onAdd: () => goTo(PAGE_ADDRESS + ADD_ADDRESS) });
     else this.view = new SwitchPage(this._hass, decodeURIComponent(path.slice(SWITCH_ADDRESS.length)));
+    this.main.className = wanted === LIST ? "for-switches" : wanted === PLUGS ? "for-plugs" : ""; // how wide
     this.main.replaceChildren(this.view.element);
   }
 

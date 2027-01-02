@@ -142,7 +142,6 @@ export class SwitchList {
   }
 }
 
-// In place of the switches.
 // "Basement · 1 plug · running · energy", or "2 of 3 virtual switches in service" when some aren't
 // the way the switch itself is.
 function describe(virtualSwitch, states, countedTwice) {

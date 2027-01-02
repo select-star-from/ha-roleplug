@@ -1867,3 +1867,25 @@ test("removing a plug can be undone, and a refusal keeps Undo", async ({ page })
   expect(sent[0]).toEqual(["switch.strip_1", "switch.strip_3"]);
   expect(sent.at(-1)).toEqual(["switch.strip_1", "switch.strip_2", "switch.strip_3"]);
 });
+
+test("each page is as wide as it needs, and the status stays at the end of the line", async ({ page }) => {
+  const outOfService = { "switch.pond_in_service": "off" };
+  const widths = [];
+  await page.setViewportSize({ width: 1500, height: 900 });
+  for (const address of ["", "/plugs", PUMP_PAGE]) {
+    await openPage(page, address, { changed: outOfService });
+    await expect(page.locator("main .card").first()).toBeVisible();
+    widths.push((await page.locator("main").boundingBox()).width);
+  }
+  expect(widths).toEqual([720, 1040, 1280]);
+
+  await page.setViewportSize({ width: 720, height: 900 });
+  await openPage(page, "", { changed: outOfService });
+  await expect(page.locator(".out-of-service .row")).toBeVisible();
+  const starts = await page.locator("button.row .detail").evaluateAll((all) => all.map((detail) => detail.getBoundingClientRect().left));
+  expect(new Set(starts).size).toBe(1); // also in the list of those out of service
+  const row = page.locator("button.row", { has: page.locator(".chip") }).first();
+  const [line, name, status] = await Promise.all([row, row.locator(".name"), row.locator(".chip")].map((part) => part.boundingBox()));
+  expect(status.x + status.width).toBeGreaterThan(line.x + line.width - 30);
+  expect(Math.abs(status.y + status.height / 2 - (name.y + name.height / 2))).toBeLessThan(2);
+});
