@@ -50,7 +50,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Create button:** at the top of the list, and scrolls away with the page. When the list is empty, in the middle of the card instead, below a sentence that says so.
 - **Hover:** a faint tint of the button's own color (Material's state layer), not the gray surface color.
 - **Icons:** Material Design Icons through `ha-icon`, never text symbols such as ⓘ, ⚠ or ×.
-- **Toggles:** apply immediately, with no Save button.
+- **Toggles:** the size of Home Assistant's own, 48px by 24px. They apply immediately, with no Save button.
 - **Brightness slider:** applies when let go. Don't redraw while it's being dragged. The percentage is beside its label.
 - **Confirmations:** ask in place, next to the control, not in a dialog: the question before deleting is long, and Home Assistant's own dialogs aren't always there for a custom page. Ask only before deleting or when another switch is affected. Deleting starts on Cancel, and its button is red.
 - **Problems:** use `problemBox()`: normal text and an icon on a faint red background, right where the problem is.

@@ -391,7 +391,7 @@ export const STYLE = `
           --roleplug-chip: 100px;                        /* narrowest status chip, so they line up */
           --roleplug-pill: var(--ha-space-8);            /* filters and warnings: 32px, pressable to 40px */
           --roleplug-pill-reach: calc((var(--roleplug-pill) - var(--roleplug-target)) / 2);
-          --roleplug-toggle-width: var(--ha-space-12); --roleplug-toggle-height: var(--ha-space-7);
+          --roleplug-toggle-width: var(--ha-space-12); --roleplug-toggle-height: var(--ha-space-6);
           --roleplug-toggle-edge: 3px;                   /* between the knob and the toggle's edge */
           --roleplug-toggle-knob: calc(var(--roleplug-toggle-height) - 2 * var(--roleplug-toggle-edge));
           --roleplug-toggle-reach: calc((var(--roleplug-toggle-height) - var(--roleplug-target)) / 2);

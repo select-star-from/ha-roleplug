@@ -1821,3 +1821,11 @@ test("whatever shows only an icon says what it is on hover", async ({ page }) =>
   }
   await expect(page.locator(".toolbar-links a").first()).toHaveAttribute("title", "Marketplace");
 });
+
+test("a toggle is as big as Home Assistant's, with a larger target", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  const toggle = page.getByRole("switch", { name: "In service", exact: true });
+  const size = await toggle.boundingBox();
+  expect([size.width, size.height]).toEqual([48, 24]);
+  expect(await pressableHeight(toggle)).toBeGreaterThanOrEqual(TARGET);
+});
