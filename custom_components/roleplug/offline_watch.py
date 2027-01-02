@@ -2,7 +2,7 @@
 
 WHAT THIS DOES
     Looks again whenever a plug's state or In service changes, and when the next plug's time is up.
-    offline_plugs.py decides what to warn about. The warnings appear under Settings > Repairs, and
+    offline_plugs.py decides what to warn about. The warnings appear under Settings > System > Repairs, and
     go away by themselves when there's no reason for them any more.
     Someone pressing Ignore there is remembered, as Home Assistant forgets it once a warning goes away.
     After a restart the time starts again: plugs may take a while to load.

@@ -164,7 +164,7 @@
         },
         "offline": {
           "title": "Offline plugs",
-          "description": "Shows a warning under Settings > Repairs when one of {name}'s plugs has been offline for this long. The warning goes away when the plug is back, or when {name} goes out of service.\n\n- **24 hours** suits most things. Short dropouts pass unnoticed.\n- **1 or 8 hours** suits something you'd miss sooner, such as a freezer.\n- **Never** suits a plug you unplug often.\n\n**Want it on your phone?** Make an automation with {name}'s *Plug offline* sensor. That sensor turns on as soon as a plug goes offline, whatever time you chose here.\n\nVirtual switches assigned to {name} have their own setting.",
+          "description": "Shows a warning under Settings > System > Repairs when one of {name}'s plugs has been offline for this long. The warning goes away when the plug is back, or when {name} goes out of service.\n\n- **24 hours** suits most things. Short dropouts pass unnoticed.\n- **1 or 8 hours** suits something you'd miss sooner, such as a freezer.\n- **Never** suits a plug you unplug often.\n\n**Want it on your phone?** Make an automation with {name}'s *Plug offline* sensor. That sensor turns on as soon as a plug goes offline, whatever time you chose here.\n\nVirtual switches assigned to {name} have their own setting.",
           "data": {
             "warn_offline_after": "Warn after"
           }
@@ -275,7 +275,7 @@
       "fields": {
         "entity_id": {
           "name": "Virtual switch",
-          "description": "The virtual switch, or any entity on its device (e.g. its In service switch)."
+          "description": "The virtual switch, or any entity on its device (for example, its In service switch)."
         }
       }
     }

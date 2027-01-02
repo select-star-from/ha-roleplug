@@ -298,7 +298,7 @@ Only the name and what the switch controls are needed to create it. The rest can
 **RolePlug puts a notice in Home Assistant's Repairs. If you need an urgent warning, make your own automation**
 ([example below](#get-an-urgent-warning)).
 
-The notice appears under **Settings > Repairs** once a plug has been offline for 24 hours. For each virtual
+The notice appears under **Settings > System > Repairs** once a plug has been offline for 24 hours. For each virtual
 switch you can change that to 1 or 8 hours, or to never, for the plug you keep borrowing.
 
 - **Only what's in use:** plugs of a virtual switch that's out of service are left out, so a box of Christmas
