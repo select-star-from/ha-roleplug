@@ -17,7 +17,7 @@
  */
 
 // A sentence with a name in bold: say`Couldn't read ${inBold(item.name)}`. Goes wherever make takes a text.
-// For automations, scripts and scenes: their names are often whole phrases, which read as part of the sentence.
+// Names are often whole phrases, which read as part of the sentence.
 class Sentence {
   constructor(pieces) {
     this.pieces = pieces;
@@ -53,6 +53,24 @@ export function listNames(names) {
     return names.reduce((list, name, i) => (i === names.length - 1 ? say`${list} and ${name}` : say`${list}, ${name}`));
   }
   return names.length > ONE_NAME ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
+}
+
+const PLURALS = { plug: "plugs", "virtual switch": "virtual switches" };
+const MOST_IN_A_SENTENCE = 3;
+
+// "the plug Porch outlet" or "the plugs Tree and Porch outlet", names in bold. the: "The" to start a sentence.
+export function named(kind, names, the = "the") {
+  return say`${the} ${names.length === ONE_NAME ? kind : PLURALS[kind]} ${listNames(names.map(inBold))}`;
+}
+
+// A sentence about them: tell gets who it's about. With more than three it says how many, and they're listed below it.
+export function aboutNames(kind, names, tell, the = "the") {
+  if (names.length <= MOST_IN_A_SENTENCE) return [make("span", { text: tell(named(kind, names, the)) })];
+  const these = `${the === "the" ? "these" : "These"} ${names.length} ${PLURALS[kind]}`;
+  return [
+    make("span", { text: tell(these) }),
+    make("div", { className: "names-below" }, scrollingList(these, names.map((name) => make("div", { text: name })))),
+  ];
 }
 
 export function goTo(path) {
@@ -637,6 +655,8 @@ export const STYLE = `
   .note { display: flex; align-items: center; gap: var(--ha-space-3); background: var(--roleplug-warning-tint);
           border-radius: var(--ha-border-radius-md); padding: var(--ha-space-2) var(--ha-space-2) var(--ha-space-2) var(--ha-space-4); margin: 0 0 var(--ha-space-4); }
   .note span { flex: 1; }
+  .note.about { display: block; }
+  .names-below { margin-top: var(--ha-space-1); }
   .note.counted-twice { flex-direction: column; align-items: flex-start; margin-top: var(--ha-space-3); }
   .counted-twice p { margin: 0 0 var(--ha-space-2); }
   .page-columns { display: flex; flex-wrap: wrap; gap: var(--ha-space-4); align-items: flex-start; margin-bottom: var(--ha-space-4); }
@@ -667,6 +687,7 @@ export const STYLE = `
   .line .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .line .what b { display: flex; align-items: center; font-weight: var(--ha-font-weight-medium); }
   .line .what small { display: block; color: var(--secondary-text-color); font-size: var(--ha-font-size-s); }
+  .line .what small b { display: inline; font-weight: bold; }
   .schedule-users .checked-by { list-style: none; margin: 0 0 calc(-1 * var(--ha-space-1)); padding: 0; }
   .checked-by a { display: block; line-height: var(--ha-space-4); padding: calc((var(--roleplug-listed-link) - var(--ha-space-4)) / 2) 0; }
   .schedule-users .direct-use span a { padding: calc((var(--roleplug-target) - 1em) / 2) 0; }

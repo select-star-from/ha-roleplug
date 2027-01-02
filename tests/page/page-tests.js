@@ -93,7 +93,7 @@ test("it says which other plugs would switch along", async ({ page }) => {
   await answerNextWith(page, "roleplug/move_automation", NIGHT, ({ moves }) => ({ moves: [{ ...moves[0], also: ["Plug C"] }], still_used_in: [] }));
   await page.getByRole("button", { name: /switch Plug A directly/ }).click();
   await press(page, "Use Pump instead of Plug A in Pump off at night");
-  await expect(page.getByText("Pump also switches Plug C, so this automation would too.")).toBeVisible();
+  await expect(page.getByText("Pump also switches the plug Plug C, so this automation would too.")).toBeVisible();
 });
 
 test("it shows the brightness and fade that go along", async ({ page }) => {
@@ -127,7 +127,7 @@ const changeIt = async (page) => {
   await useItInstead(page);
   await answerNext(page, "roleplug/moved_automations", CHANGED);
   await press(page, "Change this automation");
-  await expect(page.getByText("Now uses Pump")).toBeVisible();
+  await expect(page.getByText("Now uses the virtual switch Pump")).toBeVisible();
 };
 
 test("changing an automation stores how it was first, and Undo puts it back", async ({ page }) => {
@@ -146,7 +146,7 @@ test("a changed automation is no longer flagged, as soon as Home Assistant has r
   await useItInstead(page);
   await answerNext(page, "roleplug/moved_automations", CHANGED);
   await press(page, "Change this automation");
-  await expect(page.getByText("Now uses Pump")).toBeVisible();
+  await expect(page.getByText("Now uses the virtual switch Pump")).toBeVisible();
   // Until now the recorded answer still had it, as just before the reload. This is the next one.
   await answerNextWith(page, "roleplug/plugs", "plugs tab", ({ plugs }) => ({ plugs: plugs.map((plug) => ({ ...plug, used_by: [] })) }));
   await expect(page.getByRole("button", { name: /switch Plug A directly/ })).toHaveCount(0);
@@ -341,9 +341,9 @@ test("a switch with only virtual switches in it can track their energy, and says
   await press(page, "Next");
   await expect(question(page)).toHaveText("Keep a running total of the energy Terrace uses?"); // Running isn't asked
   await expect(page.getByText(/^Power readings from .*, now 40/)).toBeVisible();
-  await expect(page.getByText(/^Already counted/)).toHaveCount(0);
+  await expect(page.getByText(/^This total includes/)).toHaveCount(0);
   await page.getByRole("radio", { name: /^Yes/ }).click();
-  await expect(page.getByText("Already counted in Pump. If you add both to the Energy dashboard, set Upstream device there to Terrace for its switches.")).toBeVisible();
+  await expect(page.getByText("This total includes the virtual switch Pump. If you add both to the Energy dashboard, set the Upstream device of Pump to Terrace there.")).toBeVisible();
   await press(page, "Next");
   await page.getByRole("radio", { name: /^No/ }).click();
   await press(page, "Next");
@@ -354,7 +354,7 @@ test("a switch with only virtual switches in it can track their energy, and says
 test("a switch in a group that tracks energy says so too", async ({ page }) => {
   await openPage(page, PUMP_PAGE);
   await press(page, "Change Energy use");
-  await expect(page.getByText("Also counted in Garden. If you add both to the Energy dashboard, set Pump's Upstream device there to Garden.")).toBeVisible();
+  await expect(page.getByText("The virtual switch Garden includes this total. If you add both to the Energy dashboard, set the Upstream device of Pump to Garden there.")).toBeVisible();
 });
 
 test("energy this season says which day it counts from, and isn't there before the first season", async ({ page }) => {
@@ -597,7 +597,7 @@ test("a refused save goes back to the question it's about, and says why", async 
   await press(page, "Save");
 
   await expect(question(page)).toHaveText("Which plugs power Pump?");
-  await expect(page.getByRole("alert")).toContainText("Pond is in service on one of these plugs");
+  await expect(page.getByRole("alert")).toContainText("The virtual switch Pond is in service on one of these plugs");
   await expect(page.getByRole("button", { name: "Take Pond out of service and save" })).toBeVisible();
   expect(await messagesSent(page)).toContainEqual(MESSAGES["refused: Pump with plug B, where Pond is in service"]);
 });
@@ -607,7 +607,7 @@ const FAILURES = [
   ["switch.turn_off", "Pump on or off", "Couldn't turn off Pump"],
   ["switch.turn_off", "In service", "Couldn't take Pump out of service"],
   ["switch.turn_off", "Automatic schedule", "Couldn't turn off Pump's Automatic schedule switch"],
-  ["roleplug/update_switch", "Remove Plug A from Pump", "Couldn't remove Plug A from Pump"],
+  ["roleplug/update_switch", "Remove Plug A from Pump", "Couldn't remove the plug Plug A from Pump"],
   ["roleplug/delete_switch", "Delete Pump", "Couldn't delete Pump"],
 ];
 for (const [kind, control, said] of FAILURES) {
@@ -684,7 +684,7 @@ test("a plug that can't be removed says why in words, not in code", async ({ pag
   await openPage(page, PUMP_PAGE);
   await answerNext(page, "roleplug/update_switch", "refused: Pump with plug B, where Pond is in service");
   await press(page, "Remove Plug A from Pump");
-  await expect(page.getByRole("alert")).toContainText("Couldn't remove Plug A from Pump: Pond is in service on one of these plugs");
+  await expect(page.getByRole("alert")).toContainText("Couldn't remove the plug Plug A from Pump: the virtual switch Pond is in service on one of these plugs");
 });
 
 // ── Switches that go along ────────────────────────────────────────────────
@@ -794,7 +794,7 @@ const addCheck = async (page) => {
   await openCheck(page);
   await answerNext(page, "roleplug/moved_automations", "changed by RolePlug: Water the garden");
   await press(page, "Change this automation");
-  await expect(page.getByText("Now checks Pump's Automatic schedule switch")).toBeVisible();
+  await expect(page.getByText("Now checks the Automatic schedule switch of the virtual switch Pump")).toBeVisible();
 };
 
 test("an automation that ignores the Automatic schedule can be made to check it, with Undo", async ({ page }) => {
@@ -807,7 +807,7 @@ test("an automation that ignores the Automatic schedule can be made to check it,
   await answerNext(page, "roleplug/moved_automations", "changed by RolePlug: Water the garden");
   await press(page, "Change this automation");
   await expect(preview).toHaveCount(0);
-  await expect(page.getByText("Now checks Pump's Automatic schedule switch")).toBeVisible();
+  await expect(page.getByText("Now checks the Automatic schedule switch of the virtual switch Pump")).toBeVisible();
   const sent = await messagesSent(page);
   const remembered = sent.findIndex(({ type }) => type === "roleplug/remember_move");
   expect(sent[remembered]).toEqual(MESSAGES["check added: Water the garden"]);
@@ -1534,8 +1534,25 @@ test("a brightness that can't be set says so, and the slider goes back", async (
 
 test("a dimmer in a virtual switch that shows as a switch: no slider, and it says why", async ({ page }) => {
   await openPage(page, PUMP_PAGE, { changed: { "switch.plug_a": dimmer("Plug A") } });
-  await expect(page.getByText("Plug A can dim, but Pump shows as a switch, so it only turns on and off.")).toBeVisible();
+  await expect(page.getByText("The plug Plug A can dim, but Pump shows as a switch and only turns on and off.")).toBeVisible();
   await expect(page.getByRole("slider")).toHaveCount(0);
+});
+
+test("up to three names are in the sentence itself, and more are listed below it", async ({ page }) => {
+  const openWithDimmers = (count) => {
+    const ids = Array.from({ length: count }, (_, number) => `light.dimmer_${number + 1}`);
+    const [plug] = REPLIES["Pump's page"].every_plug;
+    return openPage(page, PUMP_PAGE, {
+      answering: { "roleplug/switch": { ...REPLIES["Pump's page"], every_plug: ids.map((id) => ({ ...plug, entity_id: id })) } },
+      changed: Object.fromEntries(ids.map((id, number) => [id, dimmer(`Lamp ${number + 1}`)])),
+    });
+  };
+  await openWithDimmers(3);
+  await expect(page.getByText("The plugs Lamp 1, Lamp 2 and Lamp 3 can dim, but Pump shows as a switch and only turns on and off.")).toBeVisible();
+  await expect(page.locator("small b").first()).toHaveCSS("display", "inline"); // not each name on a line of its own
+  await openWithDimmers(4);
+  await expect(page.getByText("These 4 plugs can dim, but Pump shows as a switch and only turns on and off.")).toBeVisible();
+  await expect(page.locator(".names-below > div")).toHaveText(["Lamp 1", "Lamp 2", "Lamp 3", "Lamp 4"]);
 });
 
 test("the Plugs tab says which plugs can dim, and finds them", async ({ page }) => {
@@ -1593,7 +1610,7 @@ test("choosing plugs leaves out a protocol without an icon", async ({ page }) =>
 test("choosing a dimmer for something that shows as a switch says it won't dim", async ({ page }) => {
   await answerUpToThePlugs(page, "Fountain", { changed: { "switch.plug_c": dimmer("Plug C") } });
   await expect(page.getByRole("checkbox", { name: /^Plug C .*Dimmable/ })).toBeChecked();
-  const warning = page.getByText("Plug C can dim, but Fountain shows as a switch, so it only turns on and off. To dim, go back and choose Lights or decorations.");
+  const warning = page.getByText("The plug Plug C can dim, but Fountain shows as a switch and only turns on and off. To dim, go back and choose Lights or decorations.");
   await expect(warning).toBeVisible();
   await page.getByRole("checkbox", { name: /^Plug C/ }).uncheck();
   await expect(warning).toHaveCount(0);
@@ -1605,7 +1622,7 @@ test("swapping a dimmer for a plug that can't dim says so before saving", async 
   await expect(page.getByText(/can't dim/)).toHaveCount(0);
   await page.getByRole("checkbox", { name: /^Plug A/ }).uncheck();
   await page.getByRole("checkbox", { name: /^Plug C/ }).check();
-  await expect(page.getByText("Plug C can't dim. When something sets the brightness of Pump, it comes on at full.")).toBeVisible();
+  await expect(page.getByText("The plug Plug C can't dim, and comes on at full when something sets the brightness of Pump.")).toBeVisible();
 });
 
 test("nothing is cut off on a phone with dimmers", async ({ page }) => {
