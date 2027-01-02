@@ -37,7 +37,7 @@ import { ChangeEntityIds } from "./entity-ids.js";
 import { GuidedAdd, answersFrom, problemInWords, whoIs } from "./add-switch.js";
 import {
   NODE_RED_NOTE, aboutNames, byName, canDim, couldntLoad, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon, nameOfControl,
-  NO_READING, named, problemBox, readingOf, say, scrollingList, whatFailed,
+  NO_READING, named, oneAtATime, problemBox, readingOf, say, scrollingList, whatFailed,
 } from "./page-parts.js";
 import { IN_A_CARD, MovedAutomations } from "./move-automation.js";
 import { iconOf, showDatesEveryYear, showDay, summaryRows } from "./setup-summary.js";
@@ -787,7 +787,11 @@ export class SwitchPage {
   }
 
   // removed: "the plug Porch outlet", or a virtual switch. settings: what's left.
-  async removeAndReload(removed, settings) {
+  removeAndReload(removed, settings) {
+    return oneAtATime(this, () => this.removeNow(removed, settings));
+  }
+
+  async removeNow(removed, settings) {
     const couldnt = say`Couldn't remove ${removed} from ${this.details.name}`;
     this.problem = "";
     try {
@@ -900,7 +904,11 @@ export class SwitchPage {
     ]);
   }
 
-  async deleteSwitch() {
+  deleteSwitch() {
+    return oneAtATime(this, () => this.deleteNow());
+  }
+
+  async deleteNow() {
     try {
       await this.hass.callWS({ type: DELETE_SWITCH, switch_id: this.switchId });
     } catch (error) {

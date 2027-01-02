@@ -12,7 +12,7 @@
  *     "roleplug/change_entity_ids"  only when asked; checked there (matching_entity_ids.py)
  */
 
-import { focusHeading, make, problemBox, whatFailed } from "./page-parts.js";
+import { focusHeading, make, oneAtATime, problemBox, whatFailed } from "./page-parts.js";
 
 const ENTITY_ID_CHANGES = "roleplug/entity_id_changes";
 const CHANGE_ENTITY_IDS = "roleplug/change_entity_ids";
@@ -120,8 +120,12 @@ export class ChangeEntityIds {
       : make("p", { className: "hint", text: "No change yet. Type a new entity ID to see what changes." }));
   }
 
-  async change() {
+  change() {
     if (!this.changes().length) return this.onDone();
+    return oneAtATime(this, () => this.changeNow());
+  }
+
+  async changeNow() {
     try {
       const reply = await this.hass.callWS({ type: CHANGE_ENTITY_IDS, switch_id: this.switchId, chosen: this.chosen });
       if (!reply.problem) return this.onDone();

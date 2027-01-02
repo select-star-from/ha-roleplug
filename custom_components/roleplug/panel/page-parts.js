@@ -6,6 +6,7 @@
  *         so a switch called "<b>Pump</b>" shows exactly that.
  *     iconOnly(), iconLink(), infoButton(): the round icon buttons.
  *     keepFocus(), focusHeading(): redraw without losing a keyboard user's place.
+ *     oneAtATime(): saves or deletes once, however often the button is pressed.
  *     problemBox(), couldntLoad(): what went wrong, with Try again where that can help.
  *     byName(): sorts names the way Home Assistant does, Plug 2 before Plug 10.
  *     isOutOfService(), inServiceFirst(): for lists of virtual switches; states are Home Assistant's.
@@ -171,6 +172,21 @@ export function whatFailed(couldnt, error) {
   const reason = error.message || (error.error && error.error.message) || "Home Assistant didn't say why";
   const because = `: ${reason.replace(/\.$/, "")}.`;
   return couldnt instanceof Sentence ? say`${couldnt}${because}` : couldnt + because;
+}
+
+// For something that saves or deletes: a second press while the first is still busy does nothing, and the button looks
+// busy. view: what has the button in its element.
+export async function oneAtATime(view, action) {
+  if (view.busy) return;
+  view.busy = true;
+  const buttons = [...view.element.querySelectorAll("button.main")];
+  for (const button of buttons) button.setAttribute("aria-busy", "true");
+  try {
+    await action();
+  } finally {
+    view.busy = false;
+    for (const button of buttons) button.removeAttribute("aria-busy");
+  }
 }
 
 // Says what went wrong. Screen readers say it right away, and again each time it's drawn.
@@ -431,6 +447,8 @@ export const STYLE = `
   button.main, button.plain { border: 0; border-radius: var(--ha-border-radius-pill); min-height: var(--roleplug-target);
                               padding: var(--ha-space-2) var(--ha-space-4); font-weight: var(--ha-font-weight-medium); }
   button.main { background: var(--primary-color); color: var(--text-primary-color); }
+  /* Only when it takes a moment, or the button would flash. */
+  button.main[aria-busy] { opacity: 0.6; cursor: progress; transition: opacity var(--ha-animation-duration-fast) 300ms; }
   button.plain { background: transparent; color: var(--roleplug-link); padding-inline: var(--ha-space-3); } /* Material's text button: 12px */
   button.plain:hover { background: var(--roleplug-hover-primary); }
   .icon-only { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0;

@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { NO_READING, aboutNames, byName, canDim, choosingList, couldntLoad, focusHeading, inBold, infoButton, keepFocus, make, named, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
+import { NO_READING, aboutNames, byName, canDim, choosingList, couldntLoad, focusHeading, inBold, infoButton, keepFocus, make, named, oneAtATime, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
 import { makeRunningDemo } from "./running-demo.js";
@@ -859,7 +859,11 @@ export class GuidedAdd {
   }
 
   // ── Creating ───────────────────────────────────────────────────────────
-  async create() {
+  create() {
+    return oneAtATime(this, () => this.createNow());
+  }
+
+  async createNow() {
     const a = this.answers;
     const settings = {
       name: a.name.trim(),
@@ -896,8 +900,12 @@ export class GuidedAdd {
     }
   }
 
+  save() {
+    return oneAtATime(this, () => this.saveNow());
+  }
+
   // Changing a saved switch: send every answer the questions cover. Show as never changes.
-  async save() {
+  async saveNow() {
     const a = this.answers;
     const settings = {
       name: a.name.trim(),
@@ -938,7 +946,11 @@ export class GuidedAdd {
     return this.inTheWay.map((other) => other.name).join(" and ");
   }
 
-  async takeOutOfServiceAndSave() {
+  takeOutOfServiceAndSave() {
+    return oneAtATime(this, () => this.takeOutOfServiceAndSaveNow());
+  }
+
+  async takeOutOfServiceAndSaveNow() {
     try {
       for (const other of this.inTheWay) await this.hass.callService("switch", "turn_off", { entity_id: other.in_service_entity_id });
     } catch (error) {
@@ -946,7 +958,7 @@ export class GuidedAdd {
       return this.draw();
     }
     this.problem = "";
-    await this.save();
+    await this.saveNow();
   }
 
   // Save when this is the last question of a change; Skip for now when no plug is ticked yet.

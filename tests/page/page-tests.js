@@ -1774,3 +1774,24 @@ test("the page doesn't paint over a theme's own background", async ({ page }) =>
   await openPage(page, "");
   await expect(page.locator("roleplug-panel")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
+
+test("pressing twice saves, creates or deletes once", async ({ page }) => {
+  const count = async (type) => (await messagesSent(page)).filter((message) => message.type === type).length;
+  await openPage(page, PUMP_PAGE);
+  await press(page, "Delete Pump");
+  await page.getByRole("button", { name: "Delete Pump" }).evaluate((element) => { element.click(); element.click(); });
+  expect(await count("roleplug/delete_switch")).toBe(1);
+
+  await answerUpToThePlugs(page, "Fountain");
+  for (const next of ["Next", "Skip"]) await press(page, next);
+  await page.getByRole("radio", { name: /^Yes/ }).click();
+  await page.getByRole("spinbutton", { name: "Counts as stopped after" }).fill("180");
+  await press(page, "Next");
+  await page.getByRole("radio", { name: /^Yes/ }).click();
+  await press(page, "Next");
+  await page.getByRole("radio", { name: /^No/ }).click();
+  await press(page, "Next");
+  await page.getByRole("button", { name: "Create Fountain" }).evaluate((element) => { element.click(); element.click(); });
+  await expect(question(page)).toHaveText("Fountain is ready");
+  expect(await count("roleplug/add_switch")).toBe(1);
+});
