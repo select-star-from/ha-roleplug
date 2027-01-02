@@ -698,7 +698,7 @@ export const STYLE = `
                       clip-path: inset(var(--ha-border-width-md) calc(-1 * var(--ha-space-4)) calc(-1 * var(--ha-space-4))); }
   .section .summary div { break-inside: avoid; border-top: var(--roleplug-line); }
   button.plain.danger { color: var(--roleplug-error-text); }
-  .section > .buttons > button.plain:first-child { margin-left: calc(-1 * var(--ha-space-4)); }
+  .section > .buttons > button.plain:first-child { margin-left: calc(-1 * var(--ha-space-3)); } /* its text lines up with the text above it */
   button.main.danger { background: var(--roleplug-error-filled); }
   .explain.danger { background: var(--roleplug-error-tint); }
   .buttons.tight { margin-top: var(--ha-space-2); }
