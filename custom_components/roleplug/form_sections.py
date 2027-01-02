@@ -34,7 +34,6 @@ from homeassistant.helpers.selector import (
 from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
 from .settings_keys import (
     AREA,
-    DEFAULT_STOPPED_FOR_SECONDS,
     HIGHEST_RUNNING_ABOVE_WATTS,
     HIGHEST_RUNNING_FOR_SECONDS,
     HIGHEST_STOPPED_FOR_SECONDS,
@@ -144,7 +143,7 @@ def power_section(not_offered: Sequence[str] = ()) -> vol.Schema:
                     mode=NumberSelectorMode.BOX,
                 )
             ),
-            vol.Optional(STOPPED_FOR_SECONDS, default=DEFAULT_STOPPED_FOR_SECONDS): NumberSelector(
+            vol.Required(STOPPED_FOR_SECONDS): NumberSelector(
                 NumberSelectorConfig(
                     min=LOWEST_STOPPED_FOR_SECONDS,
                     max=HIGHEST_STOPPED_FOR_SECONDS,

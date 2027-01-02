@@ -5,7 +5,7 @@ const LONGEST_WAIT = 5000; // for one step; nothing here waits on a network
 
 export default defineConfig({
   testDir: "tests/page",
-  testMatch: "page-tests.js",
+  testMatch: ["page-tests.js", "fields-tests.js"],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",

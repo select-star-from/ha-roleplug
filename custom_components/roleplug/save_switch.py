@@ -43,7 +43,13 @@ from .settings_keys import (
     TRACK_RUNNING,
     VIRTUAL_SWITCHES,
 )
-from .setup_checks import check_basics, check_power, check_season, check_shared_plugs
+from .setup_checks import (
+    check_basics,
+    check_icon,
+    check_power,
+    check_season,
+    check_shared_plugs,
+)
 
 ADDING_A_NEW_SWITCH = None
 """While adding there is no "this switch" yet, so every saved switch counts as "other"."""
@@ -93,6 +99,8 @@ def problems_with(hass: HomeAssistant, changes: dict[str, Any], saved: ConfigSub
     words: dict[str, str] = {}
     if NAME in changes:
         problems |= check_basics(settings[NAME], names_of_other_switches(hass, switch_id))
+    if ICON in changes:
+        problems |= check_icon(settings.get(ICON))
     # What it has already may clash if a group was edited; that mustn't stop another change being saved,
     # least of all removing a plug, which can't make it worse.
     if saved and plugs_added:

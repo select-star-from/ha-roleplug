@@ -261,7 +261,7 @@ async def test_the_edit_form_can_turn_it_on(hass: HomeAssistant):
     house = await christmas_house(hass, **{TRACK_ENERGY: False})
     form = await open_section(hass, house.christmas, "power")
     result = await answer(hass, form, {
-        TRACK_RUNNING: False, TRACK_ENERGY: True, "running_above_watts": 20, "running_for_seconds": 5,
+        TRACK_RUNNING: False, TRACK_ENERGY: True, "running_above_watts": 20, "running_for_seconds": 5, "stopped_for_seconds": 0,
     })
     assert result["type"] == "abort"
     assert settings_of(hass, house.christmas)[TRACK_ENERGY] is True

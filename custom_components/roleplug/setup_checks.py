@@ -10,13 +10,24 @@ WRITES
     Nothing. Returns problems.
 """
 
+import re
+import unicodedata
+
 from .plug_sharing import OtherSwitch, find_switch_holding_a_shared_plug
 from .season_dates import month_and_day
-from .settings_keys import IN_SERVICE_FROM, IN_SERVICE_UNTIL, NAME, PLUGS, POWER_SENSORS
+from .settings_keys import (
+    ICON,
+    IN_SERVICE_FROM,
+    IN_SERVICE_UNTIL,
+    NAME,
+    PLUGS,
+    POWER_SENSORS,
+)
 
 # Problem names. Each one has a message in strings.json under "error".
 NAME_IS_EMPTY = "name_is_empty"
 NAME_IS_TAKEN = "name_is_taken"
+ICON_NOT_VALID = "icon_not_valid"
 PLUG_IS_IN_SERVICE_ELSEWHERE = "plug_is_in_service_elsewhere"
 SWITCH_WOULD_LOOP = "switch_would_loop"
 PLUG_ALREADY_IN_GROUP = "plug_already_in_group"
@@ -25,14 +36,33 @@ NO_POWER_SENSOR_CHOSEN = "no_power_sensor_chosen"
 SEASON_NEEDS_A_DATE = "season_needs_a_date"
 SEASON_DATE_NOT_A_DAY = "season_date_not_a_day"
 
+ICON_FORMAT = re.compile(r"[^\s:]+:[^\s:]+")
+"""An icon set and an icon: "mdi:pump". Whether that icon exists, only the browser knows."""
+
+
+def as_compared(name: str) -> str:
+    """Two names that look the same are the same: capitals don't matter, nor how an accent is put together."""
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", name.strip()).casefold())
+
+
+def can_be_seen(name: str) -> bool:
+    """Not only spaces and characters that show as nothing, which pasting can bring along."""
+    return any(letter.isprintable() and not letter.isspace() for letter in name)
+
 
 def check_basics(name: str, other_names: list[str]) -> dict[str, str]:
     """A name is needed, and no two virtual switches may share one (case doesn't matter)."""
-    cleaned_name = name.strip()
-    if not cleaned_name:
+    if not can_be_seen(name):
         return {NAME: NAME_IS_EMPTY}
-    if cleaned_name.casefold() in {other.strip().casefold() for other in other_names}:
+    if as_compared(name) in {as_compared(other) for other in other_names}:
         return {NAME: NAME_IS_TAKEN}
+    return {}
+
+
+def check_icon(icon: str | None) -> dict[str, str]:
+    """None, or something that can be an icon: both icon pickers let you type anything."""
+    if icon and not ICON_FORMAT.fullmatch(icon):
+        return {ICON: ICON_NOT_VALID}
     return {}
 
 

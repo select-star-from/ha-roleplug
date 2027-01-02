@@ -2,6 +2,7 @@
 
 from custom_components.roleplug.plug_sharing import OtherSwitch
 from custom_components.roleplug.setup_checks import (
+    ICON_NOT_VALID,
     NAME_IS_EMPTY,
     NAME_IS_TAKEN,
     NO_POWER_SENSOR_CHOSEN,
@@ -9,6 +10,7 @@ from custom_components.roleplug.setup_checks import (
     SEASON_DATE_NOT_A_DAY,
     SEASON_NEEDS_A_DATE,
     check_basics,
+    check_icon,
     check_power,
     check_season,
     check_season_answer,
@@ -28,6 +30,23 @@ def test_name_is_required():
 
 def test_name_already_used_by_another_switch_is_refused_ignoring_case():
     assert check_basics("porch lights", other_names=[PORCH]) == {"name": NAME_IS_TAKEN}
+
+
+def test_a_name_that_shows_as_nothing_is_no_name():
+    zero_width_space = "\u200b"
+    assert check_basics(zero_width_space, other_names=[]) == {"name": NAME_IS_EMPTY}
+
+
+def test_two_names_that_look_the_same_are_the_same():
+    accent_as_a_character_of_its_own = "Cafe\u0301"
+    assert check_basics(accent_as_a_character_of_its_own, other_names=["Café"]) == {"name": NAME_IS_TAKEN}
+
+
+def test_an_icon_needs_its_set_and_its_name():
+    for fine in (None, "", "mdi:pump"):
+        assert check_icon(fine) == {}
+    for wrong in ("pump", "mdi:", ":pump", "mdi: pump"):
+        assert check_icon(wrong) == {"icon": ICON_NOT_VALID}
 
 
 def test_good_name_passes():
