@@ -1734,7 +1734,7 @@ test("each tab says what it's for, without showing its name twice", async ({ pag
   await expect(page.getByText("RolePlug lets you change which plugs fill each role without changing your automations.")).toBeVisible();
   expect((await page.getByRole("heading", { name: "Virtual switches", exact: true }).boundingBox()).width).toBe(1); // for screen readers
   await page.getByRole("link", { name: "Plugs", exact: true }).click();
-  await expect(page.getByText("You can see which role each plug is assigned to.")).toBeVisible();
+  await expect(page.getByText("See which virtual switch each smart plug is assigned to, find automations that still switch a plug directly, and choose which plugs RolePlug can use.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Plugs", exact: true })).toHaveCount(1);
 });
 

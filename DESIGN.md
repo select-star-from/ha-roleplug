@@ -67,7 +67,7 @@ One deliberate exception: links and buttons keep Home Assistant's own blue, so t
 - **Add** puts something that already exists somewhere, and **Remove** takes it away again: "Add plug". **Create** makes something new, and **Delete** is permanent: "Create virtual switch".
 - **Choose**, not pick, select, or press: "Choose Yes or No." **Press** is for a real button, such as the one on a plug.
 - **Name the thing.** Use "it" only where it's clear what that is and a name would read worse: "The warning goes away", not "It goes away". Avoid "it" that stands for nothing: "For guided steps, open RolePlug", not "It's easier in RolePlug". Never "its" and "it's" in the same sentence.
-- **Role:** what a virtual switch stands for, such as Porch Lights. Plugs fill the role. Each tab opens with two short sentences that say what the tab is for: use `aboutTab()`.
+- **Role:** what a virtual switch stands for, such as Porch Lights. Plugs fill the role. Each tab opens with a sentence or two that say what the tab is for: use `aboutTab()`. Two short sentences go in one, so a wide page doesn't get two stubby lines.
 - Buttons name the action and the thing: "Delete Porch Lights".
 - Errors say what failed and, where possible, what to do next. Use `whatFailed()`: "Couldn't turn off Pump: Connection lost."
 - Something that couldn't be loaded gets a "Try again" button (`couldntLoad()`), unless it's gone.

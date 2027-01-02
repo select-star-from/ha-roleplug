@@ -79,7 +79,7 @@ export class PlugList {
       this.filters,
       entityIdsSwitch(hass, () => this.draw()),
     ]);
-    this.about = aboutTab("Plugs", ["These are the smart plugs in your home.", "You can see which role each plug is assigned to."]);
+    this.about = aboutTab("Plugs", ["See which virtual switch each smart plug is assigned to, find automations that still switch a plug directly, and choose which plugs RolePlug can use."]);
     this.element = make("div", {}, [
       this.about,
       this.tools,
