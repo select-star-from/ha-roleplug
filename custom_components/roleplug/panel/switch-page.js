@@ -82,11 +82,10 @@ const FULL_BRIGHTNESS = 255; // as Home Assistant counts it
 const PERCENT = 100;
 const ONE_PLUG = 1;
 const ONE_NAME = 1;
+const KINDS_OF_USERS = ["automation", "script"];
 const BACK_ICON = "mdi:arrow-left";
 const OPEN_ICON = "mdi:open-in-new";
 const REMOVE_ICON = "mdi:close";
-const ABOUT_SERVICE = "in service";
-const ABOUT_SCHEDULE = "schedule";
 const IN_SERVICE = "In service"; // the toggles' names
 const AUTOMATIC_SCHEDULE = "Automatic schedule";
 const IN_SERVICE_HELP = "inService";
@@ -96,6 +95,12 @@ const TEXT = {
   [SCHEDULE_HELP]: "step.schedule_switch.description",
 };
 
+// "This automation", "These scripts" or "These automations and scripts".
+function theseUsers(users) {
+  if (users.length === ONE_NAME) return `This ${users[0].kind}`;
+  return `These ${listNames(KINDS_OF_USERS.filter((kind) => users.some((user) => user.kind === kind)).map((kind) => `${kind}s`))}`;
+}
+
 export class SwitchPage {
   constructor(hass, switchId) {
     this.hass = hass;
@@ -104,7 +109,7 @@ export class SwitchPage {
     this.texts = {};
     this.problem = "";
     this.said = false; // whether the problem has been on screen
-    this.asking = null; // { about: "in service" or "schedule", on }: the open question, when others go along
+    this.asking = null; // { on }: the open question about In service, when others go along
     this.opener = null; // the name of the control that opened what's open now: focus goes back there
     this.confirmingDelete = false;
     this.helpOpen = null;
@@ -379,31 +384,29 @@ export class SwitchPage {
       this.line("In service", this.serviceDates(),
         this.slider(inService, IN_SERVICE, () => this.askAboutService(!inService)),
         { help: IN_SERVICE_HELP, extra: this.partlyInService() }),
-      this.isAsking(ABOUT_SERVICE, inService) ? this.serviceQuestion() : null,
+      this.isAsking(inService) ? this.serviceQuestion() : null,
     ].filter(Boolean);
     const schedule = d.entities.automatic_schedule;
     if (schedule) {
       const scheduleOn = this.state(schedule) === STATE_ON;
       lines.push(this.line("Automatic schedule", null,
-        this.slider(scheduleOn, AUTOMATIC_SCHEDULE, () => this.askAboutSchedule(!scheduleOn)),
-        { help: SCHEDULE_HELP, extra: this.partlyScheduled(), below: make("div", { className: "schedule-users" }, [this.checkedBy(), this.changedToCheck(), this.ignoredBy(), this.details.node_red ? make("small", { text: NODE_RED_NOTE }) : null]) }));
-      if (this.isAsking(ABOUT_SCHEDULE, scheduleOn)) lines.push(this.scheduleQuestion());
+        this.slider(scheduleOn, AUTOMATIC_SCHEDULE, () => this.turnSchedule(!scheduleOn)),
+        { help: SCHEDULE_HELP, extra: this.partlyScheduled(), below: make("div", { className: "schedule-users" }, [...this.scheduleAppliesTo(), this.checkedBy(), this.changedToCheck(), this.ignoredBy(), this.details.node_red ? make("small", { text: NODE_RED_NOTE }) : null]) }));
     }
     return this.section("Controls", lines);
   }
 
   // ── Switches that go along ─────────────────────────────────────────────
   // A question is open until it's answered, or what it asks has happened some other way.
-  isAsking(about, isOnNow) {
-    return Boolean(this.asking) && this.asking.about === about && this.asking.on !== isOnNow;
+  isAsking(isOnNow) {
+    return Boolean(this.asking) && this.asking.on !== isOnNow;
   }
 
   // One question, in place: Cancel, or do what the button says. Either way, back to the toggle that asked it.
   question(sentences, action, onYes) {
     const close = () => {
-      const toggle = this.asking.about === ABOUT_SERVICE ? IN_SERVICE : AUTOMATIC_SCHEDULE;
       this.asking = null;
-      this.draw(toggle);
+      this.draw(IN_SERVICE);
     };
     return make("div", { className: "explain" }, [
       ...sentences.filter(Boolean).map((text) => make("p", { text })),
@@ -459,7 +462,7 @@ export class SwitchPage {
     const others = on ? [...this.switchesInTheWay(), ...this.whoGoesIn().going]
       : this.details.switches_inside.filter((inside) => !isOutOfService(inside, this.hass.states));
     if (!others.length) return on ? this.putInService() : this.takeOutOfService();
-    this.asking = { about: ABOUT_SERVICE, on };
+    this.asking = { on };
     this.draw();
   }
 
@@ -497,21 +500,23 @@ export class SwitchPage {
       isOn ? "Turn the rest on" : "Turn the rest off", () => this.turn(schedule, isOn, `the rest of ${name}'s Automatic schedule switches`));
   }
 
-  askAboutSchedule(on) {
-    if (!this.schedulesToTurn(on).length) return this.turnSchedule(on);
-    this.asking = { about: ABOUT_SCHEDULE, on };
-    this.draw();
+  // The switches in it that go along with its Automatic schedule, and the ones without one, which can't.
+  scheduleAppliesTo() {
+    const { switches_inside: inside } = this.details;
+    return [
+      this.virtualSwitchesUnder(inside.filter((each) => each.schedule_entity_id),
+        "Also applies to this virtual switch:", "Also applies to these virtual switches:"),
+      this.virtualSwitchesUnder(inside.filter((each) => !each.schedule_entity_id),
+        "Doesn't apply to this virtual switch, which has no Automatic schedule switch:",
+        "Doesn't apply to these virtual switches, which have no Automatic schedule switch:"),
+    ].filter(Boolean);
   }
 
-  scheduleQuestion() {
-    const { on } = this.asking;
-    const { name, switches_inside: inside } = this.details;
-    const going = namesOf(this.schedulesToTurn(on));
-    const without = namesOf(inside.filter((each) => !each.schedule_entity_id));
-    return this.question([
-      going.length ? `This also turns ${on ? "on" : "off"} the Automatic schedule ${going.length > ONE_NAME ? "switches" : "switch"} of ${listNames(going)}.` : null,
-      !on && without.length ? `${listNames(without)} ${without.length > ONE_NAME ? "have" : "has"} no Automatic schedule switch, so ${without.length > ONE_NAME ? "they" : "it"} can't be paused.` : null,
-    ], `${on ? "Unpause" : "Pause"} ${name}`, () => this.turnSchedule(on));
+  virtualSwitchesUnder(switches, headingForOne, heading) {
+    if (!switches.length) return null;
+    const label = switches.length === ONE_NAME ? headingForOne : heading;
+    const rows = switches.map(({ id, name }) => make("div", {}, [this.link({ name, edit_path: SWITCH_PAGE + id })]));
+    return make("small", {}, [document.createTextNode(label), make("div", { className: "checked-by" }, scrollingList(label, rows))]);
   }
 
   turnSchedule(on) {
@@ -528,9 +533,7 @@ export class SwitchPage {
   checkedBy() {
     const checks = this.details.schedule_checked_by;
     if (!checks.length) return make("small", { text: "No automations or scripts check whether the Automatic schedule switch is on." });
-    return this.usersUnder(checks.length === ONE_NAME
-      ? "This one checks whether the Automatic schedule switch is on:"
-      : "These check whether the Automatic schedule switch is on:", checks);
+    return this.usersUnder(`${theseUsers(checks)} ${checks.length === ONE_NAME ? "checks" : "check"} whether the Automatic schedule switch is on:`, checks);
   }
 
   // Which switch it without checking. Not a warning: "everything off when we leave" is right to ignore it.
@@ -538,9 +541,7 @@ export class SwitchPage {
     const { name, schedule_ignored_by: ignoring } = this.details;
     if (!ignoring.length) return null;
     return make("div", {}, [
-      make("small", { text: ignoring.length === ONE_NAME
-        ? `This one switches ${name} even while the Automatic schedule switch is off:`
-        : `These switch ${name} even while the Automatic schedule switch is off:` }),
+      make("small", { text: `${theseUsers(ignoring)} ${ignoring.length === ONE_NAME ? "switches" : "switch"} ${name} even while the Automatic schedule switch is off:` }),
       ...ignoring.flatMap((item) => [
         make("div", { className: "direct-use" }, [make("span", {}, [this.link(item)]), item.edit_path ? this.addCheckButton(item) : null]),
         this.addingCheck?.item.entity_id === item.entity_id ? this.addingCheck.preview.element : null,
