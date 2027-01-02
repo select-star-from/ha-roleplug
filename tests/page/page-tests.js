@@ -78,6 +78,7 @@ test("the Plugs tab shows what changes if an automation uses the virtual switch"
   await useItInstead(page);
   const preview = page.getByRole("region", { name: "Use Pump in Pump off at night" });
   await expect(preview.getByText("Turn off Plug A becomes Turn off Pump")).toBeVisible();
+  await expect(preview.getByRole("heading")).toHaveCSS("font-size", "14px"); // smaller than a card's title
   await expect(preview.getByText("Plug A is also used in a trigger.")).toBeVisible();
   expect((await messagesSent(page)).at(-1)).toEqual(MESSAGES[NIGHT]);
   await changeState(page, "switch.plug_b", "off"); // redrawn, and still open
@@ -679,6 +680,7 @@ const { before: WATERING_BEFORE, after: WATERING_AFTER } = MESSAGES["check added
 const openCheck = async (page, answering = {}) => {
   await openPage(page, "/switch/id_of_Pump", { answering });
   await press(page, "Add schedule check to Water the garden");
+  await expect(page.locator(".move-preview h3")).toHaveCSS("font-size", "14px"); // the same as on the Plugs tab
 };
 const addCheck = async (page) => {
   await openCheck(page);
