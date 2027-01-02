@@ -34,10 +34,10 @@
 
 import { AddScheduleCheck } from "./add-schedule-check.js";
 import { ChangeEntityIds } from "./entity-ids.js";
-import { GuidedAdd, answersFrom, problemInWords } from "./add-switch.js";
+import { GuidedAdd, answersFrom, problemInWords, whoIs } from "./add-switch.js";
 import {
-  NODE_RED_NOTE, byName, canDim, couldntLoad, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon, nameOfControl,
-  NO_READING, problemBox, readingOf, scrollingList, whatFailed,
+  NODE_RED_NOTE, aboutNames, byName, canDim, couldntLoad, goTo, iconLink, iconOnly, inServiceFirst, infoButton, isOutOfService, keepFocus, keepScroll, listNames, loadCountedTwice, lookUntil, make, makeIcon, nameOfControl,
+  NO_READING, named, problemBox, readingOf, say, scrollingList, whatFailed,
 } from "./page-parts.js";
 import { IN_A_CARD, MovedAutomations } from "./move-automation.js";
 import { iconOf, showDatesEveryYear, showDay, summaryRows } from "./setup-summary.js";
@@ -256,9 +256,8 @@ export class SwitchPage {
   fightingNote() {
     const others = this.inService() ? this.switchesInTheWay() : [];
     if (!others.length) return null;
-    const names = others.map((other) => other.name).join(" and ");
     return make("div", { className: "note", attributes: { role: "status" } }, [
-      make("span", { text: `${names} ${others.length > 1 ? "are" : "is"} also in service on one of the same plugs, so turning one on or off affects the other. A group may have changed. Take one of them out of service.` }),
+      make("span", { text: say`${named("virtual switch", namesOf(others), "The")} ${areOrIs(others)} also in service on one of the same plugs, so turning one on or off affects the other. A group may have changed. Take one of them out of service.` }),
     ]);
   }
 
@@ -334,7 +333,7 @@ export class SwitchPage {
     const { entity_id: entityId, every_plug: plugs, name } = this.details;
     if (!entityId || entityId.startsWith("light.")) return null;
     const dimmers = plugs.map((plug) => plug.entity_id).filter((plug) => canDim(this.hass.states, plug)).map((plug) => this.name(plug));
-    return dimmers.length ? make("small", { text: `${listNames(dimmers)} can dim, but ${name} shows as a switch, so it only turns on and off.` }) : null;
+    return dimmers.length ? make("small", {}, aboutNames("plug", dimmers, (who) => say`${who} can dim, but ${name} shows as a switch and only turns on and off.`, "The")) : null;
   }
 
   // In percent. Null: none of the plugs that can dim is on.
@@ -452,7 +451,7 @@ export class SwitchPage {
   }
 
   staysOut({ name, because }) {
-    return `${name} stays out of service: ${listNames(because)} ${areOrIs(because)} in service on one of its plugs.`;
+    return say`${named("virtual switch", [name], "The")} stays out of service, because ${named("virtual switch", because)} ${areOrIs(because)} in service on a shared plug.`;
   }
 
   partlyInService() {
@@ -775,28 +774,27 @@ export class SwitchPage {
   }
 
   async removeSwitch(switchId) {
-    await this.removeAndReload(this.nameOfSwitchInside(switchId), { virtual_switches: this.details.virtual_switches.map((inside) => inside.id).filter((id) => id !== switchId) });
+    await this.removeAndReload(named("virtual switch", [this.nameOfSwitchInside(switchId)]), { virtual_switches: this.details.virtual_switches.map((inside) => inside.id).filter((id) => id !== switchId) });
   }
 
   async removePlug(entityId) {
     const plugs = this.details.plugs.map((plug) => plug.entity_id).filter((plug) => plug !== entityId);
-    await this.removeAndReload(this.name(entityId), { plugs });
+    await this.removeAndReload(named("plug", [this.name(entityId)]), { plugs });
   }
 
   nameOfSwitchInside(switchId) {
     return this.details.virtual_switches.find((inside) => inside.id === switchId).name;
   }
 
-  // removed: the name of the plug or virtual switch. settings: what's left.
+  // removed: "the plug Porch outlet", or a virtual switch. settings: what's left.
   async removeAndReload(removed, settings) {
-    const couldnt = `Couldn't remove ${removed} from ${this.details.name}`;
+    const couldnt = say`Couldn't remove ${removed} from ${this.details.name}`;
     this.problem = "";
     try {
       const reply = await this.hass.callWS({ type: UPDATE_SWITCH, switch_id: this.switchId, settings });
       if (reply.problems) {
         const [first] = Object.values(reply.problems);
-        const names = listNames((reply.in_the_way || []).map((other) => other.name));
-        this.failed(`${couldnt}: ${problemInWords(this.texts, first, { ...reply.words, names })}`);
+        this.failed(say`${couldnt}: ${problemInWords(this.texts, first, { ...reply.words, who_is: whoIs(reply.in_the_way) })}`);
       }
     } catch (error) {
       this.failed(whatFailed(couldnt, error));

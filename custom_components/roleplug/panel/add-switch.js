@@ -26,7 +26,7 @@
  *     Assistant with the same rules as the forms (setup_checks.py).
  */
 
-import { NO_READING, byName, canDim, choosingList, couldntLoad, focusHeading, infoButton, keepFocus, listNames, make, problemBox, readingOf, whatFailed } from "./page-parts.js";
+import { NO_READING, aboutNames, byName, canDim, choosingList, couldntLoad, focusHeading, inBold, infoButton, keepFocus, make, named, problemBox, readingOf, say, whatFailed } from "./page-parts.js";
 import { featuresOf, makerOf, matches } from "./plug-features.js";
 import { moveByArrow, oneTabStop } from "./radio-buttons.js";
 import { makeRunningDemo } from "./running-demo.js";
@@ -95,7 +95,7 @@ const PROBLEMS = {
   season_date_not_a_day: { text: "error.season_date_not_a_day", step: "season" },
   switch_would_loop: { text: "error.switch_would_loop", step: "switches" },
   plug_already_in_group: { text: "error.plug_already_in_group", step: "plugs" },
-  plug_is_in_service_elsewhere: { message: "{names} is in service on one of these plugs, and only one virtual switch can be in service on a plug.", step: "plugs" },
+  plug_is_in_service_elsewhere: { message: "{who_is} in service on one of these plugs, and only one virtual switch can be in service on a plug.", step: "plugs" },
 };
 
 // Two names that look the same are the same, as in setup_checks.py.
@@ -106,7 +106,13 @@ export function problemInWords(texts, key, words = {}) {
   const known = PROBLEMS[key];
   if (!known) return key;
   const text = known.text ? texts[known.text] || key : known.message;
-  return text.replace(/\{(\w+)\}/g, (whole, word) => (word in words ? words[word] : whole));
+  const [between, values] = [0, 1].map((odd) => text.split(/\{(\w+)\}/).filter((_, i) => i % 2 === odd)); // a text, a word, a text...
+  return say(between, ...values.map((word) => words[word] ?? `{${word}}`));
+}
+
+// "the virtual switch Pond is", for the {who_is} of a plug that's in service elsewhere.
+export function whoIs(inTheWay = [], the = "the") {
+  return inTheWay.length ? say`${named("virtual switch", inTheWay.map((other) => other.name), the)} ${inTheWay.length > 1 ? "are" : "is"}` : "";
 }
 
 // Shared texts (strings.json), by what they explain.
@@ -485,8 +491,8 @@ export class GuidedAdd {
     const list = choosingList("Plugs");
     // A ticked one can always be unticked.
     const whyNot = (plug) => (this.fit.plugs_already_in[plug] && !a.plugs.includes(plug) ? `Already in ${this.fit.plugs_already_in[plug]}` : "");
-    const dimming = make("p", { className: "hint", attributes: { role: "status" } });
-    const sayDimming = () => { dimming.textContent = this.aboutDimming(); };
+    const dimming = make("div", { className: "hint", attributes: { role: "status" } });
+    const sayDimming = () => { dimming.replaceChildren(...this.aboutDimming()); };
     sayDimming();
     const drawPlugs = (filter) => {
       const matching = this.choices.plugs.filter((plug) => a.plugs.includes(plug.entity_id) || matches(plug, this.hass.states, filter));
@@ -535,15 +541,15 @@ export class GuidedAdd {
     const nameOf = (plug) => this.choices.plugs.find((each) => each.entity_id === plug)?.name || plug;
     const dimmers = plugs.filter((plug) => canDim(states, plug));
     if (KINDS[kind].showAs !== SHOW_AS_LIGHT) {
-      if (!dimmers.length) return "";
+      if (!dimmers.length) return [];
       const wayOut = this.editing ? "" : " To dim, go back and choose Lights or decorations.";
-      return `${listNames(dimmers.map(nameOf))} can dim, but ${this.name} shows as a switch, so it only turns on and off.${wayOut}`;
+      return aboutNames("plug", dimmers.map(nameOf), (who) => say`${who} can dim, but ${this.name} shows as a switch and only turns on and off.${wayOut}`, "The");
     }
     const details = this.editing?.details;
     const had = details ? details.plugs.map((plug) => plug.entity_id) : [];
     const cannot = plugs.filter((plug) => !had.includes(plug) && !canDim(states, plug)).map(nameOf);
-    if (!cannot.length || !(dimmers.length || (details && canDim(states, details.entity_id)))) return "";
-    return `${listNames(cannot)} can't dim. When something sets the brightness of ${this.name}, ${cannot.length > 1 ? "they come" : "it comes"} on at full.`;
+    if (!cannot.length || !(dimmers.length || (details && canDim(states, details.entity_id)))) return [];
+    return aboutNames("plug", cannot, (who) => say`${who} can't dim, and ${cannot.length > 1 ? "come" : "comes"} on at full when something sets the brightness of ${this.name}.`, "The");
   }
 
   // Other virtual switches it turns on and off too. Ones that can't be chosen say why.
@@ -718,9 +724,16 @@ export class GuidedAdd {
   alsoCounted() {
     const { energy_inside: inside, energy_above: above } = this.answers.fromSwitches;
     const notes = [];
-    if (inside.length) notes.push(`Already counted in ${listNames(inside)}. If you add both to the Energy dashboard, set Upstream device there to ${this.name} for its switches.`);
-    if (above.length) notes.push(`Also counted in ${listNames(above)}. If you add both to the Energy dashboard, set ${this.name}'s Upstream device there to ${above.length === 1 ? above[0] : "one of them"}.`);
-    return notes.map((text) => make("p", { className: "note" }, [make("span", { text })]));
+    if (inside.length) {
+      notes.push(aboutNames("virtual switch", inside, (who) => say`This total includes ${who}. ${inside.length === 1
+        ? say`If you add both to the Energy dashboard, set the Upstream device of ${inBold(inside[0])}`
+        : "If you add them to the Energy dashboard too, set the Upstream device of each"} to ${this.name} there.`));
+    }
+    if (above.length) {
+      notes.push(aboutNames("virtual switch", above, (who) => say`${who} ${above.length === 1 ? "includes" : "include"} this total. If you add ${above.length === 1
+        ? "both" : "them"} to the Energy dashboard${above.length === 1 ? "" : " too"}, set the Upstream device of ${this.name} to ${above.length === 1 ? inBold(above[0]) : "one of them"} there.`, "The"));
+    }
+    return notes.map((parts) => make("div", { className: "note about" }, parts));
   }
 
   ask_schedule() {
@@ -911,7 +924,7 @@ export class GuidedAdd {
         const [first] = Object.values(reply.problems);
         const known = PROBLEMS[first];
         this.inTheWay = reply.in_the_way || [];
-        this.problem = this.problemText(first, { ...reply.words, names: this.inTheWayNames() });
+        this.problem = this.problemText(first, { ...reply.words, who_is: whoIs(this.inTheWay, "The") });
         return this.open(SWITCHES_FIELD in reply.problems ? "switches" : known ? known.step : this.at);
       }
       this.onDone({ newName: settings.name === this.editing.details.name ? null : settings.name });
@@ -929,7 +942,7 @@ export class GuidedAdd {
     try {
       for (const other of this.inTheWay) await this.hass.callService("switch", "turn_off", { entity_id: other.in_service_entity_id });
     } catch (error) {
-      this.problem = whatFailed(`Couldn't take ${this.inTheWayNames()} out of service`, error);
+      this.problem = whatFailed(say`Couldn't take ${named("virtual switch", this.inTheWay.map((other) => other.name))} out of service`, error);
       return this.draw();
     }
     this.problem = "";

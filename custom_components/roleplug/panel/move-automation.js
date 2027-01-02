@@ -18,7 +18,7 @@
  */
 
 import { ChangeAutomation, FORGET_MOVE, NOT_FOUND, button, same, settingsPath, why } from "./change-automation.js";
-import { inBold, keepFocus, listNames, make, problemBox, say, whatFailed } from "./page-parts.js";
+import { inBold, keepFocus, listNames, make, named, problemBox, say, whatFailed } from "./page-parts.js";
 
 const MOVE_AUTOMATION = "roleplug/move_automation";
 const MOVED_AUTOMATIONS = "roleplug/moved_automations";
@@ -76,7 +76,7 @@ export class MoveAutomation extends ChangeAutomation {
             make("b", { text: `${VERBS[move.verb]} ${this.owner.name}${settingsInWords(move.settings)}` }),
           ])))
         : make("p", { text: "There's nothing here RolePlug can change." }),
-      also.length ? make("p", { text: `${this.owner.name} also switches ${listNames(also)}, so this ${this.item.kind} would too.` }) : null,
+      also.length ? make("p", { text: say`${this.owner.name} also switches ${named("plug", also)}, so this ${this.item.kind} would too.` }) : null,
       stays.length ? make("div", {}, [
         make("p", { text: "RolePlug leaves these as they are, so check them yourself:" }),
         make("ul", {}, stays.map((place) => make("li", { text: `${this.plug.name} ${STAYS[place]}.` }))),
@@ -85,12 +85,13 @@ export class MoveAutomation extends ChangeAutomation {
   }
 }
 
-// "Now uses Pump, and checks Pump's Automatic schedule switch"
+// "Now uses the virtual switch Pump and checks its Automatic schedule switch"
 function whatItDoesNow({ switches, schedules }) {
-  return `Now ${[
-    switches.length ? `uses ${listNames(switches)}` : null,
-    schedules.length ? `checks ${listNames(schedules.map((name) => `${name}'s Automatic schedule switch`))}` : null,
-  ].filter(Boolean).join(", and ")}`;
+  const uses = say`uses ${named("virtual switch", switches)}`;
+  if (!schedules.length) return say`Now ${uses}`;
+  const sameOne = switches.length === 1 && schedules.length === 1 && switches[0] === schedules[0];
+  const checks = sameOne ? "checks its Automatic schedule switch" : say`checks the Automatic schedule switch of ${named("virtual switch", schedules)}`;
+  return switches.length ? say`Now ${uses} and ${checks}` : say`Now ${checks}`;
 }
 
 export class MovedAutomations {
