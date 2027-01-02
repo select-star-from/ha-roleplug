@@ -45,7 +45,7 @@ export class SwitchList {
       make("div", { className: "list-top" }, [
         aboutTab("Virtual switches", [
           "You can create virtual switches to represent roles in your home.",
-          "RolePlug lets you change which plugs play each role without changing your automations.",
+          "RolePlug lets you change which plugs fill each role without changing your automations.",
         ]),
         this.addAtTop,
       ]),
