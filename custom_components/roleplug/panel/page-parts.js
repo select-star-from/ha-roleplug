@@ -137,11 +137,11 @@ export function makeIcon(name) {
   return icon;
 }
 
-// A round button showing only an icon. label: what screen readers say.
+// A round button showing only an icon. label: what screen readers say, and what shows when a mouse rests on the button.
 export function iconOnly(iconName, label, onClick, { className = "", attributes = {} } = {}) {
   return make("button", {
     className: `icon-only ${className}`,
-    attributes: { type: "button", "aria-label": label, ...attributes },
+    attributes: { type: "button", "aria-label": label, title: label, ...attributes },
     on: { click: onClick },
   }, [makeIcon(iconName)]);
 }

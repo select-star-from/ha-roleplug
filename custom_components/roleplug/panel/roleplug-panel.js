@@ -130,9 +130,9 @@ class RolePlugPanel extends HTMLElement {
 }
 
 // A quiet link in the title bar: icon and words, or the icon alone on a narrow page,
-// where the words stay for screen readers.
+// where the words stay for screen readers, and show when a mouse rests on the link.
 function toolbarLink(iconName, label, href, { attributes = {}, on = {} } = {}) {
-  return make("a", { attributes: { href, ...attributes }, on }, [makeIcon(iconName), make("span", { text: label })]);
+  return make("a", { attributes: { href, title: label, ...attributes }, on }, [makeIcon(iconName), make("span", { text: label })]);
 }
 
 customElements.define("roleplug-panel", RolePlugPanel);

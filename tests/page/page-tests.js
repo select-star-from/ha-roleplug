@@ -1813,3 +1813,11 @@ test("before deleting, it says what goes and which virtual switch loses it", asy
   await expect(asked).toContainText("Pump is also removed from the virtual switch Garden.");
   await expect(asked.locator("p b").last()).toHaveText("Garden");
 });
+
+test("whatever shows only an icon says what it is on hover", async ({ page }) => {
+  await openPage(page, PUMP_PAGE);
+  for (const icon of await page.locator("button.icon-only, a.icon-only").all()) {
+    await expect(icon).toHaveAttribute("title", await icon.getAttribute("aria-label"));
+  }
+  await expect(page.locator(".toolbar-links a").first()).toHaveAttribute("title", "Marketplace");
+});
