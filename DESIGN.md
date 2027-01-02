@@ -1,6 +1,6 @@
 # RolePlug panel design brief
 
-The panel should look like a page Home Assistant shipped. When this brief doesn't cover something, copy the nearest Home Assistant settings page, then follow Material Design 3.
+The panel should look like a page Home Assistant shipped. When this brief doesn't cover something, look at [Home Assistant's design site](https://contributors.home-assistant.io/design/) first, then copy the nearest Home Assistant settings page, then follow Material Design 3.
 
 ## Values
 
